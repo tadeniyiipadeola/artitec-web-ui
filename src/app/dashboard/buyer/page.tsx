@@ -3,10 +3,17 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useRecentProperties, useSavedProperties } from '@/hooks/useProperties';
+import { useRecommendedBuilders } from '@/hooks/useBuilders';
 
 export default function BuyerDashboardPage() {
   const router = useRouter();
   const { user, loading, logout } = useAuth();
+
+  // Fetch data using React Query hooks
+  const { data: recentProperties, isLoading: loadingRecent, error: errorRecent } = useRecentProperties(10);
+  const { data: savedProperties, isLoading: loadingSaved, error: errorSaved } = useSavedProperties();
+  const { data: recommendedBuilders, isLoading: loadingBuilders, error: errorBuilders } = useRecommendedBuilders(3);
 
   useEffect(() => {
     if (!loading && (!user || user.role !== 'buyer')) {
@@ -106,7 +113,11 @@ export default function BuyerDashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Saved Properties</p>
-                <p className="text-2xl font-bold text-gray-900">24</p>
+                {loadingSaved ? (
+                  <div className="h-8 w-12 bg-gray-200 animate-pulse rounded"></div>
+                ) : (
+                  <p className="text-2xl font-bold text-gray-900">{savedProperties?.length || 0}</p>
+                )}
               </div>
               <div className="w-12 h-12 rounded-lg bg-amber-100 flex items-center justify-center">
                 <svg className="w-6 h-6 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -120,7 +131,7 @@ export default function BuyerDashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Following</p>
-                <p className="text-2xl font-bold text-gray-900">18</p>
+                <p className="text-2xl font-bold text-gray-900">0</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-blue-100 flex items-center justify-center">
                 <svg className="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -134,7 +145,7 @@ export default function BuyerDashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600 mb-1">Tours Scheduled</p>
-                <p className="text-2xl font-bold text-gray-900">3</p>
+                <p className="text-2xl font-bold text-gray-900">0</p>
               </div>
               <div className="w-12 h-12 rounded-lg bg-green-100 flex items-center justify-center">
                 <svg className="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -148,7 +159,11 @@ export default function BuyerDashboardPage() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-gray-600 mb-1">New Listings</p>
-                <p className="text-2xl font-bold text-gray-900">127</p>
+                {loadingRecent ? (
+                  <div className="h-8 w-12 bg-gray-200 animate-pulse rounded"></div>
+                ) : (
+                  <p className="text-2xl font-bold text-gray-900">{recentProperties?.length || 0}</p>
+                )}
               </div>
               <div className="w-12 h-12 rounded-lg bg-purple-100 flex items-center justify-center">
                 <svg className="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -176,84 +191,136 @@ export default function BuyerDashboardPage() {
             </div>
 
             {/* Feed Cards */}
-            {[1, 2, 3].map((item) => (
-              <div key={item} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                {/* Property Image */}
-                <div className="relative h-96 bg-gradient-to-br from-gray-200 to-gray-300">
-                  <div className="absolute top-4 left-4">
-                    <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/90 backdrop-blur-sm text-gray-900">
-                      New Listing
-                    </span>
-                  </div>
-                  <div className="absolute top-4 right-4">
-                    <button className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center hover:bg-white transition-colors">
-                      <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                      </svg>
-                    </button>
+            {loadingRecent ? (
+              // Loading skeleton
+              [1, 2, 3].map((item) => (
+                <div key={item} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                  <div className="h-96 bg-gray-200 animate-pulse"></div>
+                  <div className="p-6 space-y-4">
+                    <div className="h-6 bg-gray-200 animate-pulse rounded w-3/4"></div>
+                    <div className="h-4 bg-gray-200 animate-pulse rounded w-full"></div>
+                    <div className="h-4 bg-gray-200 animate-pulse rounded w-2/3"></div>
                   </div>
                 </div>
+              ))
+            ) : errorRecent ? (
+              // Error state
+              <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+                <svg className="w-12 h-12 text-red-500 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <p className="text-red-700 font-semibold mb-1">Failed to load properties</p>
+                <p className="text-red-600 text-sm">Please try refreshing the page</p>
+              </div>
+            ) : recentProperties && recentProperties.length > 0 ? (
+              // Real property data
+              recentProperties.map((property) => (
+                <div key={property.id} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                  {/* Property Image */}
+                  <div className="relative h-96 bg-gradient-to-br from-gray-200 to-gray-300">
+                    {property.images && property.images.length > 0 && (
+                      <img
+                        src={property.images[0]}
+                        alt={property.title}
+                        className="w-full h-full object-cover"
+                      />
+                    )}
+                    <div className="absolute top-4 left-4">
+                      <span className="px-3 py-1 rounded-full text-xs font-semibold bg-white/90 backdrop-blur-sm text-gray-900">
+                        {property.status || 'New Listing'}
+                      </span>
+                    </div>
+                    <div className="absolute top-4 right-4">
+                      <button className="w-10 h-10 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center hover:bg-white transition-colors">
+                        <svg className="w-5 h-5 text-gray-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
 
-                {/* Property Info */}
-                <div className="p-6">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-amber-600"></div>
-                      <div>
-                        <p className="font-semibold text-gray-900">Dream Homes Builder</p>
-                        <p className="text-sm text-gray-500">2 hours ago</p>
+                  {/* Property Info */}
+                  <div className="p-6">
+                    <div className="flex items-start justify-between mb-4">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-12 h-12 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
+                          <span className="text-white font-bold text-sm">
+                            {property.builderName?.[0]?.toUpperCase() || 'B'}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="font-semibold text-gray-900">{property.builderName || 'Builder'}</p>
+                          <p className="text-sm text-gray-500">
+                            {property.createdAt ? new Date(property.createdAt).toLocaleDateString() : 'Recently posted'}
+                          </p>
+                        </div>
+                      </div>
+                      <button className="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 text-white text-sm font-semibold hover:from-amber-600 hover:to-amber-700 transition-all">
+                        Follow
+                      </button>
+                    </div>
+
+                    <h4 className="text-xl font-bold text-gray-900 mb-2">{property.title}</h4>
+                    <p className="text-gray-600 mb-4">{property.description || 'No description available'}</p>
+
+                    <div className="flex items-center space-x-6 text-sm text-gray-600 mb-4">
+                      {property.bedrooms && (
+                        <span className="flex items-center">
+                          <svg className="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                          </svg>
+                          {property.bedrooms} beds
+                        </span>
+                      )}
+                      {property.bathrooms && (
+                        <span className="flex items-center">
+                          <svg className="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
+                          </svg>
+                          {property.bathrooms} baths
+                        </span>
+                      )}
+                      {property.squareFeet && (
+                        <span className="flex items-center">
+                          <svg className="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
+                          </svg>
+                          {property.squareFeet.toLocaleString()} sqft
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-200">
+                      <p className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-amber-700 bg-clip-text text-transparent">
+                        ${property.price?.toLocaleString() || 'N/A'}
+                      </p>
+                      <div className="flex space-x-2">
+                        <button className="flex items-center space-x-1 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                          <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                          </svg>
+                          <span className="text-sm font-semibold text-gray-600">0</span>
+                        </button>
+                        <button className="flex items-center space-x-1 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
+                          <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                          </svg>
+                        </button>
                       </div>
                     </div>
-                    <button className="px-4 py-2 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 text-white text-sm font-semibold hover:from-amber-600 hover:to-amber-700 transition-all">
-                      Follow
-                    </button>
-                  </div>
-
-                  <h4 className="text-xl font-bold text-gray-900 mb-2">Luxury Modern Home in Oakwood</h4>
-                  <p className="text-gray-600 mb-4">Beautiful 4 bed, 3 bath home in exclusive Oakwood community. Features modern finishes, open floor plan, and stunning views.</p>
-
-                  <div className="flex items-center space-x-6 text-sm text-gray-600 mb-4">
-                    <span className="flex items-center">
-                      <svg className="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                      </svg>
-                      4 beds
-                    </span>
-                    <span className="flex items-center">
-                      <svg className="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4" />
-                      </svg>
-                      3 baths
-                    </span>
-                    <span className="flex items-center">
-                      <svg className="w-5 h-5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4" />
-                      </svg>
-                      2,450 sqft
-                    </span>
-                  </div>
-
-                  <div className="flex items-center justify-between pt-4 border-t border-gray-200">
-                    <p className="text-2xl font-bold bg-gradient-to-r from-amber-600 to-amber-700 bg-clip-text text-transparent">
-                      $675,000
-                    </p>
-                    <div className="flex space-x-2">
-                      <button className="flex items-center space-x-1 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
-                        <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                        </svg>
-                        <span className="text-sm font-semibold text-gray-600">12</span>
-                      </button>
-                      <button className="flex items-center space-x-1 px-3 py-2 rounded-lg hover:bg-gray-100 transition-colors">
-                        <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-                        </svg>
-                      </button>
-                    </div>
                   </div>
                 </div>
+              ))
+            ) : (
+              // Empty state
+              <div className="bg-gray-50 border border-gray-200 rounded-xl p-12 text-center col-span-full">
+                <svg className="w-16 h-16 text-gray-400 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+                </svg>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">No properties found</h3>
+                <p className="text-gray-600">Check back later for new listings</p>
               </div>
-            ))}
+            )}
           </div>
 
           {/* Sidebar */}
@@ -262,20 +329,52 @@ export default function BuyerDashboardPage() {
             <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
               <h3 className="text-lg font-bold text-gray-900 mb-4">Recommended Builders</h3>
               <div className="space-y-4">
-                {[1, 2, 3].map((item) => (
-                  <div key={item} className="flex items-center justify-between">
-                    <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-amber-600"></div>
-                      <div>
-                        <p className="text-sm font-semibold text-gray-900">Builder Name</p>
-                        <p className="text-xs text-gray-500">45 properties</p>
+                {loadingBuilders ? (
+                  // Loading skeleton
+                  [1, 2, 3].map((item) => (
+                    <div key={item} className="flex items-center justify-between animate-pulse">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 rounded-full bg-gray-200"></div>
+                        <div className="space-y-2">
+                          <div className="h-3 w-24 bg-gray-200 rounded"></div>
+                          <div className="h-2 w-16 bg-gray-200 rounded"></div>
+                        </div>
                       </div>
+                      <div className="h-7 w-14 bg-gray-200 rounded"></div>
                     </div>
-                    <button className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-semibold hover:from-amber-600 hover:to-amber-700 transition-all">
-                      Follow
-                    </button>
-                  </div>
-                ))}
+                  ))
+                ) : recommendedBuilders && recommendedBuilders.length > 0 ? (
+                  // Real builder data
+                  recommendedBuilders.map((builder) => (
+                    <div key={builder.id} className="flex items-center justify-between">
+                      <div className="flex items-center space-x-3">
+                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center">
+                          {builder.profileImage ? (
+                            <img
+                              src={builder.profileImage}
+                              alt={builder.companyName}
+                              className="w-10 h-10 rounded-full object-cover"
+                            />
+                          ) : (
+                            <span className="text-white font-bold text-sm">
+                              {builder.companyName?.[0]?.toUpperCase() || 'B'}
+                            </span>
+                          )}
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-gray-900">{builder.companyName || 'Builder'}</p>
+                          <p className="text-xs text-gray-500">{builder.propertyCount || 0} properties</p>
+                        </div>
+                      </div>
+                      <button className="px-3 py-1.5 rounded-lg bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-semibold hover:from-amber-600 hover:to-amber-700 transition-all">
+                        Follow
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  // Empty state
+                  <p className="text-sm text-gray-500 text-center py-4">No builders to show</p>
+                )}
               </div>
             </div>
 
