@@ -100,7 +100,7 @@ export default function ResetPasswordPage() {
         <div className="w-full max-w-md space-y-8">
           {/* Logo and Title */}
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 mb-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6">
               <span className="text-3xl font-bold text-white">A</span>
             </div>
             <h2 className="text-3xl font-bold tracking-tight text-gray-900">
@@ -161,7 +161,7 @@ export default function ResetPasswordPage() {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all pr-12"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all pr-12"
                     placeholder="Enter new password"
                     disabled={success}
                   />
@@ -223,7 +223,7 @@ export default function ResetPasswordPage() {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all pr-12"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all pr-12"
                     placeholder="Confirm new password"
                     disabled={success}
                   />
@@ -251,7 +251,7 @@ export default function ResetPasswordPage() {
             <button
               type="submit"
               disabled={isLoading || success}
-              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold-mid disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {isLoading ? (
                 <div className="flex items-center">
@@ -283,14 +283,14 @@ export default function ResetPasswordPage() {
 
       {/* Right side - Background Image */}
       <div className="hidden lg:block relative w-0 flex-1">
-        <div className="absolute inset-0 bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600">
+        <div className="absolute inset-0 bg-gradient-to-br from-gold-mid via-gold-mid/50 to-gold-deep">
           <div className="absolute inset-0 bg-black/10"></div>
           <div className="absolute inset-0 flex items-center justify-center p-12">
             <div className="max-w-lg text-white">
               <h3 className="text-4xl font-bold mb-4">
                 Create a strong password
               </h3>
-              <p className="text-xl text-amber-50 mb-8">
+              <p className="text-xl text-gold-mid/5 mb-8">
                 Choose a secure password to protect your Artitec account and personal information.
               </p>
               <div className="space-y-4">
@@ -298,19 +298,19 @@ export default function ResetPasswordPage() {
                   <svg className="w-6 h-6 mr-3 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
-                  <p className="text-amber-50">At least 8 characters long</p>
+                  <p className="text-gold-mid/5">At least 8 characters long</p>
                 </div>
                 <div className="flex items-start">
                   <svg className="w-6 h-6 mr-3 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
-                  <p className="text-amber-50">Mix of uppercase and lowercase letters</p>
+                  <p className="text-gold-mid/5">Mix of uppercase and lowercase letters</p>
                 </div>
                 <div className="flex items-start">
                   <svg className="w-6 h-6 mr-3 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
-                  <p className="text-amber-50">Include numbers and special characters</p>
+                  <p className="text-gold-mid/5">Include numbers and special characters</p>
                 </div>
               </div>
             </div>

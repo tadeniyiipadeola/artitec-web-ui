@@ -118,11 +118,11 @@ export default function ProfileFormPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 to-amber-100 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-gold-mid/5 to-gold-mid/10 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 mb-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6">
             <span className="text-3xl font-bold text-white">A</span>
           </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
@@ -141,9 +141,9 @@ export default function ProfileFormPage() {
             </div>
             <span className="ml-3 text-sm font-medium text-gray-500">Choose Role & Plan</span>
           </div>
-          <div className="mx-4 w-16 h-1 bg-amber-600"></div>
+          <div className="mx-4 w-16 h-1 bg-gold-mid"></div>
           <div className="flex items-center">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-amber-600 text-white font-semibold">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gold-mid text-white font-semibold">
               2
             </div>
             <span className="ml-3 text-sm font-medium text-gray-900">Complete Profile</span>
@@ -184,7 +184,7 @@ export default function ProfileFormPage() {
                 required
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                 placeholder="How should we call you?"
               />
             </div>
@@ -198,7 +198,7 @@ export default function ProfileFormPage() {
                 rows={3}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all resize-none"
+                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all resize-none"
                 placeholder="Tell us about yourself..."
               />
             </div>
@@ -213,7 +213,7 @@ export default function ProfileFormPage() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   placeholder="+1 (555) 123-4567"
                 />
               </div>
@@ -228,7 +228,7 @@ export default function ProfileFormPage() {
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   placeholder="Houston"
                 />
               </div>
@@ -243,7 +243,7 @@ export default function ProfileFormPage() {
                 required
                 value={state}
                 onChange={(e) => setState(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
               >
                 <option value="">Select a state</option>
                 <option value="TX">Texas</option>
@@ -273,7 +273,7 @@ export default function ProfileFormPage() {
                     required
                     value={budgetMin}
                     onChange={(e) => setBudgetMin(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="250000"
                   />
                 </div>
@@ -288,7 +288,7 @@ export default function ProfileFormPage() {
                     required
                     value={budgetMax}
                     onChange={(e) => setBudgetMax(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="500000"
                   />
                 </div>
@@ -303,7 +303,7 @@ export default function ProfileFormPage() {
                   required
                   value={timeline}
                   onChange={(e) => setTimeline(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                 >
                   <option value="">Select timeline</option>
                   <option value="immediately">Immediately</option>
@@ -326,7 +326,7 @@ export default function ProfileFormPage() {
                     min="1"
                     value={bedrooms}
                     onChange={(e) => setBedrooms(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="3"
                   />
                 </div>
@@ -340,7 +340,7 @@ export default function ProfileFormPage() {
                     required
                     value={financingStatus}
                     onChange={(e) => setFinancingStatus(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   >
                     <option value="">Select status</option>
                     <option value="cash">Cash</option>
@@ -370,7 +370,7 @@ export default function ProfileFormPage() {
                   required
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   placeholder="Your Company Name"
                 />
               </div>
@@ -384,7 +384,7 @@ export default function ProfileFormPage() {
                   type="url"
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   placeholder="https://yourcompany.com"
                 />
               </div>
@@ -399,7 +399,7 @@ export default function ProfileFormPage() {
                     type="text"
                     value={licenseNumber}
                     onChange={(e) => setLicenseNumber(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="License #"
                   />
                 </div>
@@ -414,7 +414,7 @@ export default function ProfileFormPage() {
                     min="0"
                     value={yearsInBusiness}
                     onChange={(e) => setYearsInBusiness(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="10"
                   />
                 </div>
@@ -439,7 +439,7 @@ export default function ProfileFormPage() {
                   required
                   value={communityName}
                   onChange={(e) => setCommunityName(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   placeholder="Community Name"
                 />
               </div>
@@ -455,7 +455,7 @@ export default function ProfileFormPage() {
                     step="0.01"
                     value={hoaFee}
                     onChange={(e) => setHoaFee(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="150.00"
                   />
                 </div>
@@ -470,7 +470,7 @@ export default function ProfileFormPage() {
                     min="0"
                     value={totalHomes}
                     onChange={(e) => setTotalHomes(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="500"
                   />
                 </div>
@@ -495,7 +495,7 @@ export default function ProfileFormPage() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   placeholder="Sales Representative"
                 />
               </div>
@@ -509,7 +509,7 @@ export default function ProfileFormPage() {
                   required
                   value={employerType}
                   onChange={(e) => setEmployerType(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                 >
                   <option value="">Select employer type</option>
                   <option value="builder">Builder</option>
@@ -525,7 +525,7 @@ export default function ProfileFormPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center py-4 px-6 border border-transparent rounded-xl shadow-lg text-base font-semibold text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="w-full flex justify-center py-4 px-6 border border-transparent rounded-xl shadow-lg text-base font-semibold text-white bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold-mid disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {isLoading ? (
                 <div className="flex items-center">

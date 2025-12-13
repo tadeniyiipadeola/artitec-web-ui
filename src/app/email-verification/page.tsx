@@ -84,7 +84,7 @@ export default function EmailVerificationPage() {
         <div className="w-full max-w-md space-y-8">
           {/* Logo and Title */}
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 mb-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6">
               <span className="text-3xl font-bold text-white">A</span>
             </div>
             <h2 className="text-3xl font-bold tracking-tight text-gray-900">
@@ -146,7 +146,7 @@ export default function EmailVerificationPage() {
                   maxLength={6}
                   value={verificationCode}
                   onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, ''))}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 text-center text-2xl tracking-widest placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 text-center text-2xl tracking-widest placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   placeholder="000000"
                   disabled={success}
                 />
@@ -160,7 +160,7 @@ export default function EmailVerificationPage() {
             <button
               type="submit"
               disabled={isLoading || success || verificationCode.length !== 6}
-              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold-mid disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {isLoading ? (
                 <div className="flex items-center">
@@ -183,7 +183,7 @@ export default function EmailVerificationPage() {
                 type="button"
                 onClick={handleResendCode}
                 disabled={resendCooldown > 0 || isLoading || success}
-                className="text-sm font-medium text-amber-600 hover:text-amber-500 disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
+                className="text-sm font-medium text-gold-mid hover:text-gold-mid disabled:text-gray-400 disabled:cursor-not-allowed transition-colors"
               >
                 {resendCooldown > 0
                   ? `Resend code in ${resendCooldown}s`
@@ -206,14 +206,14 @@ export default function EmailVerificationPage() {
 
       {/* Right side - Background Image */}
       <div className="hidden lg:block relative w-0 flex-1">
-        <div className="absolute inset-0 bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600">
+        <div className="absolute inset-0 bg-gradient-to-br from-gold-mid via-gold-mid/50 to-gold-deep">
           <div className="absolute inset-0 bg-black/10"></div>
           <div className="absolute inset-0 flex items-center justify-center p-12">
             <div className="max-w-lg text-white">
               <h3 className="text-4xl font-bold mb-4">
                 Almost there!
               </h3>
-              <p className="text-xl text-amber-50">
+              <p className="text-xl text-gold-mid/5">
                 Verify your email to unlock all features of Artitec and start exploring your dream home.
               </p>
               <div className="mt-8 space-y-4">
@@ -221,19 +221,19 @@ export default function EmailVerificationPage() {
                   <svg className="w-6 h-6 mr-3 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
-                  <p className="text-amber-50">Access to exclusive property listings</p>
+                  <p className="text-gold-mid/5">Access to exclusive property listings</p>
                 </div>
                 <div className="flex items-start">
                   <svg className="w-6 h-6 mr-3 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
-                  <p className="text-amber-50">Connect with verified builders</p>
+                  <p className="text-gold-mid/5">Connect with verified builders</p>
                 </div>
                 <div className="flex items-start">
                   <svg className="w-6 h-6 mr-3 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
-                  <p className="text-amber-50">Schedule property tours</p>
+                  <p className="text-gold-mid/5">Schedule property tours</p>
                 </div>
               </div>
             </div>

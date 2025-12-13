@@ -1,9 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
 import { UserRole } from '@/types/api';
+import { logger, createLogContext } from '@/utils/logger';
 
 export default function RegisterPage() {
   const [formData, setFormData] = useState({
@@ -28,28 +29,57 @@ export default function RegisterPage() {
     { value: 'community_admin', label: 'Community Admin', description: 'Manage your community' },
   ];
 
+  useEffect(() => {
+    const context = createLogContext('RegisterPage');
+    logger.info('Register page loaded', context);
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setValidationError('');
     clearError();
 
+    const context = createLogContext('RegisterPage');
+
     // Validation
     if (formData.password !== formData.confirmPassword) {
       setValidationError('Passwords do not match');
+      logger.warn('Registration validation failed: passwords do not match', {
+        ...context,
+        metadata: { email: formData.email, role: formData.role },
+      });
       return;
     }
 
     if (formData.password.length < 8) {
       setValidationError('Password must be at least 8 characters long');
+      logger.warn('Registration validation failed: password too short', {
+        ...context,
+        metadata: { email: formData.email, role: formData.role },
+      });
       return;
     }
 
     if (!agreedToTerms) {
       setValidationError('You must agree to the terms and conditions');
+      logger.warn('Registration validation failed: terms not agreed', {
+        ...context,
+        metadata: { email: formData.email, role: formData.role },
+      });
       return;
     }
 
     setIsLoading(true);
+
+    logger.formSubmit('register', {
+      ...context,
+      metadata: {
+        email: formData.email,
+        role: formData.role,
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+      },
+    });
 
     try {
       await register({
@@ -59,8 +89,13 @@ export default function RegisterPage() {
         lastName: formData.lastName,
         role: formData.role,
       });
+      // Success is logged in AuthContext
     } catch (err) {
-      // Error is handled by context
+      // Error is logged in AuthContext
+      logger.debug('Register form submission failed', {
+        ...context,
+        metadata: { email: formData.email, role: formData.role },
+      });
     } finally {
       setIsLoading(false);
     }
@@ -78,7 +113,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen flex">
       {/* Left side - Image/Branding */}
-      <div className="hidden lg:flex lg:flex-1 bg-gradient-to-br from-amber-500 via-amber-600 to-amber-700 relative overflow-hidden">
+      <div className="hidden lg:flex lg:flex-1 bg-gradient-to-br from-gold-mid via-gold-mid to-gold-deep relative overflow-hidden">
         <div className="absolute inset-0 bg-[url('/grid.svg')] bg-center [mask-image:linear-gradient(180deg,white,rgba(255,255,255,0))]" />
 
         <div className="relative z-10 flex flex-col justify-center px-12 text-white">
@@ -86,7 +121,7 @@ export default function RegisterPage() {
             <h1 className="text-4xl font-bold mb-6">
               Join the Artitec Community
             </h1>
-            <p className="text-lg text-amber-100 mb-8">
+            <p className="text-lg text-gold-mid/10 mb-8">
               Start your journey to finding the perfect home or showcase your properties to qualified buyers.
             </p>
 
@@ -100,7 +135,7 @@ export default function RegisterPage() {
                   </div>
                   <h3 className="text-xl font-semibold ml-4">For Buyers</h3>
                 </div>
-                <p className="text-amber-100">
+                <p className="text-gold-mid/10">
                   Access exclusive listings, save favorites, and connect directly with builders
                 </p>
               </div>
@@ -114,7 +149,7 @@ export default function RegisterPage() {
                   </div>
                   <h3 className="text-xl font-semibold ml-4">For Builders</h3>
                 </div>
-                <p className="text-amber-100">
+                <p className="text-gold-mid/10">
                   Showcase your projects, manage leads, and grow your business
                 </p>
               </div>
@@ -132,7 +167,7 @@ export default function RegisterPage() {
         <div className="w-full max-w-md space-y-8 py-12">
           {/* Logo and Title */}
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 mb-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6">
               <span className="text-3xl font-bold text-white">A</span>
             </div>
             <h2 className="text-3xl font-bold tracking-tight text-gray-900">
@@ -172,8 +207,8 @@ export default function RegisterPage() {
                     key={role.value}
                     className={`relative flex cursor-pointer rounded-lg border p-4 focus:outline-none transition-all ${
                       formData.role === role.value
-                        ? 'border-amber-600 ring-2 ring-amber-600 bg-amber-50'
-                        : 'border-gray-300 bg-white hover:border-amber-300'
+                        ? 'border-gold-mid ring-2 ring-gold-mid bg-gold-mid/5'
+                        : 'border-gray-300 bg-white hover:border-gold-light'
                     }`}
                   >
                     <input
@@ -186,12 +221,12 @@ export default function RegisterPage() {
                     />
                     <div className="flex flex-col flex-1">
                       <span className={`block text-sm font-semibold ${
-                        formData.role === role.value ? 'text-amber-900' : 'text-gray-900'
+                        formData.role === role.value ? 'text-gold-deep' : 'text-gray-900'
                       }`}>
                         {role.label}
                       </span>
                       <span className={`mt-1 text-xs ${
-                        formData.role === role.value ? 'text-amber-700' : 'text-gray-500'
+                        formData.role === role.value ? 'text-gold-deep' : 'text-gray-500'
                       }`}>
                         {role.description}
                       </span>
@@ -215,7 +250,7 @@ export default function RegisterPage() {
                     required
                     value={formData.firstName}
                     onChange={handleChange}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="John"
                   />
                 </div>
@@ -231,7 +266,7 @@ export default function RegisterPage() {
                     required
                     value={formData.lastName}
                     onChange={handleChange}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                     placeholder="Doe"
                   />
                 </div>
@@ -250,7 +285,7 @@ export default function RegisterPage() {
                   required
                   value={formData.email}
                   onChange={handleChange}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                   placeholder="you@example.com"
                 />
               </div>
@@ -269,7 +304,7 @@ export default function RegisterPage() {
                     required
                     value={formData.password}
                     onChange={handleChange}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all pr-12"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all pr-12"
                     placeholder="Min. 8 characters"
                   />
                   <button
@@ -305,7 +340,7 @@ export default function RegisterPage() {
                     required
                     value={formData.confirmPassword}
                     onChange={handleChange}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all pr-12"
+                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all pr-12"
                     placeholder="Confirm your password"
                   />
                   <button
@@ -336,15 +371,15 @@ export default function RegisterPage() {
                 type="checkbox"
                 checked={agreedToTerms}
                 onChange={(e) => setAgreedToTerms(e.target.checked)}
-                className="h-4 w-4 mt-1 rounded border-gray-300 text-amber-600 focus:ring-amber-500"
+                className="h-4 w-4 mt-1 rounded border-gray-300 text-gold-mid focus:ring-gold-mid"
               />
               <label htmlFor="terms" className="ml-3 text-sm text-gray-600">
                 I agree to the{' '}
-                <Link href="/terms" className="font-medium text-amber-600 hover:text-amber-500">
+                <Link href="/terms" className="font-medium text-gold-mid hover:text-gold-mid">
                   Terms and Conditions
                 </Link>{' '}
                 and{' '}
-                <Link href="/privacy" className="font-medium text-amber-600 hover:text-amber-500">
+                <Link href="/privacy" className="font-medium text-gold-mid hover:text-gold-mid">
                   Privacy Policy
                 </Link>
               </label>
@@ -354,7 +389,7 @@ export default function RegisterPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="relative w-full flex justify-center items-center py-3 px-4 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-amber-500/30 hover:shadow-xl hover:shadow-amber-500/40"
+              className="relative w-full flex justify-center items-center py-3 px-4 rounded-lg text-sm font-semibold text-white bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold-mid disabled:opacity-50 disabled:cursor-not-allowed transition-all shadow-lg shadow-gold-mid/50/30 hover:shadow-xl hover:shadow-gold-mid/50/40"
             >
               {isLoading ? (
                 <>
@@ -375,7 +410,7 @@ export default function RegisterPage() {
             Already have an account?{' '}
             <Link
               href="/login"
-              className="font-semibold text-amber-600 hover:text-amber-500 transition-colors"
+              className="font-semibold text-gold-mid hover:text-gold-mid transition-colors"
             >
               Sign in
             </Link>

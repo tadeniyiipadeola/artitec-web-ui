@@ -1,303 +1,184 @@
 'use client';
 
 /**
- * UNIFIED HOMEFEED - PERSONALIZED CONTENT
+ * UNIFIED HOMEFEED - Instagram-Style Feed (iOS Match)
  *
- * This page displays a unified Instagram-style social feed for ALL users.
- * - Same UI/design for everyone (unified experience)
- * - Different content for each user (personalized based on context)
- *
- * Personalization factors:
- * - User's follows (builders, communities, sales reps they follow)
- * - User's location (nearby properties and communities)
- * - User's preferences (budget, property types, amenities)
- * - User's role (buyers see listings, builders see market trends)
- * - User's engagement history (previous likes, saves, comments)
- * - Trending content in user's area
+ * This page displays a unified Instagram-style social feed matching the iOS app design.
+ * Features:
+ * - Stories bar at the top
+ * - Property posts with image carousel
+ * - Property details overlay on images
+ * - Engagement stats (likes, comments, saves)
+ * - Infinite scroll pagination
+ * - Share button
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { logger, createLogContext } from '@/utils/logger';
+import Link from 'next/link';
+import ArtitecTopNav from '@/components/ArtitecTopNav';
+import ArtitecBottomNav from '@/components/ArtitecBottomNav';
+
+// MARK: - Types
+interface FeedUser {
+  id: string;
+  name: string;
+  subtitle: string;
+  avatarURL?: string;
+}
+
+interface FeedPost {
+  id: string;
+  user: FeedUser;
+  imageURL?: string;
+  gallery: string[];
+  caption: string;
+  liked: boolean;
+  likeCount: number;
+  saved: boolean;
+  timestamp: Date;
+  commentCount: number;
+  saveCount: number;
+  beds: number;
+  baths: number;
+  sqft: number;
+  costPerSqft: number;
+  buildCost: number;
+}
 
 interface Story {
   id: string;
-  username: string;
-  avatar?: string;
-  type: 'builder' | 'community';
+  name: string;
+  avatarURL?: string;
 }
 
-interface Post {
-  id: string;
-  user: {
-    id: string;
-    name: string;
-    location: string;
-    avatar?: string;
-    type: 'builder' | 'community' | 'salesrep';
-  };
-  property: {
-    id: string;
-    title: string;
-    image?: string;
-    bedrooms: number;
-    bathrooms: number;
-    squareFeet: number;
-    pricePerSqft: number;
-    totalPrice: number;
-  };
-  caption: string;
-  likes: number;
-  comments: number;
-  shares: number;
-  createdAt: string;
-  isLiked: boolean;
-  isSaved: boolean;
-}
-
-export default function HomefeedException() {
-  const { user } = useAuth();
+export default function HomePageView() {
+  const { user, loading } = useAuth();
   const router = useRouter();
-  const [isLoading, setIsLoading] = useState(true);
-  const [posts, setPosts] = useState<Post[]>([]);
-  const [stories, setStories] = useState<Story[]>([]);
+  const [posts, setPosts] = useState<FeedPost[]>([]);
+  const [page, setPage] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  const [showingCommentsFor, setShowingCommentsFor] = useState<string | null>(null);
+  const observerTarget = useRef<HTMLDivElement>(null);
+
+  const pageSize = 8;
 
   useEffect(() => {
-    if (!user) {
+    const context = createLogContext('HomePageView', {
+      userId: user?.id,
+      userRole: user?.role,
+    });
+
+    if (!loading && !user) {
+      logger.warn('Unauthorized access to homefeed', context);
       router.push('/login');
-      return;
+    } else if (!loading && user) {
+      logger.info('Homefeed page loaded', context);
+      // Load initial posts
+      loadInitialPosts();
     }
+  }, [user, loading, router]);
 
-    loadFeed();
-  }, [user, router]);
+  const loadInitialPosts = () => {
+    const initialPosts = generateSamplePosts(0, pageSize);
+    setPosts(initialPosts);
+    logger.debug('Initial posts loaded', createLogContext('HomePageView', {
+      userId: user?.id,
+      metadata: { postCount: initialPosts.length },
+    }));
+  };
 
-  const loadFeed = async () => {
-    try {
-      // ============================================================
-      // PERSONALIZED FEED LOGIC
-      // ============================================================
-      // The feed content is personalized based on:
-      // 1. User's follows - Posts from builders/communities the user follows
-      // 2. User's location - Nearby properties (proximity-based)
-      // 3. User's preferences - Budget range, property types, amenities
-      // 4. User's role - Buyers see properties, builders see market data
-      // 5. User's interactions - Previous likes, saves, and engagement
-      // 6. Trending content - Popular posts in the user's area
-      //
-      // API call would be: GET /v1/feed?user_id={user.id}
-      // Backend handles personalization algorithm
-      // ============================================================
+  const loadMore = useCallback(() => {
+    if (isLoading) return;
+    setIsLoading(true);
 
-      // TODO: Replace with actual API call
-      // const response = await fetch(`/api/v1/feed?user_id=${user?.public_id}`);
-      // const data = await response.json();
+    logger.debug('Loading more posts', createLogContext('HomePageView', {
+      userId: user?.id,
+      metadata: { currentPage: page, currentPostCount: posts.length },
+    }));
 
-      // Load personalized stories (builders/communities user follows + nearby)
-      setStories([
-        { id: '1', username: 'You', type: 'builder' },
-        { id: '2', username: 'Arbor', type: 'builder' },
-        { id: '3', username: 'Harmony', type: 'builder' },
-        { id: '4', username: 'Summit', type: 'community' },
-        { id: '5', username: 'Monarch', type: 'builder' },
-      ]);
-
-      // Load personalized feed posts
-      // These posts are filtered based on user context (see above)
-      setPosts([
-        {
-          id: '1',
-          user: {
-            id: 'u1',
-            name: 'Arbor Construction',
-            location: 'Plano, TX',
-            type: 'builder',
-          },
-          property: {
-            id: 'p1',
-            title: 'Modern farmhouse with vaulted great room',
-            bedrooms: 3,
-            bathrooms: 2.0,
-            squareFeet: 2100,
-            pricePerSqft: 180,
-            totalPrice: 378000,
-          },
-          caption: 'Modern farmhouse with vaulted great room',
-          likes: 37,
-          comments: 6,
-          shares: 47,
-          createdAt: '7 sec',
-          isLiked: false,
-          isSaved: false,
-        },
-        {
-          id: '2',
-          user: {
-            id: 'u2',
-            name: 'Harmony Builders',
-            location: 'Seattle, WA',
-            type: 'builder',
-          },
-          property: {
-            id: 'p2',
-            title: 'Contemporary luxury home with pool',
-            bedrooms: 4,
-            bathrooms: 3.5,
-            squareFeet: 3200,
-            pricePerSqft: 210,
-            totalPrice: 672000,
-          },
-          caption: 'Contemporary luxury home with pool and spa. Perfect for entertaining!',
-          likes: 124,
-          comments: 18,
-          shares: 92,
-          createdAt: '2 hours',
-          isLiked: false,
-          isSaved: true,
-        },
-        {
-          id: '3',
-          user: {
-            id: 'u3',
-            name: 'Summit Communities',
-            location: 'Austin, TX',
-            type: 'community',
-          },
-          property: {
-            id: 'p3',
-            title: 'New construction in gated community',
-            bedrooms: 5,
-            bathrooms: 4.0,
-            squareFeet: 4100,
-            pricePerSqft: 195,
-            totalPrice: 799500,
-          },
-          caption: 'New construction in our exclusive gated community. Resort-style amenities included!',
-          likes: 89,
-          comments: 12,
-          shares: 34,
-          createdAt: '5 hours',
-          isLiked: true,
-          isSaved: false,
-        },
-        {
-          id: '4',
-          user: {
-            id: 'u4',
-            name: 'Pulte Homes',
-            location: 'Round Rock, TX',
-            type: 'builder',
-          },
-          property: {
-            id: 'p4',
-            title: 'Elegant two-story with open floor plan',
-            bedrooms: 4,
-            bathrooms: 2.5,
-            squareFeet: 2800,
-            pricePerSqft: 175,
-            totalPrice: 490000,
-          },
-          caption: 'Elegant two-story with open floor plan. Move-in ready!',
-          likes: 56,
-          comments: 9,
-          shares: 21,
-          createdAt: '1 day',
-          isLiked: false,
-          isSaved: false,
-        },
-        {
-          id: '5',
-          user: {
-            id: 'u5',
-            name: 'Taylor Morrison',
-            location: 'Cedar Park, TX',
-            type: 'builder',
-          },
-          property: {
-            id: 'p5',
-            title: 'Stunning craftsman with upgrades',
-            bedrooms: 3,
-            bathrooms: 2.0,
-            squareFeet: 2350,
-            pricePerSqft: 190,
-            totalPrice: 446500,
-          },
-          caption: 'Stunning craftsman with premium upgrades throughout',
-          likes: 72,
-          comments: 14,
-          shares: 28,
-          createdAt: '2 days',
-          isLiked: false,
-          isSaved: true,
-        },
-      ]);
-    } catch (err) {
-      console.error('Error loading feed:', err);
-    } finally {
+    // Simulate network latency
+    setTimeout(() => {
+      const nextPage = page + 1;
+      const morePosts = generateSamplePosts(nextPage, pageSize);
+      setPosts(prev => [...prev, ...morePosts]);
+      setPage(nextPage);
       setIsLoading(false);
+
+      logger.debug('More posts loaded', createLogContext('HomePageView', {
+        userId: user?.id,
+        metadata: { newPage: nextPage, newPostCount: morePosts.length },
+      }));
+    }, 400);
+  }, [isLoading, page, posts.length, user?.id]);
+
+  // Infinite scroll observer
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      entries => {
+        if (entries[0].isIntersecting && !isLoading) {
+          loadMore();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    const currentTarget = observerTarget.current;
+    if (currentTarget) {
+      observer.observe(currentTarget);
     }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [loadMore, isLoading]);
+
+  const toggleLike = (postId: string) => {
+    setPosts(prev => prev.map(post => {
+      if (post.id === postId) {
+        const newLiked = !post.liked;
+        logger.userAction(newLiked ? 'like_post' : 'unlike_post', {
+          component: 'HomePageView',
+          userId: user?.id,
+          metadata: { postId },
+        });
+        return {
+          ...post,
+          liked: newLiked,
+          likeCount: post.likeCount + (newLiked ? 1 : -1),
+        };
+      }
+      return post;
+    }));
   };
 
-  const handleLike = async (postId: string) => {
-    setPosts(posts.map(post =>
-      post.id === postId
-        ? { ...post, isLiked: !post.isLiked, likes: post.isLiked ? post.likes - 1 : post.likes + 1 }
-        : post
-    ));
-
-    // TODO: API call to like/unlike post
+  const toggleSave = (postId: string) => {
+    setPosts(prev => prev.map(post => {
+      if (post.id === postId) {
+        const newSaved = !post.saved;
+        logger.userAction(newSaved ? 'save_post' : 'unsave_post', {
+          component: 'HomePageView',
+          userId: user?.id,
+          metadata: { postId },
+        });
+        return { ...post, saved: newSaved };
+      }
+      return post;
+    }));
   };
 
-  const handleSave = async (postId: string) => {
-    setPosts(posts.map(post =>
-      post.id === postId
-        ? { ...post, isSaved: !post.isSaved }
-        : post
-    ));
-
-    // TODO: API call to save/unsave post
-  };
-
-  const handleShare = async (postId: string) => {
-    // TODO: Implement share functionality
-    console.log('Share post:', postId);
-  };
-
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
-
-  const formatNumber = (num: number) => {
-    return new Intl.NumberFormat('en-US').format(num);
-  };
-
-  const getProfileRoute = () => {
-    switch (user?.role) {
-      case 'buyer':
-        return '/homefeed/buyer/profile';
-      case 'builder':
-        return '/homefeed/builder/profile';
-      case 'community':
-        return '/homefeed/community/profile';
-      case 'salesrep':
-        return '/homefeed/sales/profile';
-      case 'admin':
-        return '/homefeed/admin/profile';
-      default:
-        return '/homefeed/buyer/profile';
-    }
-  };
-
-  if (isLoading) {
+  if (loading || !user) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gold-mid/5 to-gold-mid/10">
         <div className="text-center">
-          <div className="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600"></div>
-          <p className="mt-4 text-gray-600">Loading feed...</p>
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6 animate-pulse">
+            <span className="text-4xl font-bold text-white">A</span>
+          </div>
+          <h2 className="text-2xl font-semibold text-gray-900 mb-2">Loading...</h2>
         </div>
       </div>
     );
@@ -305,273 +186,426 @@ export default function HomefeedException() {
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-2xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-amber-400 to-amber-600 rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">A</span>
-              </div>
-              <h1 className="text-xl font-bold text-amber-600">Artitec</h1>
-            </div>
-            <div className="flex items-center space-x-4">
-              <button className="text-gray-600 hover:text-gray-900">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-              </button>
-              <button className="text-gray-600 hover:text-gray-900">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      {/* Top Navigation */}
+      <ArtitecTopNav
+        showLogo={true}
+        trailing={
+          <>
+            <button className="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+              <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+              </svg>
+            </button>
+            <button className="p-2 rounded-lg hover:bg-gray-100 transition-colors">
+              <svg className="w-6 h-6 text-gold-mid" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+              </svg>
+            </button>
+          </>
+        }
+      />
 
-      {/* Stories */}
-      <div className="bg-white border-b border-gray-200 py-4">
-        <div className="max-w-2xl mx-auto px-4">
-          <div className="flex space-x-4 overflow-x-auto scrollbar-hide">
-            {stories.map((story, index) => (
-              <button
-                key={story.id}
-                className="flex-shrink-0 flex flex-col items-center space-y-1"
-              >
-                <div className={`w-16 h-16 rounded-full p-0.5 ${
-                  index === 0
-                    ? 'bg-gray-300'
-                    : 'bg-gradient-to-tr from-amber-400 via-amber-500 to-amber-600'
-                }`}>
-                  <div className="w-full h-full rounded-full bg-white p-0.5">
-                    <div className="w-full h-full rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                      {index === 0 ? (
-                        <svg className="w-6 h-6 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
-                        </svg>
-                      ) : (
-                        <span className="text-xl font-bold text-gray-600">
-                          {story.username[0]}
+      {/* Main Content */}
+      <main className="max-w-2xl mx-auto">
+        {/* Stories Bar - iOS Match */}
+        <div className="bg-white border-b border-gray-200 py-4 px-3">
+          <div className="flex space-x-3 overflow-x-auto scrollbar-hide">
+            {sampleStories.map((story) => (
+              <div key={story.id} className="flex flex-col items-center space-y-1.5 flex-shrink-0">
+                <div className="relative">
+                  {/* Gradient border using linear gradient - iOS colors */}
+                  <div className="w-16 h-16 rounded-[14px] p-[2px] bg-gradient-to-r from-gold-light to-gold-mid">
+                    {story.avatarURL ? (
+                      <img
+                        src={story.avatarURL}
+                        alt={story.name}
+                        className="w-full h-full rounded-[12px] object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full rounded-[12px] bg-gradient-to-br from-gold-mid to-gold-deep flex items-center justify-center">
+                        <span className="text-white font-bold text-xl">
+                          {story.name[0]}
                         </span>
-                      )}
-                    </div>
+                      </div>
+                    )}
                   </div>
                 </div>
-                <span className="text-xs text-gray-700 max-w-[64px] truncate">
-                  {story.username}
+                <span className="text-[11px] text-gray-900 font-normal truncate w-16 text-center leading-tight">
+                  {story.name}
                 </span>
-              </button>
+              </div>
             ))}
           </div>
         </div>
-      </div>
 
-      {/* Feed */}
-      <div className="max-w-2xl mx-auto">
-        {posts.map((post) => (
-          <div key={post.id} className="bg-white border-b border-gray-200 mb-0">
-            {/* Post Header */}
-            <div className="flex items-center justify-between px-4 py-3">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-gray-200 to-gray-300 flex items-center justify-center">
-                  <span className="text-sm font-bold text-gray-600">
-                    {post.user.name[0]}
-                  </span>
-                </div>
-                <div>
-                  <h3 className="text-sm font-semibold text-gray-900">{post.user.name}</h3>
-                  <p className="text-xs text-gray-500">{post.user.location}</p>
-                </div>
-              </div>
-              <button className="text-gray-600 hover:text-gray-900">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
-                </svg>
-              </button>
+        {/* Feed Posts - iOS spacing (18px) */}
+        <div className="space-y-[18px] pt-2">
+          {posts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              onLike={() => toggleLike(post.id)}
+              onSave={() => toggleSave(post.id)}
+              onComment={() => setShowingCommentsFor(post.id)}
+            />
+          ))}
+
+          {/* Loading Indicator */}
+          {isLoading && (
+            <div className="flex justify-center py-8">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-gold-mid"></div>
             </div>
+          )}
 
-            {/* Property Image */}
-            <div
-              className="relative w-full bg-gradient-to-br from-gray-200 to-gray-400 cursor-pointer"
-              style={{ paddingBottom: '100%' }}
-              onClick={() => router.push(`/property/${post.property.id}`)}
-            >
-              <div className="absolute inset-0 flex items-center justify-center">
-                <svg className="w-16 h-16 text-white opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                </svg>
-              </div>
+          {/* Intersection Observer Target */}
+          <div ref={observerTarget} className="h-4" />
+        </div>
+      </main>
 
-              {/* Property Details Overlay */}
-              <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4">
-                <h4 className="text-white font-bold text-lg mb-2">{post.user.name}</h4>
-                <div className="flex items-center space-x-4 text-white text-sm mb-2">
-                  <span className="flex items-center">
-                    <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
-                    </svg>
-                    {post.property.bedrooms}
-                  </span>
-                  <span className="flex items-center">
-                    <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" />
-                    </svg>
-                    {post.property.bathrooms}
-                  </span>
-                  <span className="flex items-center">
-                    <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z" clipRule="evenodd" />
-                    </svg>
-                    {formatNumber(post.property.squareFeet)} sqft
-                  </span>
-                  <span className="flex items-center">
-                    <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clipRule="evenodd" />
-                    </svg>
-                    ${post.property.pricePerSqft}/sqft
-                  </span>
-                  <span className="flex items-center font-bold">
-                    <svg className="w-4 h-4 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M4 4a2 2 0 00-2 2v4a2 2 0 002 2V6h10a2 2 0 00-2-2H4zm2 6a2 2 0 012-2h8a2 2 0 012 2v4a2 2 0 01-2 2H8a2 2 0 01-2-2v-4zm6 4a2 2 0 100-4 2 2 0 000 4z" clipRule="evenodd" />
-                    </svg>
-                    {formatPrice(post.property.totalPrice)}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            {/* Actions */}
-            <div className="px-4 py-3">
-              <div className="flex items-center justify-between mb-3">
-                <div className="flex items-center space-x-4">
-                  <button
-                    onClick={() => handleLike(post.id)}
-                    className="focus:outline-none"
-                  >
-                    {post.isLiked ? (
-                      <svg className="w-7 h-7 text-red-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M3.172 5.172a4 4 0 015.656 0L10 6.343l1.172-1.171a4 4 0 115.656 5.656L10 17.657l-6.828-6.829a4 4 0 010-5.656z" clipRule="evenodd" />
-                      </svg>
-                    ) : (
-                      <svg className="w-7 h-7 text-gray-700 hover:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                      </svg>
-                    )}
-                  </button>
-                  <button className="focus:outline-none">
-                    <svg className="w-7 h-7 text-gray-700 hover:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
-                    </svg>
-                  </button>
-                  <button
-                    onClick={() => handleShare(post.id)}
-                    className="focus:outline-none"
-                  >
-                    <svg className="w-7 h-7 text-gray-700 hover:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                    </svg>
-                  </button>
-                </div>
-                <button
-                  onClick={() => handleSave(post.id)}
-                  className="focus:outline-none"
-                >
-                  {post.isSaved ? (
-                    <svg className="w-7 h-7 text-gray-900" fill="currentColor" viewBox="0 0 20 20">
-                      <path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z" />
-                    </svg>
-                  ) : (
-                    <svg className="w-7 h-7 text-gray-700 hover:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                    </svg>
-                  )}
-                </button>
-              </div>
-
-              {/* Engagement Stats */}
-              <div className="flex items-center space-x-2 text-sm font-semibold text-gray-900 mb-2">
-                <span className="flex items-center">
-                  <span className="text-amber-600">❤️</span>
-                  <span className="ml-1">{post.likes}</span>
-                </span>
-                <span className="flex items-center">
-                  <span className="text-amber-600">💬</span>
-                  <span className="ml-1">{post.comments}</span>
-                </span>
-                <span className="flex items-center">
-                  <span className="text-amber-600">📤</span>
-                  <span className="ml-1">{post.shares}</span>
-                </span>
-              </div>
-
-              {/* Caption */}
-              <div className="text-sm">
-                <p className="text-gray-900">
-                  <span className="font-semibold mr-2">{post.user.name}</span>
-                  {post.caption}
-                </p>
-                <p className="text-gray-500 text-xs mt-1">{post.createdAt}</p>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Comments Modal */}
+      {showingCommentsFor && (
+        <CommentsModal
+          post={posts.find(p => p.id === showingCommentsFor)!}
+          onClose={() => setShowingCommentsFor(null)}
+        />
+      )}
 
       {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-20">
-        <div className="max-w-2xl mx-auto px-4">
-          <div className="flex items-center justify-around py-2">
-            <button className="flex flex-col items-center p-2 text-amber-600">
-              <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 20 20">
-                <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
-              </svg>
-            </button>
-            <button
-              onClick={() => router.push('/homefeed/explore')}
-              className="flex flex-col items-center p-2 text-gray-600 hover:text-gray-900"
-            >
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </button>
-            <button
-              onClick={() => router.push('/homefeed/create')}
-              className="flex flex-col items-center p-2"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-amber-600 rounded-full flex items-center justify-center -mt-6 shadow-lg">
-                <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                </svg>
+      <ArtitecBottomNav onCreateClick={() => console.log('Create clicked')} />
+    </div>
+  );
+}
+
+// MARK: - PostCard Component (iOS Match)
+function PostCard({ post, onLike, onSave, onComment }: {
+  post: FeedPost;
+  onLike: () => void;
+  onSave: () => void;
+  onComment: () => void;
+}) {
+  const [currentImageIndex, setCurrentImageIndex] = useState(0);
+  const images = post.gallery.length > 0 ? post.gallery : (post.imageURL ? [post.imageURL] : []);
+
+  return (
+    <article className="bg-white">
+      {/* Header - iOS spacing (10px) */}
+      <div className="flex items-center justify-between px-3 py-2.5">
+        <div className="flex items-center space-x-2.5">
+          {post.user.avatarURL ? (
+            <img
+              src={post.user.avatarURL}
+              alt={post.user.name}
+              className="w-9 h-9 rounded-full object-cover"
+            />
+          ) : (
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-gold-mid to-gold-deep flex items-center justify-center">
+              <span className="text-white font-semibold text-sm">
+                {post.user.name[0]}
+              </span>
+            </div>
+          )}
+          <div>
+            <p className="text-sm font-semibold text-gray-900 leading-tight">{post.user.name}</p>
+            <p className="text-[11px] text-gray-500 leading-tight">{post.user.subtitle}</p>
+          </div>
+        </div>
+        <button className="p-2">
+          <svg className="w-4 h-4 text-gray-600 font-semibold" fill="currentColor" viewBox="0 0 24 24">
+            <circle cx="12" cy="5" r="1.5" />
+            <circle cx="12" cy="12" r="1.5" />
+            <circle cx="12" cy="19" r="1.5" />
+          </svg>
+        </button>
+      </div>
+
+      {/* Image Carousel with Property Details Overlay - iOS Match */}
+      <div className="relative">
+        {images.length > 0 && (
+          <>
+            {/* Swipeable Carousel Container */}
+            <div className="relative overflow-hidden">
+              <div
+                className="flex transition-transform duration-300 ease-out"
+                style={{ transform: `translateX(-${currentImageIndex * 100}%)` }}
+              >
+                {images.map((img, idx) => (
+                  <img
+                    key={idx}
+                    src={img}
+                    alt={`${post.caption} ${idx + 1}`}
+                    className="w-full h-[350px] sm:h-[420px] object-cover flex-shrink-0"
+                    onClick={() => {
+                      if (images.length > 1) {
+                        setCurrentImageIndex((prev) => (prev + 1) % images.length);
+                      }
+                    }}
+                  />
+                ))}
               </div>
-            </button>
+
+              {/* Dot Indicators - iOS TabView style */}
+              {images.length > 1 && (
+                <div className="absolute bottom-20 left-0 right-0 flex justify-center gap-1.5 pointer-events-none">
+                  {images.map((_, idx) => (
+                    <div
+                      key={idx}
+                      className={`w-1.5 h-1.5 rounded-full transition-all ${
+                        idx === currentImageIndex
+                          ? 'bg-white w-2 h-2'
+                          : 'bg-white/50'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Property Details Overlay - iOS refined gradient */}
+            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/65 via-black/40 to-transparent px-3.5 pb-3.5 space-y-1.5 pt-[30px]">
+              <p className="text-white font-semibold text-[15px] leading-tight" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.35)' }}>
+                {post.user.name}
+              </p>
+              <p className="text-white/85 text-xs leading-tight" style={{ textShadow: '0 1px 4px rgba(0,0,0,0.35)' }}>
+                {post.user.subtitle}
+              </p>
+              <div className="flex flex-wrap gap-3 text-white text-xs font-semibold pt-1">
+                <span className="flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
+                  </svg>
+                  {post.beds}
+                </span>
+                <span className="flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M8 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0zM15 16.5a1.5 1.5 0 11-3 0 1.5 1.5 0 013 0z" /><path d="M3 4a1 1 0 00-1 1v10a1 1 0 001 1h1.05a2.5 2.5 0 014.9 0H10a1 1 0 001-1V5a1 1 0 00-1-1H3zM14 7a1 1 0 00-1 1v6.05A2.5 2.5 0 0115.95 16H17a1 1 0 001-1v-5a1 1 0 00-.293-.707l-2-2A1 1 0 0015 7h-1z" />
+                  </svg>
+                  {post.baths}
+                </span>
+                <span className="flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M4 3a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V5a2 2 0 00-2-2H4zm12 12H4l4-8 3 6 2-4 3 6z" clipRule="evenodd" />
+                  </svg>
+                  {post.sqft} sqft
+                </span>
+                <span className="flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z" />
+                    <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clipRule="evenodd" />
+                  </svg>
+                  ${post.costPerSqft}/sqft
+                </span>
+                <span className="flex items-center gap-1">
+                  <svg className="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M6 2a2 2 0 00-2 2v12a2 2 0 002 2h8a2 2 0 002-2V7.414A2 2 0 0015.414 6L12 2.586A2 2 0 0010.586 2H6zm5 6a1 1 0 10-2 0v3.586l-1.293-1.293a1 1 0 10-1.414 1.414l3 3a1 1 0 001.414 0l3-3a1 1 0 00-1.414-1.414L11 11.586V8z" clipRule="evenodd" />
+                  </svg>
+                  {abbreviateCurrency(post.buildCost)}
+                </span>
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+
+      {/* Engagement Stats - iOS Match */}
+      <div className="flex items-center gap-[18px] px-3 py-2.5 text-xs">
+        <span className="flex items-center gap-1.5 font-semibold">
+          <svg className="w-4 h-4" fill="url(#goldGradient)" viewBox="0 0 24 24">
+            <defs>
+              <linearGradient id="goldGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFEDA3" />
+                <stop offset="100%" stopColor="#F5C430" />
+              </linearGradient>
+            </defs>
+            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+          </svg>
+          <span className="bg-gradient-to-r from-gold-light to-gold-mid bg-clip-text text-transparent">
+            {post.likeCount}
+          </span>
+        </span>
+        <span className="flex items-center gap-1.5 font-semibold">
+          <svg className="w-4 h-4" fill="url(#goldGradient2)" viewBox="0 0 24 24">
+            <defs>
+              <linearGradient id="goldGradient2" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFEDA3" />
+                <stop offset="100%" stopColor="#F5C430" />
+              </linearGradient>
+            </defs>
+            <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z" />
+          </svg>
+          <span className="bg-gradient-to-r from-gold-light to-gold-mid bg-clip-text text-transparent">
+            {post.commentCount}
+          </span>
+        </span>
+        <span className="flex items-center gap-1.5 font-semibold">
+          <svg className="w-4 h-4" fill="url(#goldGradient3)" viewBox="0 0 24 24">
+            <defs>
+              <linearGradient id="goldGradient3" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#FFEDA3" />
+                <stop offset="100%" stopColor="#F5C430" />
+              </linearGradient>
+            </defs>
+            <path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z" />
+          </svg>
+          <span className="bg-gradient-to-r from-gold-light to-gold-mid bg-clip-text text-transparent">
+            {post.saveCount}
+          </span>
+        </span>
+      </div>
+
+      {/* Share Button - iOS Match */}
+      <div className="flex justify-end px-3 pb-2.5">
+        <button className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-gradient-to-r from-gold-light to-gold-mid text-white text-sm font-semibold hover:shadow-lg transition-all">
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+          </svg>
+          Share
+        </button>
+      </div>
+
+      {/* Caption - iOS Match */}
+      <div className="px-3 pb-2.5 space-y-1.5">
+        <p className="text-sm text-gray-900 leading-tight">{post.caption}</p>
+        <p className="text-[11px] text-gray-500">
+          {formatRelativeTime(post.timestamp)}
+        </p>
+      </div>
+    </article>
+  );
+}
+
+// MARK: - Comments Modal
+function CommentsModal({ post, onClose }: { post: FeedPost; onClose: () => void }) {
+  const [comment, setComment] = useState('');
+
+  return (
+    <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center justify-center">
+      <div className="bg-white w-full sm:max-w-lg sm:rounded-t-2xl max-h-[80vh] flex flex-col">
+        {/* Header */}
+        <div className="flex items-center justify-between p-4 border-b border-gray-200">
+          <h3 className="text-lg font-semibold">Comments</h3>
+          <button onClick={onClose} className="p-2 hover:bg-gray-100 rounded-full">
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        {/* Comments List */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="flex gap-3">
+              <div className="w-8 h-8 rounded-full bg-gray-200 flex-shrink-0"></div>
+              <div>
+                <p className="text-sm font-semibold">User {i + 1}</p>
+                <p className="text-sm text-gray-700">Great project! Love the kitchen.</p>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Comment Input */}
+        <div className="border-t border-gray-200 p-4">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              placeholder="Add a comment…"
+              className="flex-1 px-4 py-2 rounded-full border border-gray-300 focus:outline-none focus:ring-2 focus:ring-gold-mid focus:border-transparent"
+            />
             <button
-              onClick={() => {
-                if (user?.role === 'buyer') {
-                  router.push('/homefeed/buyer/saved-properties');
-                } else {
-                  router.push('/homefeed/favorites');
-                }
-              }}
-              className="flex flex-col items-center p-2 text-gray-600 hover:text-gray-900"
+              onClick={() => setComment('')}
+              className="px-4 py-2 rounded-full bg-gradient-to-r from-gold-mid to-gold-deep text-white text-sm font-semibold hover:from-gold-deep hover:to-gold-deep transition-all"
             >
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
-            </button>
-            <button
-              onClick={() => router.push(getProfileRoute())}
-              className="flex flex-col items-center p-2 text-gray-600 hover:text-gray-900"
-            >
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
+              Post
             </button>
           </div>
         </div>
       </div>
     </div>
   );
+}
+
+// MARK: - Sample Data
+const sampleStories: Story[] = [
+  { id: '1', name: 'You', avatarURL: 'https://images.unsplash.com/photo-1545996124-0501ebae84d3?q=80&w=200&auto=format&fit=crop' },
+  { id: '2', name: 'Arbor', avatarURL: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?q=80&w=200&auto=format&fit=crop' },
+  { id: '3', name: 'Harmony', avatarURL: 'https://images.unsplash.com/photo-1556157382-97eda2d62296?q=80&w=200&auto=format&fit=crop' },
+  { id: '4', name: 'Summit', avatarURL: 'https://images.unsplash.com/photo-1520072959219-c595dc870360?q=80&w=200&auto=format&fit=crop' },
+  { id: '5', name: 'Monarch', avatarURL: 'https://images.unsplash.com/photo-1505692794403-34cb7df84dfd?q=80&w=200&auto=format&fit=crop' },
+];
+
+// MARK: - Helper Functions
+function abbreviateCurrency(value: number): string {
+  if (value >= 1_000_000) return `$${(value / 1_000_000).toFixed(1)}M`;
+  if (value >= 1_000) return `$${Math.round(value / 1_000)}K`;
+  return `$${value}`;
+}
+
+function formatRelativeTime(date: Date): string {
+  const now = new Date();
+  const seconds = Math.floor((now.getTime() - date.getTime()) / 1000);
+
+  if (seconds < 60) return `${seconds}s ago`;
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `${minutes}m ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  if (days < 7) return `${days}d ago`;
+  const weeks = Math.floor(days / 7);
+  return `${weeks}w ago`;
+}
+
+function generateSamplePosts(page: number, pageSize: number): FeedPost[] {
+  const users: FeedUser[] = [
+    { id: '1', name: 'Arbor Construction', subtitle: 'Plano, TX', avatarURL: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?q=80&w=200&auto=format&fit=crop' },
+    { id: '2', name: 'Harmony Builders', subtitle: 'Seattle, WA', avatarURL: 'https://images.unsplash.com/photo-1556157382-97eda2d62296?q=80&w=200&auto=format&fit=crop' },
+    { id: '3', name: 'Summit Construction', subtitle: 'Denver, CO', avatarURL: 'https://images.unsplash.com/photo-1520072959219-c595dc870360?q=80&w=200&auto=format&fit=crop' },
+  ];
+
+  const images: string[] = [
+    'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?q=80&w=1200&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1600566752355-35792bedcfea?q=80&w=1200&auto=format&fit=crop',
+    'https://images.unsplash.com/photo-1560185127-6ed189bf02f4?q=80&w=1200&auto=format&fit=crop',
+  ];
+
+  const captions: string[] = [
+    'Modern farmhouse with vaulted great room',
+    'Hillside retreat • cedar + stone',
+    'Lakeview estate — outdoor living',
+  ];
+
+  const posts: FeedPost[] = [];
+  for (let i = 0; i < pageSize; i++) {
+    const idx = (page * pageSize + i) % users.length;
+    const user = users[idx];
+    const imageIdx = (page * pageSize + i) % images.length;
+    const gallery = [0, 1, 2].map(offset => images[(imageIdx + offset) % images.length]);
+
+    const sqft = [2000, 2400, 2800, 3200][Math.floor(Math.random() * 4)];
+    const costPerSqft = [180, 220, 260][Math.floor(Math.random() * 3)];
+    const buildCost = costPerSqft * sqft;
+
+    posts.push({
+      id: `${page}-${i}`,
+      user,
+      imageURL: images[imageIdx],
+      gallery,
+      caption: `${captions[idx % captions.length]} • #${page * pageSize + i + 1}`,
+      liked: Math.random() > 0.5,
+      likeCount: Math.floor(Math.random() * 100) + 20,
+      saved: Math.random() > 0.5,
+      timestamp: new Date(Date.now() - (page * pageSize + i) * 3600000),
+      commentCount: Math.floor(Math.random() * 30) + 3,
+      saveCount: Math.floor(Math.random() * 40) + 5,
+      beds: [3, 4, 5][idx % 3],
+      baths: [2.0, 2.5, 3.0][idx % 3],
+      sqft,
+      costPerSqft,
+      buildCost,
+    });
+  }
+
+  return posts;
 }

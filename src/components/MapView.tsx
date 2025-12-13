@@ -13,7 +13,7 @@
  */
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import Map, { Marker, Popup, NavigationControl, GeolocateControl, MapRef } from 'react-map-gl';
+import Map, { Marker, Popup, NavigationControl, GeolocateControl, MapRef } from 'react-map-gl/mapbox';
 import 'mapbox-gl/dist/mapbox-gl.css';
 
 // Mapbox token - In production, this should be in environment variables
@@ -116,7 +116,7 @@ export default function MapView({
       case 'property':
         return '#3B82F6'; // blue
       case 'builder':
-        return '#F59E0B'; // amber
+        return '#F5C430'; // gold-mid (iOS Brand.swift)
       case 'community':
         return '#10B981'; // green
       case 'event':
@@ -249,7 +249,7 @@ export default function MapView({
               <div className="flex items-center justify-between mb-2">
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                   selectedProperty.type === 'property' ? 'bg-blue-100 text-blue-700' :
-                  selectedProperty.type === 'builder' ? 'bg-amber-100 text-amber-700' :
+                  selectedProperty.type === 'builder' ? 'bg-gold-mid-100 text-gold-mid-700' :
                   selectedProperty.type === 'community' ? 'bg-green-100 text-green-700' :
                   'bg-purple-100 text-purple-700'
                 }`}>
@@ -275,7 +275,7 @@ export default function MapView({
               {/* Property Details */}
               {selectedProperty.type === 'property' && selectedProperty.price && (
                 <div className="space-y-1">
-                  <p className="text-lg font-bold text-amber-600">
+                  <p className="text-lg font-bold text-gold-mid">
                     {formatPrice(selectedProperty.price)}
                   </p>
                   <div className="flex items-center space-x-3 text-xs text-gray-600">
@@ -304,7 +304,7 @@ export default function MapView({
                     onPropertyClick(selectedProperty.id);
                   }
                 }}
-                className="mt-3 w-full px-3 py-1.5 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-lg text-xs font-medium hover:from-amber-600 hover:to-amber-700 transition-all"
+                className="mt-3 w-full px-3 py-1.5 bg-gradient-to-r from-gold-mid to-gold-deep text-white rounded-lg text-xs font-medium hover:from-gold-deep hover:to-gold-deep transition-all"
               >
                 View Details
               </button>

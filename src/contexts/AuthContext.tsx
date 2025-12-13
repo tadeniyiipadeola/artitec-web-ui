@@ -4,6 +4,7 @@ import React, { createContext, useContext, useState, useEffect, ReactNode } from
 import { User, LoginCredentials, RegisterData } from '@/types/api';
 import { authService } from '@/services/auth.service';
 import { useRouter } from 'next/navigation';
+import { logger, createLogContext } from '@/utils/logger';
 
 interface AuthContextType {
   user: User | null;
@@ -26,13 +27,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Check if user is already authenticated
     const initAuth = async () => {
+      const context = createLogContext('AuthContext');
+
       try {
+        logger.auth('session_check', context);
+
         if (authService.isAuthenticated()) {
           const currentUser = await authService.getCurrentUser();
           setUser(currentUser);
+
+          logger.auth('session_check', {
+            ...context,
+            userId: currentUser.id,
+            userRole: currentUser.role,
+            metadata: { success: true },
+          });
+        } else {
+          logger.debug('No active session found', context);
         }
       } catch (err) {
-        console.error('Failed to fetch user:', err);
+        const error = err as any;
+        // If it's a 404, it just means no active session - this is normal
+        if (error?.response?.status === 404) {
+          logger.debug('No active session found (404)', context);
+        } else {
+          // Only log as error if it's not a 404
+          logger.warning('Failed to fetch user during session check', context);
+          if (error?.response?.status) {
+            logger.debug(`API returned status ${error.response.status}`, context);
+          }
+        }
         authService.clearTokens();
       } finally {
         setLoading(false);
@@ -43,21 +67,58 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (credentials: LoginCredentials) => {
+    const context = createLogContext('AuthContext');
+
     try {
       setLoading(true);
       setError(null);
+
+      logger.auth('login', {
+        ...context,
+        metadata: { email: credentials.email },
+      });
+
       const { user } = await authService.login(credentials);
       setUser(user);
 
+      logger.auth('login', {
+        ...context,
+        userId: user.id,
+        userRole: user.role,
+        metadata: {
+          success: true,
+          onboardingCompleted: user.onboardingCompleted,
+        },
+      });
+
       // Redirect based on onboarding status
       if (!user.onboardingCompleted) {
+        logger.navigation('/login', '/onboarding', {
+          ...context,
+          userId: user.id,
+          userRole: user.role,
+        });
         router.push('/onboarding');
       } else {
-        // All users go to unified homefeed
+        logger.navigation('/login', '/homefeed', {
+          ...context,
+          userId: user.id,
+          userRole: user.role,
+        });
         router.push('/homefeed');
       }
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Login failed. Please check your credentials.';
+
+      logger.error('Login failed', err, {
+        ...context,
+        metadata: {
+          email: credentials.email,
+          errorMessage,
+          statusCode: err.response?.status,
+        },
+      });
+
       setError(errorMessage);
       throw err;
     } finally {
@@ -66,14 +127,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const register = async (data: RegisterData) => {
+    const context = createLogContext('AuthContext');
+
     try {
       setLoading(true);
       setError(null);
+
+      logger.auth('register', {
+        ...context,
+        metadata: {
+          email: data.email,
+          role: data.role,
+          firstName: data.firstName,
+          lastName: data.lastName,
+        },
+      });
+
       const { user } = await authService.register(data);
       setUser(user);
+
+      logger.auth('register', {
+        ...context,
+        userId: user.id,
+        userRole: user.role,
+        metadata: { success: true },
+      });
+
+      logger.navigation('/register', '/onboarding', {
+        ...context,
+        userId: user.id,
+        userRole: user.role,
+      });
+
       router.push('/onboarding');
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Registration failed. Please try again.';
+
+      logger.error('Registration failed', err, {
+        ...context,
+        metadata: {
+          email: data.email,
+          role: data.role,
+          errorMessage,
+          statusCode: err.response?.status,
+        },
+      });
+
       setError(errorMessage);
       throw err;
     } finally {
@@ -82,13 +181,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const logout = async () => {
+    const context = createLogContext('AuthContext', {
+      userId: user?.id,
+      userRole: user?.role,
+    });
+
     try {
       setLoading(true);
+
+      logger.auth('logout', context);
+
       await authService.logout();
       setUser(null);
+
+      logger.auth('logout', {
+        ...context,
+        metadata: { success: true },
+      });
+
+      logger.navigation('/homefeed', '/login', context);
+
       router.push('/login');
     } catch (err) {
-      console.error('Logout error:', err);
+      logger.error('Logout error', err as Error, context);
     } finally {
       setLoading(false);
     }

@@ -103,7 +103,7 @@ export default function ProfilePage() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600 mx-auto mb-4"></div>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-mid mx-auto mb-4"></div>
           <p className="text-gray-600">Loading profile...</p>
         </div>
       </div>
@@ -139,7 +139,7 @@ export default function ProfilePage() {
             </p>
             <button
               onClick={() => router.push('/homefeed')}
-              className="bg-amber-600 text-white px-6 py-2 rounded-lg hover:bg-amber-700 transition-colors"
+              className="bg-gold-mid text-white px-6 py-2 rounded-lg hover:bg-gold-deep transition-colors"
             >
               Go to Home
             </button>

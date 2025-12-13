@@ -106,7 +106,7 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
   if (loading || !buyerData) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-mid"></div>
       </div>
     );
   }
@@ -226,7 +226,7 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
                     className={`px-6 py-2 rounded-lg transition-colors ${
                       isFollowing
                         ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                        : 'bg-amber-600 text-white hover:bg-amber-700'
+                        : 'bg-gold-mid text-white hover:bg-gold-deep'
                     }`}
                   >
                     {isFollowing ? 'Following' : 'Follow'}
@@ -255,10 +255,10 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
               <h2 className="text-xl font-bold text-gray-900 mb-6">Your Activity</h2>
               <div className="grid grid-cols-3 gap-6">
                 <div
-                  className="text-center p-4 bg-amber-50 rounded-lg cursor-pointer hover:bg-amber-100 transition-colors"
+                  className="text-center p-4 bg-gold-mid/10 rounded-lg cursor-pointer hover:bg-gold-mid/20 transition-colors"
                   onClick={() => router.push('/homefeed/buyer/saved-properties')}
                 >
-                  <div className="text-3xl font-bold text-amber-600">{buyerData.savedPropertiesCount}</div>
+                  <div className="text-3xl font-bold text-gold-mid">{buyerData.savedPropertiesCount}</div>
                   <div className="text-sm text-gray-600 mt-1">Saved Properties</div>
                 </div>
                 <div
@@ -290,7 +290,7 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <svg className="w-6 h-6 text-amber-600" fill="currentColor" viewBox="0 0 24 24">
+                    <svg className="w-6 h-6 text-gold-mid" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
                     </svg>
                     <div className="text-left">
@@ -392,14 +392,14 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
               information.
             </p>
             <div className="space-y-3 mb-6">
-              <label className="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-amber-600 transition-colors">
+              <label className="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-gold-mid transition-colors">
                 <input type="radio" name="privacy" value="public" defaultChecked={isPublic} />
                 <div>
                   <div className="font-semibold text-gray-900">Public Profile</div>
                   <div className="text-sm text-gray-600">Anyone can view your profile</div>
                 </div>
               </label>
-              <label className="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-amber-600 transition-colors">
+              <label className="flex items-center gap-3 p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-gold-mid transition-colors">
                 <input type="radio" name="privacy" value="private" defaultChecked={!isPublic} />
                 <div>
                   <div className="font-semibold text-gray-900">Private Profile</div>
@@ -419,7 +419,7 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
                   // TODO: Save privacy settings
                   setShowPrivacyModal(false);
                 }}
-                className="flex-1 px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors"
+                className="flex-1 px-4 py-2 bg-gold-mid text-white rounded-lg hover:bg-gold-deep transition-colors"
               >
                 Save Changes
               </button>

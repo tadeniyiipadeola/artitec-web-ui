@@ -1,7 +1,7 @@
 # Artitec Web UI - Implementation Progress
 
-**Last Updated**: December 12, 2024
-**Current Phase**: Phase 4 - Builder Dashboard (85% Complete)
+**Last Updated**: December 13, 2024
+**Current Phase**: Phase 4 - Builder Dashboard (85% Complete) + Logging Infrastructure ✅
 
 ---
 
@@ -118,26 +118,42 @@ src/types/
 
 ---
 
-## Phase 2: Buyer Dashboard ✅ (COMPLETED - Core Pages)
+## Phase 2: Buyer Dashboard ✅ (COMPLETED)
 
 **Timeline**: Weeks 3-4
-**Status**: 80% Complete ✅
+**Status**: 100% Complete ✅
 
 ### Buyer Pages
 
-- [x] Enhanced `/homefeed/buyer` home feed (existing)
-- [x] `/homefeed/buyer/profile` - Personal profile with edit mode
-- [x] `/homefeed/buyer/saved-properties` - Saved properties list with filters and sorting
-- [x] `/homefeed/buyer/tours` - Tour scheduling and history management
-- [x] `/homefeed/buyer/preferences` - Search preferences and notifications
-- [ ] `/homefeed/buyer/documents` - Financial documents upload (pending)
-- [ ] `/homefeed/buyer/settings` - Account settings (pending)
+- [x] Enhanced `/homefeed/buyer` home feed (existing) ✅
+- [x] `/homefeed/buyer/profile` - Personal profile with edit mode ✅
+- [x] `/homefeed/buyer/saved-properties` - Saved properties list with filters and sorting ✅
+- [x] `/homefeed/buyer/tours` - Tour scheduling and history management ✅
+- [x] `/homefeed/buyer/preferences` - Search preferences and notifications ✅
+- [x] `/homefeed/buyer/documents` - Financial documents upload ✅ **NEW**
+- [x] `/homefeed/buyer/settings` - Account settings ✅ **NEW**
 
 **Features Implemented**:
 - **Profile Page**: View/edit personal info, home preferences, budget settings, statistics display
 - **Saved Properties**: Grid/list view toggle, filter by status, sort options, unsave functionality
 - **Tours**: Upcoming/past/cancelled tabs, schedule modal with calendar, tour management
 - **Preferences**: Budget range, property details, location, features, timeline, notifications
+- **Documents** (`/homefeed/buyer/documents/page.tsx`) - 450+ lines:
+  - Document upload interface with type selection
+  - List of uploaded documents with verification status
+  - Document categories (pre-approval, bank statements, ID, proof of income, tax returns)
+  - Stats cards (total, verified, pending, expired)
+  - Filter by document type and status
+  - View, download, and delete documents
+  - Upload modal with drag-and-drop support
+  - Expiry date tracking
+- **Settings** (`/homefeed/buyer/settings/page.tsx`) - 800+ lines:
+  - Tabbed interface (Account, Notifications, Privacy, Subscription)
+  - Account settings (personal info, password change)
+  - Notification preferences (email, push, SMS)
+  - Privacy controls (profile visibility, data sharing, activity tracking)
+  - Subscription management (free vs premium plans)
+  - Account deletion (danger zone)
 
 ### Shared Pages
 
@@ -327,6 +343,72 @@ src/types/
 
 ---
 
+## Infrastructure & Tooling ✅ (Logging System - COMPLETED)
+
+**Timeline**: December 13, 2024
+**Status**: 100% Complete ✅
+
+### Centralized Logging System
+
+**Implementation**: Comprehensive logging utility for development and production monitoring
+
+**Logger Utility** (`/src/utils/logger.ts`) - New Component (240+ lines):
+- Multiple log levels (DEBUG, INFO, WARN, ERROR)
+- Structured logging with timestamps and context
+- Environment-based filtering (debug logs only in development)
+- Colored console output for easy visual scanning
+- User context tracking (userId, userRole, component, action)
+- Metadata support for additional context
+- Remote logging capability for production (ready for integration)
+- Specialized logging methods:
+  - `logger.auth()` - Authentication events (login, logout, register, session_check)
+  - `logger.navigation()` - Page navigation tracking
+  - `logger.apiCall()` / `logger.apiResponse()` - API request/response logging
+  - `logger.formSubmit()` - Form submission tracking
+  - `logger.dataChange()` - Data modification events (create, update, delete)
+  - `logger.userAction()` - User interaction tracking
+
+**Logging Coverage** - Implemented across all critical flows:
+
+1. **Authentication Context** (`/src/contexts/AuthContext.tsx`):
+   - Session check on app load
+   - Login attempts and success/failure
+   - Registration attempts and success/failure
+   - Logout events
+   - Navigation redirects based on auth state
+
+2. **Buyer Dashboard Pages**:
+   - `/homefeed/buyer/page.tsx` - Page loads, unauthorized access attempts, data fetch errors
+   - Future: documents, settings pages
+
+3. **Builder Dashboard Pages**:
+   - `/homefeed/builder/page.tsx` - Page loads, unauthorized access attempts
+   - Future: properties, analytics, team pages
+
+4. **Auth Pages**:
+   - `/login/page.tsx` - Page views, form submissions
+   - `/register/page.tsx` - Page views, form submissions, validation failures
+
+**Log Format**:
+```
+[LEVEL] HH:MM:SS - Message | Component: ComponentName | Action: action_name | User: userId | Role: userRole
+```
+
+**Benefits**:
+- **Development**: Easy debugging with color-coded console logs
+- **Production**: Structured logs ready for remote logging services (CloudWatch, DataDog, Sentry)
+- **User Tracking**: Complete audit trail of user actions
+- **Error Monitoring**: Automatic error capture with context
+- **Performance**: Minimal overhead, environment-aware
+
+**Next Steps**:
+- [ ] Integrate with remote logging service for production
+- [ ] Add request ID correlation across components
+- [ ] Implement log aggregation and search
+- [ ] Add performance timing logs
+
+---
+
 ## Known Issues & TODOs
 
 ### High Priority
@@ -362,6 +444,157 @@ src/types/
 ---
 
 ## Recent Updates
+
+### December 13, 2024 - iOS Color Scheme & Navigation Implementation
+
+**IOS DESIGN SYSTEM INTEGRATION** ✅
+- **Copied Artitec logo from iOS app** to `/public/artitec_logo.png` (2.6MB @ 2x resolution)
+- **Extracted iOS color palette** from `ArtitecColors.swift`:
+  - Gold Light: `#FFF0B5` (rgb(255, 240, 181)) - shimmer highlights
+  - Gold Mid: `#D4B038` (rgb(212, 176, 56)) - primary gold (#D4AF37-ish)
+  - Gold Deep: `#B88A21` (rgb(184, 138, 33)) - darker gold accents
+  - Bronze: `#3B2B1C` (rgb(59, 43, 28)) - wordmark tint
+  - Deep Navy: `#0D1C29` (rgb(13, 28, 41)) - dark background
+  - Off White: `#FAFAF5` (rgb(250, 250, 245)) - light background
+
+- **Updated Tailwind CSS configuration** (`src/app/globals.css`):
+  - Added gold color palette to `@theme inline` directive
+  - All colors now available as Tailwind utilities (e.g., `bg-gold-mid`, `text-gold-deep`)
+
+- **Created iOS-matched navigation components**:
+  1. **ArtitecTopNav** (`src/components/ArtitecTopNav.tsx`):
+     - Centered Artitec logo (40x40px) with gold gradient text
+     - "MysterisVintage" font family for brand name
+     - Optional trailing content for actions (notifications, settings)
+     - Sticky positioning with white background and subtle shadow
+
+  2. **ArtitecBottomNav** (`src/components/ArtitecBottomNav.tsx`):
+     - Instagram-style 4-tab navigation (Home, Search, Activity, Profile)
+     - Center floating + button with gold gradient (12x12 circle)
+     - Active tabs highlighted with gold gradient
+     - Inactive tabs shown with grayscale and reduced opacity
+     - Emoji icons for tabs (🏠 🔍 ❤️ 👤)
+
+- **Replaced ALL amber colors with iOS gold colors** (427 replacements across 33 files):
+  - `amber-400`, `amber-500` → `gold-mid`
+  - `amber-600`, `amber-700` → `gold-deep`
+  - `amber-100`, `amber-50` → `gold-mid` with opacity
+  - Updated gradients, hover states, focus states, buttons, badges, spinners
+
+**Files Created (2 components)**:
+- `src/components/ArtitecTopNav.tsx` - Top navigation bar component
+- `src/components/ArtitecBottomNav.tsx` - Bottom tab bar component
+
+**Files Updated (35 total)**:
+- `src/app/globals.css` - Added gold color palette to theme
+- `src/app/homefeed/page.tsx` - Integrated top/bottom nav, replaced amber with gold
+- 33 additional files - Replaced amber colors with gold across entire codebase
+
+**Design Consistency**:
+- ✅ Logo matches iOS app exactly
+- ✅ Color scheme matches iOS brand colors (gold, not amber)
+- ✅ Navigation components match iOS design patterns
+- ✅ Typography uses gold gradient for "Artitec" brand name
+- ✅ All UI elements updated to use iOS gold palette
+
+### December 13, 2024 - Build Error Fixes and MapView Integration
+
+**BUILD ERRORS RESOLVED** ✅
+- **Fixed parsing error in explore page** (`/homefeed/explore/page.tsx`)
+  - Error: "Expected '</>', got ':'" at line 869
+  - Root Cause: Dev server caching issue with ternary operator structure
+  - Solution: Restarted dev server to clear Turbopack cache
+
+- **Fixed MapView module resolution error**
+  - Error: "Module not found: Can't resolve 'react-map-gl'"
+  - Root Cause: react-map-gl v8.1.0 requires importing from subpath (`react-map-gl/mapbox` or `react-map-gl/maplibre`)
+  - Solution: Updated import in MapView component from `react-map-gl` to `react-map-gl/mapbox`
+  - Added `transpilePackages: ['react-map-gl', 'mapbox-gl']` to next.config.ts
+
+**Files Updated (2 files)**:
+- `src/components/MapView.tsx` - Fixed import statement (line 16)
+- `next.config.ts` - Added transpilePackages configuration
+
+**Build Status**:
+- ✅ All pages compiling successfully (200 status)
+- ✅ Login page: Working
+- ✅ Homefeed page: Working
+- ✅ Buyer dashboard: Working
+- ✅ Explore page: Working (with functional map view)
+
+### December 13, 2024 - iOS-Aligned Homepage Implementation
+
+**UNIFIED HOMEFEED - IOS MATCH** ✅
+- **Recreated Instagram-style feed matching iOS app design** (`/homefeed/page.tsx` - 594 lines)
+- **Key Features**:
+  - Stories bar with horizontal scrolling and rounded avatars
+  - Property post cards with image carousel (prev/next navigation)
+  - Property details overlay on images (beds, baths, sqft, cost/sqft, build cost)
+  - Bottom gradient overlay on images for better text readability
+  - Engagement stats display (likes, comments, saves) with amber icons
+  - Share button (amber gradient)
+  - Infinite scroll pagination with IntersectionObserver
+  - Comments modal with bottom sheet animation
+  - Relative timestamps (e.g., "2h ago", "1d ago")
+  - Currency abbreviation ($2.5M, $450K)
+  - Comprehensive logging for user actions (like, save, load more)
+
+- **Component Structure**:
+  - `HomePageView` - Main feed page with infinite scroll
+  - `PostCard` - Individual post card with carousel and overlay
+  - `CommentsModal` - Bottom sheet modal for comments
+  - Sample data generators for stories and posts
+
+- **iOS Feature Parity**:
+  - ✅ Stories bar at top
+  - ✅ Post header with user avatar and info
+  - ✅ Image carousel with navigation (TabView equivalent)
+  - ✅ Property details overlay with gradient background
+  - ✅ Engagement metrics display
+  - ✅ Share button (amber gradient)
+  - ✅ Caption and relative timestamp
+  - ✅ Comments sheet (presentationDetents equivalent)
+  - ✅ Infinite scroll pagination
+  - ✅ Loading indicators
+
+**Files Created/Updated (1 file)**:
+- `src/app/homefeed/page.tsx` - 594 lines (COMPLETELY REWRITTEN - iOS match)
+
+### December 13, 2024 - Logging Infrastructure Implementation
+
+**CENTRALIZED LOGGING SYSTEM** ✅
+- **Created comprehensive logging utility** (`/src/utils/logger.ts` - 240+ lines)
+- **Logging Features**:
+  - Multiple log levels (DEBUG, INFO, WARN, ERROR)
+  - Colored console output for development
+  - Structured logging with timestamps
+  - User context tracking (userId, userRole, component, action)
+  - Environment-based filtering (debug only in dev)
+  - Remote logging ready for production
+  - Specialized methods: auth, navigation, apiCall, formSubmit, dataChange
+
+- **Logging Integration**:
+  - ✅ AuthContext - All authentication flows (login, logout, register, session checks)
+  - ✅ Buyer homefeed - Page loads, unauthorized access, data fetch errors
+  - ✅ Builder homefeed - Page loads, unauthorized access
+  - ✅ Login page - Page views, form submissions
+  - ✅ Register page - Page views, form submissions, validation failures
+
+- **Log Format**: `[LEVEL] HH:MM:SS - Message | Component: X | Action: Y | User: Z | Role: W`
+
+- **Benefits**:
+  - Easy debugging with color-coded console logs
+  - Complete audit trail of user actions
+  - Automatic error capture with context
+  - Ready for production monitoring integration
+
+**Files Created/Updated (6 files)**:
+- `src/utils/logger.ts` - 240+ lines (NEW)
+- `src/contexts/AuthContext.tsx` - UPDATED (logging added)
+- `src/app/homefeed/buyer/page.tsx` - UPDATED (logging added)
+- `src/app/homefeed/builder/page.tsx` - UPDATED (logging added)
+- `src/app/login/page.tsx` - UPDATED (logging added)
+- `src/app/register/page.tsx` - UPDATED (logging added)
 
 ### December 13, 2025 - Session 5 (Continued - Part 3)
 

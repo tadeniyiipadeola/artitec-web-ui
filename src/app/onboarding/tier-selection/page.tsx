@@ -224,11 +224,11 @@ export default function TierSelectionPage() {
   const currentTiers = selectedRole ? tiers[selectedRole] : [];
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-amber-50 to-amber-100 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-gold-mid/5 to-gold-mid/10 py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-6xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 mb-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6">
             <span className="text-3xl font-bold text-white">A</span>
           </div>
           <h1 className="text-4xl font-bold text-gray-900 mb-4">
@@ -242,7 +242,7 @@ export default function TierSelectionPage() {
         {/* Progress Steps */}
         <div className="flex items-center justify-center mb-12">
           <div className="flex items-center">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-amber-600 text-white font-semibold">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gold-mid text-white font-semibold">
               1
             </div>
             <span className="ml-3 text-sm font-medium text-gray-900">Choose Role & Plan</span>
@@ -287,12 +287,12 @@ export default function TierSelectionPage() {
                 }}
                 className={`relative p-6 rounded-2xl border-2 transition-all ${
                   selectedRole === role.key
-                    ? 'border-amber-600 bg-white shadow-lg'
-                    : 'border-gray-200 bg-white hover:border-amber-300 hover:shadow-md'
+                    ? 'border-gold-mid bg-white shadow-lg'
+                    : 'border-gray-200 bg-white hover:border-gold-light hover:shadow-md'
                 }`}
               >
                 {role.popular && (
-                  <span className="absolute top-3 right-3 bg-amber-600 text-white text-xs font-semibold px-2 py-1 rounded-full">
+                  <span className="absolute top-3 right-3 bg-gold-mid text-white text-xs font-semibold px-2 py-1 rounded-full">
                     Popular
                   </span>
                 )}
@@ -301,7 +301,7 @@ export default function TierSelectionPage() {
                 <p className="text-sm text-gray-600">{role.description}</p>
                 {selectedRole === role.key && (
                   <div className="absolute top-3 left-3">
-                    <svg className="w-6 h-6 text-amber-600" fill="currentColor" viewBox="0 0 20 20">
+                    <svg className="w-6 h-6 text-gold-mid" fill="currentColor" viewBox="0 0 20 20">
                       <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                     </svg>
                   </div>
@@ -324,18 +324,18 @@ export default function TierSelectionPage() {
                   onClick={() => setSelectedTier(tier.key)}
                   className={`relative p-8 rounded-2xl border-2 transition-all text-left ${
                     selectedTier === tier.key
-                      ? 'border-amber-600 bg-white shadow-xl scale-105'
-                      : 'border-gray-200 bg-white hover:border-amber-300 hover:shadow-lg'
-                  } ${tier.recommended ? 'ring-2 ring-amber-300' : ''}`}
+                      ? 'border-gold-mid bg-white shadow-xl scale-105'
+                      : 'border-gray-200 bg-white hover:border-gold-light hover:shadow-lg'
+                  } ${tier.recommended ? 'ring-2 ring-gold-light' : ''}`}
                 >
                   {tier.recommended && (
-                    <span className="absolute top-4 right-4 bg-gradient-to-r from-amber-500 to-amber-600 text-white text-xs font-semibold px-3 py-1 rounded-full">
+                    <span className="absolute top-4 right-4 bg-gradient-to-r from-gold-mid to-gold-deep text-white text-xs font-semibold px-3 py-1 rounded-full">
                       Recommended
                     </span>
                   )}
                   <div className="mb-4">
                     <h3 className="text-xl font-bold text-gray-900">{tier.name}</h3>
-                    <p className="text-3xl font-bold text-amber-600 mt-2">{tier.price}</p>
+                    <p className="text-3xl font-bold text-gold-mid mt-2">{tier.price}</p>
                     {tier.price !== 'Custom' && tier.price !== '$0' && (
                       <p className="text-sm text-gray-500">per month</p>
                     )}
@@ -353,7 +353,7 @@ export default function TierSelectionPage() {
                   </ul>
                   {selectedTier === tier.key && (
                     <div className="absolute top-4 left-4">
-                      <svg className="w-6 h-6 text-amber-600" fill="currentColor" viewBox="0 0 20 20">
+                      <svg className="w-6 h-6 text-gold-mid" fill="currentColor" viewBox="0 0 20 20">
                         <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                       </svg>
                     </div>
@@ -369,7 +369,7 @@ export default function TierSelectionPage() {
           <button
             onClick={handleSubmit}
             disabled={!selectedRole || !selectedTier || isLoading}
-            className="px-8 py-4 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-semibold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+            className="px-8 py-4 bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep text-white font-semibold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
           >
             {isLoading ? (
               <div className="flex items-center">

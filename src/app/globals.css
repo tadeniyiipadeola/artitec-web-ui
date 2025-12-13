@@ -10,6 +10,14 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  /* Artitec Gold Brand Colors (EXACT iOS Brand.swift match) */
+  --color-gold-light: #FFEDA3;  /* goldHi: rgb(255, 237, 163) */
+  --color-gold-mid: #F5C430;    /* goldMid/primary: rgb(245, 196, 48) */
+  --color-gold-deep: #D4A624;   /* goldLo: rgb(212, 166, 36) */
+  --color-bronze: #3B2B1C;
+  --color-navy-deep: #0D1C29;
+  --color-off-white: #FAFAF5;
 }
 
 @media (prefers-color-scheme: dark) {

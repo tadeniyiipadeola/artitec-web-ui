@@ -237,7 +237,7 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
   if (loading || !communityData) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-mid"></div>
       </div>
     );
   }
@@ -253,7 +253,7 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
       {/* ============================================================ */}
       <div className="bg-white">
         {/* Cover Photo - 200px height */}
-        <div className="relative w-full h-[200px] bg-gradient-to-br from-amber-400 to-amber-600">
+        <div className="relative w-full h-[200px] bg-gradient-to-br from-gold-mid to-gold-deep">
           {communityData.coverPhoto ? (
             <Image src={communityData.coverPhoto} alt="Cover" fill className="object-cover" />
           ) : (
@@ -283,8 +283,8 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
               {communityData.logo ? (
                 <Image src={communityData.logo} alt={communityData.name} fill className="object-cover" />
               ) : (
-                <div className="w-full h-full bg-gradient-to-br from-amber-100 to-amber-200 flex items-center justify-center">
-                  <span className="text-3xl font-bold text-amber-700">
+                <div className="w-full h-full bg-gradient-to-br from-gold-mid/10 to-gold-mid/20 flex items-center justify-center">
+                  <span className="text-3xl font-bold text-gold-mid">
                     {communityData.name.charAt(0)}
                   </span>
                 </div>
@@ -318,7 +318,7 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
                   className={`px-6 py-2 rounded-lg transition-colors ${
                     isFollowing
                       ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                      : 'bg-amber-600 text-white hover:bg-amber-700'
+                      : 'bg-gold-mid text-white hover:bg-gold-deep'
                   }`}
                 >
                   {isFollowing ? 'Following' : 'Follow'}
@@ -377,7 +377,7 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
                 {shouldTruncate && (
                   <button
                     onClick={() => setShowFullAbout(!showFullAbout)}
-                    className="text-amber-600 hover:text-amber-700 ml-2 font-medium"
+                    className="text-gold-mid hover:text-gold-deep ml-2 font-medium"
                   >
                     {showFullAbout ? 'Show less' : 'more'}
                   </button>
@@ -399,7 +399,7 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
               onClick={() => setSelectedTab(tab)}
               className={`flex-1 py-4 text-center font-medium transition-colors relative ${
                 selectedTab === tab
-                  ? 'text-amber-600'
+                  ? 'text-gold-mid'
                   : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
               }`}
             >
@@ -408,7 +408,7 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
               {tab === 'updates' && 'Updates & Awards'}
               {tab === 'phases' && 'Phases'}
               {selectedTab === tab && (
-                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-600"></div>
+                <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-gold-mid"></div>
               )}
             </button>
           ))}
@@ -701,9 +701,9 @@ function UpdatesTab({ updates, awards }: { updates: any[]; awards: any[] }) {
         <h2 className="text-xl font-bold text-gray-900 mb-6">Upcoming Events</h2>
         <div className="space-y-4">
           {updates.map((event) => (
-            <div key={event.id} className="flex gap-4 p-4 bg-amber-50 rounded-lg">
+            <div key={event.id} className="flex gap-4 p-4 bg-gold-mid/10 rounded-lg">
               <div className="flex-shrink-0 text-center">
-                <div className="w-16 h-16 bg-amber-600 text-white rounded-lg flex flex-col items-center justify-center">
+                <div className="w-16 h-16 bg-gold-mid text-white rounded-lg flex flex-col items-center justify-center">
                   <div className="text-xs font-medium">
                     {new Date(event.date).toLocaleDateString('en-US', { month: 'short' })}
                   </div>
@@ -788,7 +788,7 @@ function PhasesTab({ phases }: { phases: any[] }) {
             <div className="mt-4">
               <div className="w-full bg-gray-200 rounded-full h-2 overflow-hidden">
                 <div
-                  className="bg-amber-600 h-2 rounded-full transition-all"
+                  className="bg-gold-mid h-2 rounded-full transition-all"
                   style={{ width: `${(phase.soldLots / phase.totalLots) * 100}%` }}
                 ></div>
               </div>

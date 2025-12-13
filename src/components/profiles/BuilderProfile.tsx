@@ -280,7 +280,7 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
   if (loading || !builderData) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-amber-600"></div>
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-mid"></div>
       </div>
     );
   }
@@ -355,7 +355,7 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
                   className={`px-6 py-2 rounded-lg transition-colors ${
                     isFollowing
                       ? 'bg-gray-200 text-gray-700 hover:bg-gray-300'
-                      : 'bg-amber-600 text-white hover:bg-amber-700'
+                      : 'bg-gold-mid text-white hover:bg-gold-deep'
                   }`}
                 >
                   {isFollowing ? 'Following' : 'Follow'}

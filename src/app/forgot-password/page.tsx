@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
         <div className="w-full max-w-md space-y-8">
           {/* Logo and Title */}
           <div className="text-center">
-            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 mb-6">
+            <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6">
               <span className="text-3xl font-bold text-white">A</span>
             </div>
             <h2 className="text-3xl font-bold tracking-tight text-gray-900">
@@ -81,13 +81,13 @@ export default function ForgotPasswordPage() {
               <div className="flex gap-3">
                 <button
                   onClick={() => setSuccess(false)}
-                  className="flex-1 py-3 px-4 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all"
+                  className="flex-1 py-3 px-4 border border-gray-300 rounded-lg shadow-sm text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold-mid transition-all"
                 >
                   Try another email
                 </button>
                 <Link
                   href="/login"
-                  className="flex-1 flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 transition-all"
+                  className="flex-1 flex justify-center items-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold-mid transition-all"
                 >
                   Back to login
                 </Link>
@@ -127,7 +127,7 @@ export default function ForgotPasswordPage() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-500/20 transition-all"
+                      className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
                       placeholder="you@example.com"
                     />
                   </div>
@@ -137,7 +137,7 @@ export default function ForgotPasswordPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-amber-500 disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  className="w-full flex justify-center py-3 px-4 border border-transparent rounded-lg shadow-sm text-sm font-medium text-white bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold-mid disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   {isLoading ? (
                     <div className="flex items-center">
@@ -169,18 +169,18 @@ export default function ForgotPasswordPage() {
 
       {/* Right side - Background Image */}
       <div className="hidden lg:block relative w-0 flex-1">
-        <div className="absolute inset-0 bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600">
+        <div className="absolute inset-0 bg-gradient-to-br from-gold-mid via-gold-mid/50 to-gold-deep">
           <div className="absolute inset-0 bg-black/10"></div>
           <div className="absolute inset-0 flex items-center justify-center p-12">
             <div className="max-w-lg text-white">
               <h3 className="text-4xl font-bold mb-4">
                 We've got you covered
               </h3>
-              <p className="text-xl text-amber-50">
+              <p className="text-xl text-gold-mid/5">
                 Password reset is quick and secure. We'll help you get back to exploring your dream home in no time.
               </p>
               <div className="mt-8 p-6 bg-white/10 backdrop-blur-sm rounded-2xl border border-white/20">
-                <p className="text-sm text-amber-50">
+                <p className="text-sm text-gold-mid/5">
                   <strong className="text-white">Security tip:</strong> Make sure to use a strong, unique password that you don't use for other accounts.
                 </p>
               </div>

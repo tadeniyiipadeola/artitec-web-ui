@@ -24,6 +24,7 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import dynamic from 'next/dynamic';
+import ArtitecBottomNav from '@/components/ArtitecBottomNav';
 
 // Dynamically import MapView to avoid SSR issues with Mapbox
 const MapView = dynamic(() => import('@/components/MapView'), {
@@ -31,7 +32,7 @@ const MapView = dynamic(() => import('@/components/MapView'), {
   loading: () => (
     <div className="flex items-center justify-center h-96 bg-gray-100 rounded-lg">
       <div className="text-center">
-        <div className="w-16 h-16 border-4 border-amber-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+        <div className="w-16 h-16 border-4 border-gold-mid border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
         <p className="text-gray-600">Loading map...</p>
       </div>
     </div>
@@ -424,7 +425,7 @@ export default function ExplorePage() {
         <div className="max-w-2xl mx-auto px-4 py-3">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-amber-400 to-amber-600 rounded-lg flex items-center justify-center">
+              <div className="w-8 h-8 bg-gradient-to-br from-gold-mid to-gold-deep rounded-lg flex items-center justify-center">
                 <span className="text-white font-bold text-sm">A</span>
               </div>
               <h1 className="text-xl font-bold text-gray-900">Explore</h1>
@@ -460,7 +461,7 @@ export default function ExplorePage() {
               placeholder="Search properties, builders, communities..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2.5 pl-10 rounded-lg bg-gray-100 border border-transparent focus:outline-none focus:bg-white focus:border-amber-500 transition-all"
+              className="w-full px-4 py-2.5 pl-10 rounded-lg bg-gray-100 border border-transparent focus:outline-none focus:bg-white focus:border-gold-mid transition-all"
             />
             <svg
               className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
@@ -481,7 +482,7 @@ export default function ExplorePage() {
                   onClick={() => setSelectedCategory(category)}
                   className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
                     selectedCategory === category
-                      ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-white shadow-sm'
+                      ? 'bg-gradient-to-r from-gold-mid to-gold-deep text-white shadow-sm'
                       : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
                   }`}
                 >
@@ -504,7 +505,7 @@ export default function ExplorePage() {
                 </svg>
                 <span>Filters</span>
                 {activeFilterCount > 0 && (
-                  <span className="ml-1 px-1.5 py-0.5 bg-amber-500 text-white text-xs rounded-full">
+                  <span className="ml-1 px-1.5 py-0.5 bg-gold-mid text-white text-xs rounded-full">
                     {activeFilterCount}
                   </span>
                 )}
@@ -514,7 +515,7 @@ export default function ExplorePage() {
               {activeFilterCount > 0 && (
                 <button
                   onClick={clearFilters}
-                  className="text-sm text-amber-600 hover:text-amber-700 font-medium"
+                  className="text-sm text-gold-mid hover:text-gold-deep font-medium"
                 >
                   Clear
                 </button>
@@ -526,7 +527,7 @@ export default function ExplorePage() {
               <select
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="px-3 py-1.5 rounded-lg bg-gray-100 text-sm font-medium text-gray-700 border-none focus:outline-none focus:ring-2 focus:ring-amber-500"
+                className="px-3 py-1.5 rounded-lg bg-gray-100 text-sm font-medium text-gray-700 border-none focus:outline-none focus:ring-2 focus:ring-gold-mid"
               >
                 <option value="relevance">Best Match</option>
                 <option value="price_low">Price: Low to High</option>
@@ -622,7 +623,7 @@ export default function ExplorePage() {
         {(searchQuery || activeFilterCount > 0) && (
           <button
             onClick={saveCurrentSearch}
-            className="flex items-center space-x-1 text-sm text-amber-600 hover:text-amber-700 font-medium"
+            className="flex items-center space-x-1 text-sm text-gold-mid hover:text-gold-deep font-medium"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
@@ -671,7 +672,7 @@ export default function ExplorePage() {
                 {/* Background Gradient */}
                 <div className={`w-full h-full ${
                   item.type === 'property' ? 'bg-gradient-to-br from-blue-500 to-blue-700' :
-                  item.type === 'builder' ? 'bg-gradient-to-br from-amber-500 to-amber-700' :
+                  item.type === 'builder' ? 'bg-gradient-to-br from-gold-mid to-gold-deep' :
                   item.type === 'community' ? 'bg-gradient-to-br from-green-500 to-green-700' :
                   'bg-gradient-to-br from-purple-500 to-purple-700'
                 } group-hover:scale-105 transition-transform duration-300`}>
@@ -765,7 +766,7 @@ export default function ExplorePage() {
               </button>
             ))}
           </div>
-        ) : (
+        ) : viewMode === 'list' ? (
           <div className="space-y-3 pb-4">
             {sortedItems.map((item) => (
               <button
@@ -787,7 +788,7 @@ export default function ExplorePage() {
                   {/* Image/Icon */}
                   <div className={`w-24 h-24 rounded-lg flex-shrink-0 ${
                     item.type === 'property' ? 'bg-gradient-to-br from-blue-500 to-blue-700' :
-                    item.type === 'builder' ? 'bg-gradient-to-br from-amber-500 to-amber-700' :
+                    item.type === 'builder' ? 'bg-gradient-to-br from-gold-mid to-gold-deep' :
                     item.type === 'community' ? 'bg-gradient-to-br from-green-500 to-green-700' :
                     'bg-gradient-to-br from-purple-500 to-purple-700'
                   } flex items-center justify-center`}>
@@ -832,7 +833,7 @@ export default function ExplorePage() {
                     {/* Property Details */}
                     {item.type === 'property' && item.price && (
                       <div className="space-y-1">
-                        <p className="text-lg font-bold text-amber-600">{formatPrice(item.price)}</p>
+                        <p className="text-lg font-bold text-gold-mid">{formatPrice(item.price)}</p>
                         <div className="flex items-center space-x-3 text-sm text-gray-600">
                           {item.bedrooms && <span>{item.bedrooms} Beds</span>}
                           {item.bathrooms && <span>{item.bathrooms} Baths</span>}
@@ -934,7 +935,7 @@ export default function ExplorePage() {
                       placeholder="No min"
                       value={filters.minPrice || ''}
                       onChange={(e) => setFilters({ ...filters, minPrice: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
                     />
                   </div>
                   <div>
@@ -944,7 +945,7 @@ export default function ExplorePage() {
                       placeholder="No max"
                       value={filters.maxPrice || ''}
                       onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
                     />
                   </div>
                 </div>
@@ -959,7 +960,7 @@ export default function ExplorePage() {
                     <select
                       value={filters.minBeds || ''}
                       onChange={(e) => setFilters({ ...filters, minBeds: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
                     >
                       <option value="">Any</option>
                       {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}+</option>)}
@@ -970,7 +971,7 @@ export default function ExplorePage() {
                     <select
                       value={filters.maxBeds || ''}
                       onChange={(e) => setFilters({ ...filters, maxBeds: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
                     >
                       <option value="">Any</option>
                       {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}</option>)}
@@ -988,7 +989,7 @@ export default function ExplorePage() {
                     <select
                       value={filters.minBaths || ''}
                       onChange={(e) => setFilters({ ...filters, minBaths: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
                     >
                       <option value="">Any</option>
                       {[1, 1.5, 2, 2.5, 3, 3.5, 4].map(n => <option key={n} value={n}>{n}+</option>)}
@@ -999,7 +1000,7 @@ export default function ExplorePage() {
                     <select
                       value={filters.maxBaths || ''}
                       onChange={(e) => setFilters({ ...filters, maxBaths: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
                     >
                       <option value="">Any</option>
                       {[1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6].map(n => <option key={n} value={n}>{n}</option>)}
@@ -1019,7 +1020,7 @@ export default function ExplorePage() {
                       placeholder="No min"
                       value={filters.minSqft || ''}
                       onChange={(e) => setFilters({ ...filters, minSqft: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
                     />
                   </div>
                   <div>
@@ -1029,7 +1030,7 @@ export default function ExplorePage() {
                       placeholder="No max"
                       value={filters.maxSqft || ''}
                       onChange={(e) => setFilters({ ...filters, maxSqft: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
                     />
                   </div>
                 </div>
@@ -1052,7 +1053,7 @@ export default function ExplorePage() {
                             setFilters({ ...filters, propertyTypes: types.filter(t => t !== type) });
                           }
                         }}
-                        className="w-4 h-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
+                        className="w-4 h-4 text-gold-mid focus:ring-gold-mid border-gray-300 rounded"
                       />
                       <span className="text-sm text-gray-700">{type}</span>
                     </label>
@@ -1069,7 +1070,7 @@ export default function ExplorePage() {
                       type="checkbox"
                       checked={filters.hasPool || false}
                       onChange={(e) => setFilters({ ...filters, hasPool: e.target.checked ? true : undefined })}
-                      className="w-4 h-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
+                      className="w-4 h-4 text-gold-mid focus:ring-gold-mid border-gray-300 rounded"
                     />
                     <span className="text-sm text-gray-700">Pool</span>
                   </label>
@@ -1078,7 +1079,7 @@ export default function ExplorePage() {
                       type="checkbox"
                       checked={filters.quickMoveIn || false}
                       onChange={(e) => setFilters({ ...filters, quickMoveIn: e.target.checked ? true : undefined })}
-                      className="w-4 h-4 text-amber-600 focus:ring-amber-500 border-gray-300 rounded"
+                      className="w-4 h-4 text-gold-mid focus:ring-gold-mid border-gray-300 rounded"
                     />
                     <span className="text-sm text-gray-700">Quick Move-In</span>
                   </label>
@@ -1096,7 +1097,7 @@ export default function ExplorePage() {
               </button>
               <button
                 onClick={applyFilters}
-                className="flex-1 px-4 py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-lg font-medium hover:from-amber-600 hover:to-amber-700"
+                className="flex-1 px-4 py-3 bg-gradient-to-r from-gold-mid to-gold-deep text-white rounded-lg font-medium hover:from-gold-deep hover:to-gold-deep"
               >
                 Apply Filters
               </button>
@@ -1106,64 +1107,7 @@ export default function ExplorePage() {
       )}
 
       {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-20">
-        <div className="max-w-2xl mx-auto px-4">
-          <div className="flex items-center justify-around py-2">
-            <button
-              onClick={() => router.push('/homefeed')}
-              className="flex flex-col items-center p-2 text-gray-600 hover:text-gray-900"
-            >
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-              </svg>
-            </button>
-            <button className="flex flex-col items-center p-2 text-amber-600">
-              <svg className="w-7 h-7" fill="currentColor" viewBox="0 0 20 20">
-                <path fillRule="evenodd" d="M8 4a4 4 0 100 8 4 4 0 000-8zM2 8a6 6 0 1110.89 3.476l4.817 4.817a1 1 0 01-1.414 1.414l-4.816-4.816A6 6 0 012 8z" clipRule="evenodd" />
-              </svg>
-            </button>
-            <button
-              onClick={() => router.push('/homefeed/create')}
-              className="flex flex-col items-center p-2"
-            >
-              <div className="w-12 h-12 bg-gradient-to-br from-amber-400 to-amber-600 rounded-full flex items-center justify-center -mt-6 shadow-lg">
-                <svg className="w-7 h-7 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                </svg>
-              </div>
-            </button>
-            <button
-              onClick={() => {
-                if (user?.role === 'buyer') {
-                  router.push('/homefeed/buyer/saved-properties');
-                } else {
-                  router.push('/homefeed/favorites');
-                }
-              }}
-              className="flex flex-col items-center p-2 text-gray-600 hover:text-gray-900"
-            >
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-              </svg>
-            </button>
-            <button
-              onClick={() => {
-                const profileRoute = user?.role === 'buyer' ? '/homefeed/buyer/profile' :
-                                    user?.role === 'builder' ? '/homefeed/builder/profile' :
-                                    user?.role === 'community' ? '/homefeed/community/profile' :
-                                    user?.role === 'salesrep' ? '/homefeed/sales/profile' :
-                                    '/homefeed/admin/profile';
-                router.push(profileRoute);
-              }}
-              className="flex flex-col items-center p-2 text-gray-600 hover:text-gray-900"
-            >
-              <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            </button>
-          </div>
-        </div>
-      </div>
+      <ArtitecBottomNav onCreateClick={() => router.push('/homefeed/create')} />
     </div>
   );
 }
