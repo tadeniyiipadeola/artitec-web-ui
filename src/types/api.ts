@@ -2,7 +2,7 @@
 // User & Auth Types
 // ============================================================================
 
-export type UserRole = 'buyer' | 'builder' | 'community_admin' | 'sales_rep' | 'admin';
+export type UserRole = 'buyer' | 'builder' | 'community' | 'community_admin' | 'sales_rep' | 'admin';
 
 export interface User {
   id: string;
@@ -11,6 +11,9 @@ export interface User {
   lastName?: string;
   role: UserRole;
   onboardingCompleted: boolean;
+  phoneNumber?: string;
+  isEmailVerified?: boolean;
+  planTier?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -18,7 +21,32 @@ export interface User {
 export interface AuthTokens {
   access_token: string;
   refresh_token: string;
-  token_type: string;
+  token_type?: string;
+}
+
+// API Response Types (from backend)
+export interface APIUserResponse {
+  public_id: string;
+  email: string;
+  first_name?: string;
+  last_name?: string;
+  phone_e164?: string;
+  role: {
+    key: string;
+    name: string;
+  };
+  is_email_verified: boolean;
+  onboarding_completed: boolean;
+  plan_tier: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface APILoginResponse {
+  user: APIUserResponse;
+  access_token: string;
+  refresh_token: string;
+  requires_email_verification: boolean;
 }
 
 export interface LoginCredentials {
@@ -146,6 +174,9 @@ export interface CommunityProfile {
   createdAt?: string;
   updatedAt?: string;
 }
+
+// Alias for compatibility
+export type Community = CommunityProfile;
 
 export interface CommunityAmenity {
   id: string;
@@ -336,8 +367,60 @@ export interface PaginatedResponse<T> {
   hasMore: boolean;
 }
 
+export interface PaginationParams {
+  page?: number;
+  per_page?: number;
+  sort_by?: string;
+  sort_order?: 'asc' | 'desc';
+}
+
 export interface APIError {
   code: string;
   message: string;
   errors?: any[];
+}
+
+// ============================================================================
+// Search & Filter Types
+// ============================================================================
+
+export interface PropertySearchParams extends PaginationParams {
+  // Location
+  city?: string;
+  state?: string;
+  postal_code?: string;
+
+  // Price
+  price_min?: number;
+  price_max?: number;
+
+  // Specs
+  bedrooms_min?: number;
+  bedrooms_max?: number;
+  bathrooms_min?: number;
+  bathrooms_max?: number;
+  sqft_min?: number;
+  sqft_max?: number;
+
+  // Type & Status
+  property_type?: string[];
+  listing_status?: string[];
+
+  // Features
+  has_pool?: boolean;
+  model_home?: boolean;
+  quick_move_in?: boolean;
+
+  // Associations
+  builder_id?: number;
+  community_id?: number;
+}
+
+export interface CommunitySearchParams extends PaginationParams {
+  city?: string;
+  state?: string;
+  price_min?: number;
+  price_max?: number;
+  is_master_planned?: boolean;
+  has_amenities?: string[];
 }

@@ -49,11 +49,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { user } = await authService.login(credentials);
       setUser(user);
 
-      // Redirect based on user role and onboarding status
+      // Redirect based on onboarding status
       if (!user.onboardingCompleted) {
         router.push('/onboarding');
       } else {
-        router.push('/dashboard');
+        // All users go to unified homefeed
+        router.push('/homefeed');
       }
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Login failed. Please check your credentials.';

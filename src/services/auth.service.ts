@@ -1,5 +1,22 @@
 import { apiClient } from './api/client';
-import { LoginCredentials, RegisterData, AuthTokens, User } from '@/types/api';
+import { LoginCredentials, RegisterData, AuthTokens, User, APILoginResponse, APIUserResponse } from '@/types/api';
+
+// Helper function to transform API user response to frontend User type
+function transformUserResponse(apiUser: APIUserResponse): User {
+  return {
+    id: apiUser.public_id,
+    email: apiUser.email,
+    firstName: apiUser.first_name,
+    lastName: apiUser.last_name,
+    phoneNumber: apiUser.phone_e164,
+    role: apiUser.role.key as any,
+    isEmailVerified: apiUser.is_email_verified,
+    onboardingCompleted: apiUser.onboarding_completed,
+    planTier: apiUser.plan_tier,
+    createdAt: apiUser.created_at,
+    updatedAt: apiUser.updated_at,
+  };
+}
 
 class AuthService {
   private readonly TOKEN_KEY = 'access_token';
@@ -7,14 +24,20 @@ class AuthService {
   private readonly USER_KEY = 'user';
 
   async login(credentials: LoginCredentials): Promise<{ user: User; tokens: AuthTokens }> {
-    const response = await apiClient.post<AuthTokens>('/auth/login', credentials);
+    const response = await apiClient.post<APILoginResponse>('/auth/login', credentials);
 
     this.setTokens(response.access_token, response.refresh_token);
 
-    // Fetch user profile after login
-    const user = await this.getCurrentUser();
+    // Transform API user response to frontend format
+    const user = transformUserResponse(response.user);
+    this.setUser(user);
 
-    return { user, tokens: response };
+    const tokens: AuthTokens = {
+      access_token: response.access_token,
+      refresh_token: response.refresh_token,
+    };
+
+    return { user, tokens };
   }
 
   async register(data: RegisterData): Promise<{ user: User; tokens: AuthTokens }> {
