@@ -26,7 +26,7 @@ export default function ArtitecTopNav({
   trailing,
 }: ArtitecTopNavProps) {
   return (
-    <div className="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+    <div className="sticky top-0 z-50 bg-white/70 backdrop-blur-xl border-b border-gray-100 shadow-sm supports-[backdrop-filter]:bg-white/50">
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
         {/* Logo + Brand Name */}
         {showLogo && (

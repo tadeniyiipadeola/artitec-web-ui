@@ -19,7 +19,7 @@ interface TabConfig {
   id: IGTab;
   label: string;
   path: string;
-  icon: (isActive: boolean) => JSX.Element;
+  icon: (isActive: boolean) => React.ReactElement;
 }
 
 interface ArtitecBottomNavProps {
@@ -122,7 +122,7 @@ export default function ArtitecBottomNav({ onCreateClick }: ArtitecBottomNavProp
   };
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white border-t border-gray-200 z-50 shadow-lg">
+    <div className="fixed bottom-0 left-0 right-0 bg-white/70 backdrop-blur-xl border-t border-gray-100 z-50 shadow-lg supports-[backdrop-filter]:bg-white/50">
       <div className="max-w-2xl mx-auto px-4">
         <div className="flex items-center justify-around py-2">
           {/* Home tab */}
