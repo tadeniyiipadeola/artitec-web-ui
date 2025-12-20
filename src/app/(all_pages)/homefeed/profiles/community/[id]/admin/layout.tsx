@@ -39,22 +39,22 @@ export default function CommunityAdminLayout({
   // Check if user has access to community admin
   useEffect(() => {
     if (!user || user.role !== 'community_admin' || !adminMode) {
-      router.push(`/homefeed/homefeed/profiles/community/${communityId}`);
+      router.push(`/homefeed/profiles/community/${communityId}`);
     }
   }, [user, adminMode, communityId, router]);
 
   const navigationItems: NavItem[] = [
-    { label: 'Dashboard', icon: 'layout-grid', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/dashboard` },
-    { label: 'Threads', icon: 'messages-square', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/threads`, badge: 3 },
-    { label: 'Events', icon: 'calendar', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/events` },
-    { label: 'Messages', icon: 'send', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/messages` },
-    { label: 'Members', icon: 'users', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/members`, badge: 5 },
+    { label: 'Dashboard', icon: 'layout-grid', href: `/homefeed/profiles/community/${communityId}/admin/dashboard` },
+    { label: 'Threads', icon: 'messages-square', href: `/homefeed/profiles/community/${communityId}/admin/threads`, badge: 3 },
+    { label: 'Events', icon: 'calendar', href: `/homefeed/profiles/community/${communityId}/admin/events` },
+    { label: 'Messages', icon: 'send', href: `/homefeed/profiles/community/${communityId}/admin/messages` },
+    { label: 'Members', icon: 'users', href: `/homefeed/profiles/community/${communityId}/admin/members`, badge: 5 },
   ];
 
   const managementItems: NavItem[] = [
-    { label: 'Finances', icon: 'credit-card', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/finances` },
-    { label: 'Admin Team', icon: 'shield-check', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/team` },
-    { label: 'Settings', icon: 'settings', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/settings` },
+    { label: 'Finances', icon: 'credit-card', href: `/homefeed/profiles/community/${communityId}/admin/finances` },
+    { label: 'Admin Team', icon: 'shield-check', href: `/homefeed/profiles/community/${communityId}/admin/team` },
+    { label: 'Settings', icon: 'settings', href: `/homefeed/profiles/community/${communityId}/admin/settings` },
   ];
 
   const isActive = (href: string) => pathname === href;
@@ -316,7 +316,7 @@ export default function CommunityAdminLayout({
 
             {/* Exit Admin Mode */}
             <Link
-              href={`/homefeed/homefeed/profiles/community/${communityId}`}
+              href={`/homefeed/profiles/community/${communityId}`}
               className="text-xs font-medium text-gray-600 hover:text-slate-900 transition-colors"
             >
               Exit Admin

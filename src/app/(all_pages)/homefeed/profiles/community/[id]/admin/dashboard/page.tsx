@@ -51,7 +51,7 @@ export default function CommunityAdminDashboard() {
       change: '+12',
       changeType: 'positive' as const,
       icon: 'users',
-      href: `/homefeed/homefeed/profiles/community/${communityId}/admin/members`,
+      href: `/homefeed/profiles/community/${communityId}/admin/members`,
       color: 'emerald',
     },
     {
@@ -60,7 +60,7 @@ export default function CommunityAdminDashboard() {
       change: 'Needs review',
       changeType: 'warning' as const,
       icon: 'clock',
-      href: `/homefeed/homefeed/profiles/community/${communityId}/admin/members`,
+      href: `/homefeed/profiles/community/${communityId}/admin/members`,
       color: 'amber',
     },
     {
@@ -69,7 +69,7 @@ export default function CommunityAdminDashboard() {
       change: 'This month',
       changeType: 'neutral' as const,
       icon: 'calendar',
-      href: `/homefeed/homefeed/profiles/community/${communityId}/admin/events`,
+      href: `/homefeed/profiles/community/${communityId}/admin/events`,
       color: 'blue',
     },
     {
@@ -78,16 +78,16 @@ export default function CommunityAdminDashboard() {
       change: '+3 today',
       changeType: 'neutral' as const,
       icon: 'message',
-      href: `/homefeed/homefeed/profiles/community/${communityId}/admin/threads`,
+      href: `/homefeed/profiles/community/${communityId}/admin/threads`,
       color: 'purple',
     },
   ];
 
   const quickActions = [
-    { label: 'Create Event', icon: 'calendar-plus', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/events` },
-    { label: 'Send Announcement', icon: 'megaphone', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/messages` },
-    { label: 'Add Member', icon: 'user-plus', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/members` },
-    { label: 'View Finances', icon: 'dollar-sign', href: `/homefeed/homefeed/profiles/community/${communityId}/admin/finances` },
+    { label: 'Create Event', icon: 'calendar-plus', href: `/homefeed/profiles/community/${communityId}/admin/events` },
+    { label: 'Send Announcement', icon: 'megaphone', href: `/homefeed/profiles/community/${communityId}/admin/messages` },
+    { label: 'Add Member', icon: 'user-plus', href: `/homefeed/profiles/community/${communityId}/admin/members` },
+    { label: 'View Finances', icon: 'dollar-sign', href: `/homefeed/profiles/community/${communityId}/admin/finances` },
   ];
 
   return (
@@ -104,7 +104,7 @@ export default function CommunityAdminDashboard() {
             Export Report
           </button>
           <Link
-            href={`/homefeed/homefeed/profiles/community/${communityId}/admin/settings`}
+            href={`/homefeed/profiles/community/${communityId}/admin/settings`}
             className="h-9 px-4 text-xs font-medium text-white bg-slate-900 rounded-md hover:bg-slate-800 transition-all shadow-lg shadow-slate-900/10 flex items-center gap-2"
           >
             <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -268,7 +268,7 @@ export default function CommunityAdminDashboard() {
                   <p className="text-lg font-bold text-emerald-900">{stats.paymentsDue}</p>
                 </div>
                 <Link
-                  href={`/homefeed/homefeed/profiles/community/${communityId}/admin/finances`}
+                  href={`/homefeed/profiles/community/${communityId}/admin/finances`}
                   className="text-xs font-medium text-emerald-700 hover:text-emerald-900 transition-colors flex items-center gap-1"
                 >
                   View Details
