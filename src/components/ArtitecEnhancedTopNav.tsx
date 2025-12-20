@@ -49,7 +49,7 @@ export default function ArtitecEnhancedTopNav() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
           {/* Left: Logo */}
-          <div className="flex items-center gap-2 group cursor-pointer" onClick={() => router.push('/homefeed')}>
+          <div className="flex items-center gap-3 group cursor-pointer" onClick={() => router.push('/homefeed')}>
             <Image
               src="/artitec-logo.png"
               alt="Artitec Logo"
@@ -58,6 +58,7 @@ export default function ArtitecEnhancedTopNav() {
               className="h-10 w-auto group-hover:scale-105 transition-transform duration-300"
               priority
             />
+            <span className="text-2xl font-semibold tracking-tight text-gray-900 group-hover:text-gold-600 transition-colors">Artitec</span>
           </div>
 
           {/* Center: Enhanced Search Bar (Desktop) */}
