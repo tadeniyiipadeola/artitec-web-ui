@@ -173,7 +173,7 @@ export default function ArtitecEnhancedTopNav() {
                         <button
                           onClick={() => {
                             toggleAdminMode(); // Enable admin mode
-                            router.push('/homefeed/homefeed/profiles/community/highlands/admin/dashboard');
+                            router.push('/homefeed/profiles/community/highlands/admin/dashboard');
                             setShowProfileDropdown(false);
                           }}
                           className="w-full px-3 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 group"
@@ -204,7 +204,7 @@ export default function ArtitecEnhancedTopNav() {
                   {/* Quick Navigation */}
                   <div className="py-2">
                     <button
-                      onClick={() => router.push('/homefeed/homefeed/profiles/community/highlands')}
+                      onClick={() => router.push('/homefeed/profiles/community/highlands')}
                       className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-gray-50 transition-colors text-left group"
                     >
                       <div className="p-2 rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-100 transition-colors">
