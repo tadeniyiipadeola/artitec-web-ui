@@ -81,7 +81,7 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
 
           {/* Explore */}
           <button
-            onClick={() => router.push('/explore')}
+            onClick={() => router.push('/homefeed/explore')}
             className={`nav-item w-full flex items-center gap-3 px-3 py-3 text-base font-semibold rounded-lg transition-all duration-200 group ${
               activeTab === 'explore'
                 ? 'bg-gradient-to-r from-violet-50 to-violet-50/50 text-violet-700 shadow-sm'
@@ -109,7 +109,7 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
 
           {/* Activity */}
           <button
-            onClick={() => router.push('/activity')}
+            onClick={() => router.push('/homefeed/activity')}
             className={`nav-item w-full flex items-center gap-3 px-3 py-3 text-base font-semibold rounded-lg transition-all duration-200 group ${
               activeTab === 'activity'
                 ? 'bg-gradient-to-r from-rose-50 to-rose-50/50 text-rose-700 shadow-sm'
