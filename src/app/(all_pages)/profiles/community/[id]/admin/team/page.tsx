@@ -17,7 +17,7 @@ import { User } from '@/types/api';
 
 export default function TeamManagement() {
   const params = useParams();
-  const communityId = params.communityId as string;
+  const communityId = params.id as string;
 
   const [communityAdmins, setCommunityAdmins] = useState<User[]>([]);
   const [allUsers, setAllUsers] = useState<User[]>([]);

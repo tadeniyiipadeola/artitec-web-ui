@@ -26,7 +26,7 @@ interface ImportedEmail {
 
 export default function MembersPage() {
   const params = useParams();
-  const communityId = params.communityId as string;
+  const communityId = params.id as string;
 
   const [activeTab, setActiveTab] = useState<ViewTab>('all');
   const [members, setMembers] = useState<ExtendedMember[]>([]);

@@ -26,7 +26,7 @@ interface DashboardStats {
 
 export default function CommunityAdminDashboard() {
   const params = useParams();
-  const communityId = params.communityId as string;
+  const communityId = params.id as string;
 
   const [stats, setStats] = useState<DashboardStats>({
     totalMembers: 542,

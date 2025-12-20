@@ -173,7 +173,7 @@ export default function ArtitecEnhancedTopNav() {
                         <button
                           onClick={() => {
                             toggleAdminMode(); // Enable admin mode
-                            router.push('/homefeed/community-admin/highlands/dashboard');
+                            router.push('/homefeed/profiles/community/highlands/admin/dashboard');
                             setShowProfileDropdown(false);
                           }}
                           className="w-full px-3 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white rounded-lg transition-all shadow-sm hover:shadow-md flex items-center justify-center gap-2 group"

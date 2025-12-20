@@ -30,7 +30,7 @@ export default function CommunityAdminLayout({
   const pathname = usePathname();
   const router = useRouter();
   const { user, adminMode } = useAuth();
-  const communityId = params.communityId as string;
+  const communityId = params.id as string;
 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -44,17 +44,17 @@ export default function CommunityAdminLayout({
   }, [user, adminMode, communityId, router]);
 
   const navigationItems: NavItem[] = [
-    { label: 'Dashboard', icon: 'layout-grid', href: `/homefeed/community-admin/${communityId}/dashboard` },
-    { label: 'Threads', icon: 'messages-square', href: `/homefeed/community-admin/${communityId}/threads`, badge: 3 },
-    { label: 'Events', icon: 'calendar', href: `/homefeed/community-admin/${communityId}/events` },
-    { label: 'Messages', icon: 'send', href: `/homefeed/community-admin/${communityId}/messages` },
-    { label: 'Members', icon: 'users', href: `/homefeed/community-admin/${communityId}/members`, badge: 5 },
+    { label: 'Dashboard', icon: 'layout-grid', href: `/homefeed/profiles/community/${communityId}/admin/dashboard` },
+    { label: 'Threads', icon: 'messages-square', href: `/homefeed/profiles/community/${communityId}/admin/threads`, badge: 3 },
+    { label: 'Events', icon: 'calendar', href: `/homefeed/profiles/community/${communityId}/admin/events` },
+    { label: 'Messages', icon: 'send', href: `/homefeed/profiles/community/${communityId}/admin/messages` },
+    { label: 'Members', icon: 'users', href: `/homefeed/profiles/community/${communityId}/admin/members`, badge: 5 },
   ];
 
   const managementItems: NavItem[] = [
-    { label: 'Finances', icon: 'credit-card', href: `/homefeed/community-admin/${communityId}/finances` },
-    { label: 'Admin Team', icon: 'shield-check', href: `/homefeed/community-admin/${communityId}/team` },
-    { label: 'Settings', icon: 'settings', href: `/homefeed/community-admin/${communityId}/settings` },
+    { label: 'Finances', icon: 'credit-card', href: `/homefeed/profiles/community/${communityId}/admin/finances` },
+    { label: 'Admin Team', icon: 'shield-check', href: `/homefeed/profiles/community/${communityId}/admin/team` },
+    { label: 'Settings', icon: 'settings', href: `/homefeed/profiles/community/${communityId}/admin/settings` },
   ];
 
   const isActive = (href: string) => pathname === href;
