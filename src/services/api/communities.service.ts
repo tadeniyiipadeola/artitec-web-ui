@@ -1,5 +1,5 @@
 import { apiClient } from '../api/client';
-import { Community, Property } from '@/types/api';
+import { Community, Property, User } from '@/types/api';
 
 export interface CommunitiesResponse {
   communities: Community[];
@@ -35,6 +35,22 @@ class CommunitiesService {
 
   async unfollowCommunity(communityId: string): Promise<void> {
     return apiClient.delete(`/communities/${communityId}/follow`);
+  }
+
+  async getCommunityAdmins(communityId: string): Promise<User[]> {
+    return apiClient.get<User[]>(`/profiles/communities/${communityId}/admins`);
+  }
+
+  async getCommunityMembers(communityId: string): Promise<User[]> {
+    return apiClient.get<User[]>(`/profiles/communities/${communityId}/members`);
+  }
+
+  async addCommunityAdmin(communityId: string, userId: string): Promise<void> {
+    return apiClient.post(`/profiles/communities/${communityId}/admins`, { userId });
+  }
+
+  async removeCommunityAdmin(communityId: string, userId: string): Promise<void> {
+    return apiClient.delete(`/profiles/communities/${communityId}/admins/${userId}`);
   }
 }
 
