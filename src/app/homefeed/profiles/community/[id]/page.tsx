@@ -10,9 +10,11 @@
  * - Three-column grid: Left nav, Center content, Right sidebar
  */
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { usersService, communitiesService } from '@/services/api';
+import { User } from '@/types/api';
 import ArtitecEnhancedTopNav from '@/components/ArtitecEnhancedTopNav';
 import ArtitecSideNav from '@/components/ArtitecSideNav';
 
@@ -21,10 +23,17 @@ type Tab = 'info' | 'threads' | 'updates' | 'phases';
 export default function CommunityProfilePage() {
   const params = useParams();
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, adminMode } = useAuth();
   const [activeTab, setActiveTab] = useState<Tab>('info');
   const [showFullAbout, setShowFullAbout] = useState(false);
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
+
+  // Admin Mode States
+  const [allUsers, setAllUsers] = useState<User[]>([]);
+  const [loadingUsers, setLoadingUsers] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [communityAdmins, setCommunityAdmins] = useState<User[]>([]);
+  const [loadingAdmins, setLoadingAdmins] = useState(false);
 
   // Edit Mode States
   const [isEditMode, setIsEditMode] = useState(false);
@@ -55,7 +64,48 @@ export default function CommunityProfilePage() {
   };
 
   // Check if current user can edit this community
-  const canEdit = user?.id === community.ownerId || user?.role === 'admin';
+  // User can edit if they own the community OR if they're a community admin with admin mode enabled
+  const canEdit = user?.id === community.ownerId || (user?.role === 'community_admin' && adminMode);
+
+  // Fetch community admins when page loads
+  useEffect(() => {
+    const fetchCommunityAdmins = async () => {
+      if (community.id) {
+        try {
+          setLoadingAdmins(true);
+          const admins = await communitiesService.getCommunityAdmins(community.id);
+          setCommunityAdmins(admins);
+        } catch (error) {
+          console.error('Failed to fetch community admins:', error);
+          // If API fails, keep empty array (will show no admins)
+          setCommunityAdmins([]);
+        } finally {
+          setLoadingAdmins(false);
+        }
+      }
+    };
+
+    fetchCommunityAdmins();
+  }, [community.id]);
+
+  // Fetch all users when in admin mode
+  useEffect(() => {
+    const fetchUsers = async () => {
+      if (adminMode && user?.role === 'community_admin') {
+        try {
+          setLoadingUsers(true);
+          const response = await usersService.getUsers(1, 100);
+          setAllUsers(response.users);
+        } catch (error) {
+          console.error('Failed to fetch users:', error);
+        } finally {
+          setLoadingUsers(false);
+        }
+      }
+    };
+
+    fetchUsers();
+  }, [adminMode, user?.role]);
 
   // Handler Functions
   const handleEditMode = () => {
@@ -229,10 +279,6 @@ export default function CommunityProfilePage() {
     },
   ];
 
-  const admins = [
-    { name: 'Sarah T.', role: 'President', avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=200' },
-    { name: 'Mark Lee', role: 'Treasurer', avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?q=80&w=200' },
-  ];
 
   return (
     <div className="min-h-screen bg-slate-50/40 relative">
@@ -1165,29 +1211,137 @@ export default function CommunityProfilePage() {
 
               {/* Admins */}
               <div className="bg-white/80 backdrop-blur-sm rounded-xl shadow-sm border border-gray-100 p-5">
-                <h3 className="text-sm font-medium text-gray-900 mb-4 tracking-tight">Community Admins</h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-sm font-medium text-gray-900 tracking-tight">Community Admins</h3>
+                  <span className="text-xs font-medium text-emerald-600 bg-emerald-50 px-2 py-1 rounded-full">
+                    {loadingAdmins ? '...' : communityAdmins.length}
+                  </span>
+                </div>
                 <div className="space-y-4">
-                  {admins.map((admin, idx) => (
-                    <div key={idx} className="flex items-center justify-between">
-                      <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-full bg-gray-100 overflow-hidden">
-                          <img src={admin.avatar} alt={admin.name} className="h-full w-full object-cover" />
-                        </div>
-                        <div className="flex flex-col">
-                          <span className="text-sm font-medium text-gray-900">{admin.name}</span>
-                          <span className="text-xs text-gray-500">{admin.role}</span>
-                        </div>
-                      </div>
-                      <button className="text-gray-400 hover:text-blue-500 transition">
-                        <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                          <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
-                          <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
-                        </svg>
-                      </button>
+                  {loadingAdmins ? (
+                    <div className="text-center py-6">
+                      <div className="inline-block h-5 w-5 animate-spin rounded-full border-2 border-solid border-emerald-600 border-r-transparent"></div>
+                      <p className="text-xs text-gray-500 mt-2">Loading admins...</p>
                     </div>
-                  ))}
+                  ) : communityAdmins.length === 0 ? (
+                    <p className="text-xs text-gray-400 text-center py-4">No community admins assigned yet</p>
+                  ) : (
+                    communityAdmins.map((admin) => (
+                      <div key={admin.id} className="flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="h-9 w-9 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0">
+                            <span className="text-xs font-bold text-white">
+                              {(admin.first_name?.[0] || admin.email[0]).toUpperCase()}
+                            </span>
+                          </div>
+                          <div className="flex flex-col min-w-0">
+                            <span className="text-sm font-medium text-gray-900 truncate">
+                              {admin.first_name && admin.last_name ? `${admin.first_name} ${admin.last_name}` : admin.email}
+                            </span>
+                          </div>
+                        </div>
+                        <button className="text-gray-400 hover:text-emerald-500 transition flex-shrink-0">
+                          <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M2.003 5.884L10 9.882l7.997-3.998A2 2 0 0016 4H4a2 2 0 00-1.997 1.884z" />
+                            <path d="M18 8.118l-8 4-8-4V14a2 2 0 002 2h12a2 2 0 002-2V8.118z" />
+                          </svg>
+                        </button>
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
+
+              {/* All Users (Admin Mode Only) */}
+              {adminMode && user?.role === 'community_admin' && (
+                <div className="bg-gradient-to-br from-purple-50 to-indigo-50 backdrop-blur-sm rounded-xl shadow-lg border-2 border-purple-200/50 p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <div className="p-1.5 rounded-lg bg-purple-100">
+                        <svg className="w-4 h-4 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                      </div>
+                      <h3 className="text-sm font-bold text-purple-900 tracking-tight">All Users</h3>
+                    </div>
+                    <span className="text-xs font-medium text-purple-600 bg-purple-100 px-2 py-1 rounded-full">
+                      {loadingUsers ? '...' : allUsers.length} users
+                    </span>
+                  </div>
+
+                  {/* Search Bar */}
+                  <div className="mb-3">
+                    <div className="relative">
+                      <input
+                        type="text"
+                        placeholder="Search users..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2 text-xs rounded-lg border border-purple-200 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent bg-white/80"
+                      />
+                      <svg className="absolute left-3 top-2.5 w-3.5 h-3.5 text-purple-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Users List */}
+                  <div className="space-y-2 max-h-96 overflow-y-auto">
+                    {loadingUsers ? (
+                      <div className="text-center py-8">
+                        <div className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-solid border-purple-600 border-r-transparent"></div>
+                        <p className="text-xs text-purple-600 mt-2">Loading users...</p>
+                      </div>
+                    ) : allUsers.length === 0 ? (
+                      <p className="text-xs text-purple-500 text-center py-4">No users found</p>
+                    ) : (
+                      allUsers
+                        .filter((u) => {
+                          if (!searchQuery) return true;
+                          const query = searchQuery.toLowerCase();
+                          return (
+                            u.email.toLowerCase().includes(query) ||
+                            u.firstName?.toLowerCase().includes(query) ||
+                            u.lastName?.toLowerCase().includes(query) ||
+                            u.role.toLowerCase().includes(query)
+                          );
+                        })
+                        .map((u) => (
+                          <div key={u.id} className="flex items-center justify-between p-3 bg-white/80 rounded-lg hover:bg-white/100 transition-colors border border-purple-100/50">
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <div className="h-8 w-8 rounded-full bg-gradient-to-br from-purple-400 to-indigo-500 flex items-center justify-center flex-shrink-0">
+                                <span className="text-xs font-bold text-white">
+                                  {(u.firstName?.[0] || u.email[0]).toUpperCase()}
+                                </span>
+                              </div>
+                              <div className="flex flex-col min-w-0 flex-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-xs font-semibold text-gray-900 truncate">
+                                    {u.firstName && u.lastName ? `${u.firstName} ${u.lastName}` : u.email}
+                                  </span>
+                                  <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded flex-shrink-0 ${
+                                    u.role === 'community_admin' ? 'bg-purple-100 text-purple-700' :
+                                    u.role === 'builder' ? 'bg-amber-100 text-amber-700' :
+                                    u.role === 'community' ? 'bg-emerald-100 text-emerald-700' :
+                                    'bg-blue-100 text-blue-700'
+                                  }`}>
+                                    {u.role.replace('_', ' ')}
+                                  </span>
+                                </div>
+                                <span className="text-[10px] text-gray-500 truncate">{u.email}</span>
+                              </div>
+                            </div>
+                            <button className="text-purple-400 hover:text-purple-600 transition flex-shrink-0">
+                              <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
+                                <path d="M10 6a2 2 0 110-4 2 2 0 010 4zM10 12a2 2 0 110-4 2 2 0 010 4zM10 18a2 2 0 110-4 2 2 0 010 4z" />
+                              </svg>
+                            </button>
+                          </div>
+                        ))
+                    )}
+                  </div>
+                </div>
+              )}
 
               {/* Footer Links */}
               <div className="flex flex-wrap gap-x-4 gap-y-2 px-2">

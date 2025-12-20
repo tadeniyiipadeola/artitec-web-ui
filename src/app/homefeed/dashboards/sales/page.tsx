@@ -10,7 +10,7 @@ export default function SalesRepHomefeedPage() {
   const { user, loading } = useAuth();
 
   useEffect(() => {
-    if (!loading && (!user || user.role !== 'salesrep')) {
+    if (!loading && (!user || user.role !== 'sales_rep')) {
       router.push('/login');
     }
   }, [user, loading, router]);

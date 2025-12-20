@@ -1,15 +1,18 @@
 // src/types/user.ts
 
 export interface User {
+  id: string;
   public_id: string;
   first_name: string;
   last_name: string;
+  name?: string; // Full name (computed or from API)
   email: string;
   address?: string;
   city?: string;
   state?: string;
+  phone?: string; // Alias for phone_e164
   phone_e164?: string;
-  role?: Role;
+  role: UserRole; // Changed from Role to UserRole (string instead of object)
   is_email_verified: boolean;
   onboarding_completed?: boolean;
   plan_tier?: string;
@@ -26,6 +29,6 @@ export type UserRole =
   | 'buyer'
   | 'builder'
   | 'community'
-  | 'communityadmin'
-  | 'salesrep'
+  | 'community_admin'
+  | 'sales_rep'
   | 'admin';

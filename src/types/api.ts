@@ -6,12 +6,15 @@ export type UserRole = 'buyer' | 'builder' | 'community' | 'community_admin' | '
 
 export interface User {
   id: string;
+  public_id: string;
   email: string;
   firstName?: string;
   lastName?: string;
+  name?: string; // Full name (computed or from API)
   role: UserRole;
   onboardingCompleted: boolean;
   phoneNumber?: string;
+  phone?: string; // Alias for phoneNumber
   isEmailVerified?: boolean;
   planTier?: string;
   createdAt?: string;
@@ -124,6 +127,7 @@ export interface BuilderProfile {
   displayName?: string;
   bio?: string;
   logo?: string;
+  profileImage?: string; // Alias for logo
   website?: string;
   phoneNumber?: string;
   email?: string;
@@ -131,6 +135,7 @@ export interface BuilderProfile {
   yearsInBusiness?: number;
   rating?: number;
   reviewCount?: number;
+  propertyCount?: number; // Number of properties
   followersCount?: number;
   createdAt?: string;
   updatedAt?: string;
@@ -245,6 +250,7 @@ export interface SchoolInfo {
 export interface Property {
   id: string;
   builderId?: string;
+  builderName?: string; // Name of the builder
   communityId?: string;
   address: string;
   city: string;
@@ -260,6 +266,7 @@ export interface Property {
   yearBuilt?: number;
   propertyType: 'single_family' | 'townhouse' | 'condo' | 'multi_family' | 'land';
   status: 'available' | 'pending' | 'sold' | 'coming_soon';
+  title?: string; // Property title/name
   description?: string;
   features?: string[];
   images?: string[];

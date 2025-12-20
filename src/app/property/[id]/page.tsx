@@ -21,14 +21,11 @@ import Image from 'next/image';
  * - Full-screen gallery modal
  */
 
-interface PropertyDetailPageProps {
-  params: { id: string };
-}
-
 type Tab = 'overview' | 'details' | 'gallery';
 
-export default function PropertyDetailPage({ params }: PropertyDetailPageProps) {
+export default function PropertyDetailPage() {
   const router = useRouter();
+  const params = useParams();
   const [selectedTab, setSelectedTab] = useState<Tab>('overview');
   const [property, setProperty] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -48,9 +45,11 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
   // About section
   const [showFullAbout, setShowFullAbout] = useState(false);
 
+  const propertyId = params.id as string;
+
   useEffect(() => {
     loadPropertyData();
-  }, [params.id]);
+  }, [propertyId]);
 
   const loadPropertyData = async () => {
     try {
@@ -62,7 +61,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
 
       // Mock data for development
       const mockData = {
-        id: params.id,
+        id: propertyId,
         title: 'The Westfield Modern Farmhouse',
         price: '$825,000',
         beds: 4,
@@ -528,7 +527,7 @@ export default function PropertyDetailPage({ params }: PropertyDetailPageProps) 
         )}
 
         {selectedTab === 'gallery' && (
-          <GalleryTab property={property} onImageClick={(index) => { setCurrentImageIndex(index); setShowFullScreenGallery(true); }} />
+          <GalleryTab property={property} onImageClick={(index: number) => { setCurrentImageIndex(index); setShowFullScreenGallery(true); }} />
         )}
       </div>
 
@@ -837,7 +836,7 @@ function OverviewTab({ property, showComments, comments, newComment, setNewComme
             <p className="text-gray-500 text-sm mb-4">No comments yet. Be the first to comment!</p>
           ) : (
             <div className="space-y-3 mb-4">
-              {comments.map((comment, index) => (
+              {comments.map((comment: string, index: number) => (
                 <div key={index} className="flex gap-3 p-3 bg-gray-50 rounded-lg">
                   <div className="w-8 h-8 rounded-full bg-gray-300" />
                   <p className="text-sm text-gray-700">{comment}</p>
@@ -973,7 +972,7 @@ function FullScreenGalleryModal({ images, initialIndex, onClose }: any) {
         {images.length > 1 && (
           <>
             <button
-              onClick={() => setCurrentIndex((prev) => (prev === 0 ? images.length - 1 : prev - 1))}
+              onClick={() => setCurrentIndex((prev: number) => (prev === 0 ? images.length - 1 : prev - 1))}
               className="absolute left-4 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors"
             >
               <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -981,7 +980,7 @@ function FullScreenGalleryModal({ images, initialIndex, onClose }: any) {
               </svg>
             </button>
             <button
-              onClick={() => setCurrentIndex((prev) => (prev === images.length - 1 ? 0 : prev + 1))}
+              onClick={() => setCurrentIndex((prev: number) => (prev === images.length - 1 ? 0 : prev + 1))}
               className="absolute right-4 top-1/2 -translate-y-1/2 p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors"
             >
               <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">

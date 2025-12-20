@@ -10,10 +10,12 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   error: string | null;
+  adminMode: boolean;
   login: (credentials: LoginCredentials) => Promise<void>;
   register: (data: RegisterData) => Promise<void>;
   logout: () => Promise<void>;
   clearError: () => void;
+  toggleAdminMode: () => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -22,6 +24,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [adminMode, setAdminMode] = useState(false);
   const router = useRouter();
 
   useEffect(() => {
@@ -213,16 +216,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setError(null);
   };
 
+  const toggleAdminMode = () => {
+    // Only allow toggling if user is community admin
+    if (user?.role === 'community_admin') {
+      setAdminMode(!adminMode);
+      logger.debug(`Admin mode ${!adminMode ? 'enabled' : 'disabled'}`, createLogContext('AuthContext', {
+        userId: user.id,
+        userRole: user.role,
+      }));
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
         user,
         loading,
         error,
+        adminMode,
         login,
         register,
         logout,
         clearError,
+        toggleAdminMode,
       }}
     >
       {children}

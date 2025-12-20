@@ -162,6 +162,13 @@ class Logger {
   }
 
   /**
+   * Alias for warn() for backwards compatibility
+   */
+  warning(message: string, context?: LogContext): void {
+    this.warn(message, context);
+  }
+
+  /**
    * Log error message
    */
   error(message: string, error?: Error, context?: LogContext): void {

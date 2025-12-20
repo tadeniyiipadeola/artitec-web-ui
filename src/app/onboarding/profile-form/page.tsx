@@ -81,7 +81,7 @@ export default function ProfileFormPage() {
           hoa_fee_monthly: parseFloat(hoaFee),
           total_homes: parseInt(totalHomes),
         };
-      } else if (userRole === 'salesrep') {
+      } else if (userRole === 'sales_rep') {
         profileData = {
           ...profileData,
           title,
@@ -105,7 +105,7 @@ export default function ProfileFormPage() {
         buyer: '/homefeed/buyer',
         builder: '/homefeed/builder',
         community: '/homefeed/community',
-        salesrep: '/homefeed/sales',
+        sales_rep: '/homefeed/sales',
         admin: '/homefeed/admin',
       };
 
@@ -479,7 +479,7 @@ export default function ProfileFormPage() {
           )}
 
           {/* Sales Rep-Specific Fields */}
-          {userRole === 'salesrep' && (
+          {userRole === 'sales_rep' && (
             <div className="space-y-6 pt-6 border-t border-gray-200">
               <h2 className="text-xl font-bold text-gray-900 pb-2 border-b border-gray-200">
                 Professional Information

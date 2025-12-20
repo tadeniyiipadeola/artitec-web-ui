@@ -51,7 +51,7 @@ export default function TierSelectionPage() {
       icon: '🏘️',
     },
     {
-      key: 'salesrep',
+      key: 'sales_rep',
       name: 'Sales Representative',
       description: 'Sell homes for builders or communities',
       icon: '💼',
@@ -156,7 +156,7 @@ export default function TierSelectionPage() {
         recommended: true,
       },
     ],
-    salesrep: [
+    sales_rep: [
       {
         key: 'individual',
         name: 'Individual',
@@ -185,7 +185,7 @@ export default function TierSelectionPage() {
       },
     ],
     admin: [],
-    communityadmin: [],
+    community_admin: [],
   };
 
   const handleSubmit = async () => {

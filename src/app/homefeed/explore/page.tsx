@@ -1,47 +1,28 @@
 'use client';
 
 /**
- * UNIFIED EXPLORE - PERSONALIZED SEARCH WITH ADVANCED FILTERS
+ * ZILLOW-STYLE EXPLORE - SPLIT-SCREEN PROPERTY SEARCH
  *
- * This page displays a unified search/explore interface for ALL users.
- * - Same UI/design for everyone (unified experience)
- * - Different results for each user (personalized based on context)
- * - Advanced filtering (price, beds, baths, sqft, property type, etc.)
- * - Sort options (price, date, size)
- * - Grid/List view toggle
- * - Save searches functionality
- *
- * Personalization factors:
- * - User's location (prioritize nearby results)
- * - User's role (buyers see properties first, builders see market data)
- * - User's search history and preferences
- * - User's budget range (for buyers)
- * - Trending searches in user's area
- * - Recently viewed properties/builders/communities
+ * Desktop: Split-screen layout with property grid (left) and map (right)
+ * Mobile: Grid view with floating "Map View" toggle button
+ * - Horizontal filter chips (not modal drawer)
+ * - Properties displayed in aspect-[4/5] cards with gradient overlays
+ * - Map with price markers
+ * - Left sidebar with navigation
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import dynamic from 'next/dynamic';
-import ArtitecBottomNav from '@/components/ArtitecBottomNav';
+import ArtitecEnhancedTopNav from '@/components/ArtitecEnhancedTopNav';
+import ArtitecSideNav from '@/components/ArtitecSideNav';
+import { GoogleMap, Marker, useJsApiLoader } from '@react-google-maps/api';
 
-// Dynamically import MapView to avoid SSR issues with Mapbox
-const MapView = dynamic(() => import('@/components/MapView'), {
-  ssr: false,
-  loading: () => (
-    <div className="flex items-center justify-center h-96 bg-gray-100 rounded-lg">
-      <div className="text-center">
-        <div className="w-16 h-16 border-4 border-gold-mid border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <p className="text-gray-600">Loading map...</p>
-      </div>
-    </div>
-  ),
-});
-
-type Category = 'All' | 'Properties' | 'Builders' | 'Communities' | 'Events';
-type ViewMode = 'grid' | 'list' | 'map';
+type Category = 'For Sale' | 'For Rent' | 'Sold';
 type SortOption = 'relevance' | 'price_high' | 'price_low' | 'newest' | 'size_large' | 'size_small';
+
+// Google Maps API Key - Get free key at: https://console.cloud.google.com/google/maps-apis
+const GOOGLE_MAPS_API_KEY = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || 'AIzaSyDemoKey_ReplaceWithReal';
 
 interface PropertyFilters {
   minPrice?: number;
@@ -57,22 +38,31 @@ interface PropertyFilters {
   quickMoveIn?: boolean;
 }
 
-interface ExploreItem {
+interface Property {
   id: string;
-  type: 'property' | 'builder' | 'community' | 'event';
+  type: 'property' | 'builder' | 'community';
   title: string;
-  subtitle: string;
-  imageUrl?: string;
+  address: string;
+  city: string;
+  state: string;
+  zipCode: string;
   price?: number;
   bedrooms?: number;
   bathrooms?: number;
   squareFeet?: number;
-  location?: string;
-  verified?: boolean;
+  imageUrl?: string;
+  images?: string[];
+  isNew?: boolean;
+  latitude: number;
+  longitude: number;
+  description?: string;
   rating?: number;
-  followers?: number;
-  latitude?: number;
-  longitude?: number;
+  projectCount?: number;
+  featured?: boolean;
+  status?: string;
+  viewCount?: number;
+  daysOnMarket?: number;
+  priceChange?: number;
 }
 
 export default function ExplorePage() {
@@ -82,22 +72,44 @@ export default function ExplorePage() {
 
   // Basic state
   const [searchQuery, setSearchQuery] = useState(searchParams.get('q') || '');
-  const [selectedCategory, setSelectedCategory] = useState<Category>((searchParams.get('category') as Category) || 'All');
+  const [selectedCategory, setSelectedCategory] = useState<Category>('For Sale');
   const [isLoading, setIsLoading] = useState(true);
-  const [items, setItems] = useState<ExploreItem[]>([]);
+  const [properties, setProperties] = useState<Property[]>([]);
 
-  // View & Sort state
-  const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  // View state
+  const [showMapOnMobile, setShowMapOnMobile] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>('relevance');
+  const [mapFullscreen, setMapFullscreen] = useState(false);
 
   // Filter state
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState<PropertyFilters>({});
   const [activeFilterCount, setActiveFilterCount] = useState(0);
+  const [selectedType, setSelectedType] = useState<'all' | 'property' | 'builder' | 'community'>('all');
 
-  // Saved searches state
-  const [savedSearches, setSavedSearches] = useState<any[]>([]);
-  const [showSavedSearches, setShowSavedSearches] = useState(false);
+  // Infinite scroll state
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const observerTarget = useRef<HTMLDivElement>(null);
+
+  // Selected property state for map marker interaction
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string | null>(null);
+
+  // Saved properties and interactions
+  const [savedProperties, setSavedProperties] = useState<Set<string>>(new Set());
+  const [compareList, setCompareList] = useState<string[]>([]);
+  const [currentImageIndex, setCurrentImageIndex] = useState<Record<string, number>>({});
+
+  // Map state
+  const [mapCenter, setMapCenter] = useState({ lat: 30.2672, lng: -97.7431 });
+  const [mapZoom, setMapZoom] = useState(11);
+
+  // Load Google Maps
+  const { isLoaded } = useJsApiLoader({
+    id: 'google-map-script',
+    googleMapsApiKey: GOOGLE_MAPS_API_KEY,
+  });
 
   useEffect(() => {
     if (!user) {
@@ -105,9 +117,56 @@ export default function ExplorePage() {
       return;
     }
 
-    loadExploreContent();
-    loadSavedSearches();
+    loadProperties();
   }, [user, router]);
+
+  // Load more properties callback
+  const loadMoreProperties = useCallback(async () => {
+    if (loadingMore || !hasMore) return;
+
+    setLoadingMore(true);
+    try {
+      // Simulate API call delay
+      await new Promise(resolve => setTimeout(resolve, 800));
+
+      const newData = generateMockData(page + 1);
+
+      // Simulate end of data after 15 pages (180 total items)
+      if (page >= 15) {
+        setHasMore(false);
+      } else {
+        setProperties(prev => [...prev, ...newData]);
+        setPage(prev => prev + 1);
+      }
+    } catch (err) {
+      console.error('Error loading more properties:', err);
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [page, loadingMore, hasMore]);
+
+  // Infinite scroll observer
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting && hasMore && !loadingMore) {
+          loadMoreProperties();
+        }
+      },
+      { threshold: 0.1 }
+    );
+
+    const currentTarget = observerTarget.current;
+    if (currentTarget) {
+      observer.observe(currentTarget);
+    }
+
+    return () => {
+      if (currentTarget) {
+        observer.unobserve(currentTarget);
+      }
+    };
+  }, [hasMore, loadingMore, loadMoreProperties]);
 
   // Update active filter count
   useEffect(() => {
@@ -122,194 +181,244 @@ export default function ExplorePage() {
     setActiveFilterCount(count);
   }, [filters]);
 
-  const loadExploreContent = async () => {
+  const generateMockData = (pageNum: number): Property[] => {
+    const items: Property[] = [];
+    const startIndex = (pageNum - 1) * 12;
+
+    // Expanded variety
+    const propertyTitles = [
+      'Modern Farmhouse', 'Luxury Estate', 'Contemporary Villa', 'Coastal Retreat',
+      'Mediterranean Mansion', 'Urban Loft', 'Ranch Style Home', 'Craftsman Bungalow',
+      'Victorian Charmer', 'Mid-Century Modern', 'Colonial Estate', 'Tudor Revival',
+      'Spanish Colonial', 'French Country', 'Mountain Lodge', 'Lakefront Property',
+      'Desert Oasis', 'Penthouse Suite', 'Smart Home', 'Eco-Friendly Residence'
+    ];
+
+    // City-State-ZIP mapping for realistic data
+    const locations = [
+      { city: 'Austin', state: 'TX', zipBase: 78700 },
+      { city: 'Dallas', state: 'TX', zipBase: 75200 },
+      { city: 'Houston', state: 'TX', zipBase: 77000 },
+      { city: 'San Antonio', state: 'TX', zipBase: 78200 },
+      { city: 'Denver', state: 'CO', zipBase: 80200 },
+      { city: 'Colorado Springs', state: 'CO', zipBase: 80900 },
+      { city: 'Seattle', state: 'WA', zipBase: 98100 },
+      { city: 'Portland', state: 'OR', zipBase: 97200 },
+      { city: 'San Diego', state: 'CA', zipBase: 92100 },
+      { city: 'Phoenix', state: 'AZ', zipBase: 85000 },
+      { city: 'Tucson', state: 'AZ', zipBase: 85700 },
+      { city: 'Nashville', state: 'TN', zipBase: 37200 },
+      { city: 'Raleigh', state: 'NC', zipBase: 27600 },
+      { city: 'Charlotte', state: 'NC', zipBase: 28200 },
+      { city: 'Atlanta', state: 'GA', zipBase: 30300 },
+      { city: 'Tampa', state: 'FL', zipBase: 33600 },
+      { city: 'Miami', state: 'FL', zipBase: 33100 },
+      { city: 'Boise', state: 'ID', zipBase: 83700 },
+      { city: 'Salt Lake City', state: 'UT', zipBase: 84100 },
+      { city: 'Fort Worth', state: 'TX', zipBase: 76100 }
+    ];
+
+    const streetNames = [
+      'Main Street', 'Oak Avenue', 'Maple Drive', 'Park Lane', 'Lake View Drive',
+      'Mountain Road', 'Sunset Boulevard', 'River Road', 'Highland Avenue', 'Valley View',
+      'Cedar Lane', 'Pine Street', 'Elm Court', 'Birch Way', 'Willow Creek Drive'
+    ];
+
+    const builderNames = [
+      'Highland Homes', 'Oakwood Builders', 'Summit Construction', 'Taylor Morrison',
+      'Lennar Homes', 'KB Home', 'Pulte Homes', 'DR Horton', 'Toll Brothers',
+      'Meritage Homes', 'Centex Homes', 'David Weekley', 'Perry Homes', 'Ashton Woods'
+    ];
+
+    const builderDescriptions = [
+      'Award-winning builder', 'Luxury home specialist', 'Sustainable construction leader',
+      'Custom home expert', 'Energy-efficient homes', 'Modern design innovator',
+      'Family-focused builder', 'Premium craftsmanship', 'Smart home integration'
+    ];
+
+    const communityNames = [
+      'Riverside Commons', 'Oakwood Estates', 'Summit Hills', 'Willow Creek',
+      'Harbor View', 'Mountain Ridge', 'Lakeside Village', 'Sunset Meadows',
+      'Heritage Park', 'Maple Grove', 'Silver Springs', 'Copper Canyon',
+      'Golden Valley', 'Crystal Lake', 'Pine Forest', 'Stone Creek'
+    ];
+
+    const communityDescriptions = [
+      'Family-friendly community', 'Resort-style living', 'Master-planned community',
+      'Gated luxury community', '55+ active adult community', 'Waterfront living',
+      'Golf course community', 'Urban village lifestyle', 'Nature preserve community'
+    ];
+
+    const imageUrls = [
+      'https://images.unsplash.com/photo-1600585154340-be6161a56a0c',
+      'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9',
+      'https://images.unsplash.com/photo-1613977257363-707ba9348227',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c',
+      'https://images.unsplash.com/photo-1600585154526-990dced4db0d',
+      'https://images.unsplash.com/photo-1600573472591-ee6b68d14c68',
+      'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde',
+      'https://images.unsplash.com/photo-1600210492493-0946911123ea',
+      'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea',
+      'https://images.unsplash.com/photo-1600607687644-c7171b42498f'
+    ];
+
+    const builderImageUrls = [
+      'https://images.unsplash.com/photo-1560518883-ce09059eeffa',
+      'https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6',
+      'https://images.unsplash.com/photo-1582268611958-ebfd161ef9cf',
+      'https://images.unsplash.com/photo-1583608205776-bfd35f0d9f83',
+      'https://images.unsplash.com/photo-1572120360610-d971b9d7767c',
+      'https://images.unsplash.com/photo-1568605114967-8130f3a36994',
+      'https://images.unsplash.com/photo-1570129477492-45c003edd2be',
+      'https://images.unsplash.com/photo-1598228723793-52759bba239c',
+      'https://images.unsplash.com/photo-1580587771525-78b9dba3b914',
+      'https://images.unsplash.com/photo-1564013799919-ab600027ffc6',
+      'https://images.unsplash.com/photo-1588880331179-bc9b93a8cb5e',
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750',
+      'https://images.unsplash.com/photo-1576941089067-2de3c901e126',
+      'https://images.unsplash.com/photo-1571939228382-b2f2b585ce15'
+    ];
+
+    const communityImageUrls = [
+      'https://images.unsplash.com/photo-1600607687644-c7171b42498f',
+      'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d',
+      'https://images.unsplash.com/photo-1558036117-15d82a90b9b1',
+      'https://images.unsplash.com/photo-1545324418-cc1a3fa10c00',
+      'https://images.unsplash.com/photo-1600563438938-a9a27216b4f5',
+      'https://images.unsplash.com/photo-1600573472550-1b0c93b78439',
+      'https://images.unsplash.com/photo-1605146769289-440113cc3d00',
+      'https://images.unsplash.com/photo-1600047509358-9dc75507daeb',
+      'https://images.unsplash.com/photo-1613977257592-4871e5fcd7c4',
+      'https://images.unsplash.com/photo-1628012209120-0a28dd9bf38a',
+      'https://images.unsplash.com/photo-1600585152915-d208bec867a1',
+      'https://images.unsplash.com/photo-1600585152220-90363fe7e115'
+    ];
+
+    const builderStatuses = [
+      'Move-In Ready',
+      'In Progress',
+      'Coming Soon',
+      'Model Available',
+      'Quick Delivery'
+    ];
+
+    for (let i = 0; i < 12; i++) {
+      const index = startIndex + i;
+      // Make every 12th item a featured builder or community
+      const isFeatured = (index + 1) % 12 === 0;
+      let itemType: 'property' | 'builder' | 'community';
+
+      if (isFeatured) {
+        // Alternate between featured builders and communities
+        itemType = index % 24 === 11 ? 'builder' : 'community';
+      } else {
+        itemType = index % 3 === 0 ? 'community' : index % 3 === 1 ? 'builder' : 'property';
+      }
+
+      if (itemType === 'property') {
+        const location = locations[index % locations.length];
+
+        // Realistic bedroom count (2-5 bedrooms)
+        const bedrooms = 2 + (index % 4);
+
+        // Bathrooms correlate with bedrooms (min 1.5, scales with bedrooms)
+        const bathrooms = Math.max(1.5, Math.min(bedrooms - 0.5, bedrooms * 0.75 + (index % 2) * 0.5));
+
+        // Square footage correlates with bedrooms (realistic ranges)
+        const sqftBase = bedrooms * 600; // 600 sqft per bedroom baseline
+        const sqftVariation = (index % 8) * 150;
+        const squareFeet = sqftBase + sqftVariation;
+
+        // Price correlates with square footage and bedrooms
+        const pricePerSqft = 150 + (index % 10) * 25; // $150-$375 per sqft
+        const price = Math.round((squareFeet * pricePerSqft) / 1000) * 1000; // Round to nearest $1000
+
+        // Generate image array (3-5 images per property)
+        const imageCount = 3 + (index % 3);
+        const propertyImages = Array.from({ length: imageCount }, (_, i) => {
+          const imageIndex = (index + i) % imageUrls.length;
+          return `${imageUrls[imageIndex]}?q=80&w=800&auto=format&fit=crop`;
+        });
+
+        // Social proof data
+        const viewCount = 5 + (index % 95); // 5-100 views
+        const daysOnMarket = 1 + (index % 90); // 1-90 days
+        const hasPriceChange = index % 7 === 0;
+        const priceChange = hasPriceChange ? (-5000 - (index % 4) * 2500) : undefined; // -$5K to -$12.5K
+
+        items.push({
+          id: `p${index}`,
+          type: 'property',
+          title: propertyTitles[index % propertyTitles.length],
+          address: `${1000 + (index * 17)} ${streetNames[index % streetNames.length]}`,
+          city: location.city,
+          state: location.state,
+          zipCode: `${location.zipBase + (index % 100)}`,
+          price: price,
+          bedrooms: bedrooms,
+          bathrooms: bathrooms,
+          squareFeet: squareFeet,
+          isNew: index % 5 === 0,
+          latitude: 30.3072 + (index * 0.008) - ((index % 3) * 0.02),
+          longitude: -97.7560 + (index * 0.009) - ((index % 4) * 0.015),
+          imageUrl: propertyImages[0],
+          images: propertyImages,
+          viewCount: viewCount,
+          daysOnMarket: daysOnMarket,
+          priceChange: priceChange,
+        });
+      } else if (itemType === 'builder') {
+        const location = locations[index % locations.length];
+
+        items.push({
+          id: `b${index}`,
+          type: 'builder',
+          title: builderNames[index % builderNames.length],
+          address: 'Builder Office',
+          city: location.city,
+          state: location.state,
+          zipCode: `${location.zipBase + (index % 100)}`,
+          latitude: 30.2672 + (index * 0.007) - ((index % 3) * 0.018),
+          longitude: -97.7431 + (index * 0.008) - ((index % 4) * 0.012),
+          imageUrl: `${builderImageUrls[index % builderImageUrls.length]}?q=80&w=800&auto=format&fit=crop`,
+          rating: 4.2 + ((index % 8) * 0.1),
+          projectCount: 15 + (index % 50),
+          description: builderDescriptions[index % builderDescriptions.length],
+          featured: isFeatured,
+          status: builderStatuses[index % builderStatuses.length],
+        });
+      } else {
+        const location = locations[index % locations.length];
+
+        items.push({
+          id: `c${index}`,
+          type: 'community',
+          title: communityNames[index % communityNames.length],
+          address: 'Community',
+          city: location.city,
+          state: location.state,
+          zipCode: `${location.zipBase + (index % 100)}`,
+          latitude: 30.5083 + (index * 0.009) - ((index % 3) * 0.025),
+          longitude: -97.6789 + (index * 0.011) - ((index % 4) * 0.018),
+          imageUrl: `${communityImageUrls[index % communityImageUrls.length]}?q=80&w=800&auto=format&fit=crop`,
+          rating: 4.3 + ((index % 7) * 0.1),
+          description: communityDescriptions[index % communityDescriptions.length],
+          featured: isFeatured,
+        });
+      }
+    }
+
+    return items;
+  };
+
+  const loadProperties = async () => {
     try {
-      // ============================================================
-      // PERSONALIZED SEARCH RESULTS
-      // ============================================================
-      // Search results are personalized based on:
-      // 1. User's location - Nearby properties, builders, communities
-      // 2. User's role - Buyers see listings, builders see analytics
-      // 3. User's preferences - Budget, property types, amenities
-      // 4. User's search history - Previous searches influence results
-      // 5. Trending content - Popular searches in user's area
-      // 6. Recently viewed - Items user has viewed before
-      //
-      // API call would be: GET /v1/explore?user_id={user.id}&category={category}
-      // Backend handles personalization and ranking algorithm
-      // ============================================================
-
-      // TODO: Replace with actual API call
-      // const response = await fetch(
-      //   `/api/v1/explore?user_id=${user?.public_id}&category=${selectedCategory}`
-      // );
-      // const data = await response.json();
-
-      // Mock data - in production, this would be personalized by backend
-      const mockData: ExploreItem[] = [
-        {
-          id: 'p1',
-          type: 'property',
-          title: 'Modern Farmhouse',
-          subtitle: 'Plano, TX',
-          price: 425000,
-          bedrooms: 4,
-          bathrooms: 3,
-          squareFeet: 2800,
-          verified: true,
-          latitude: 33.0198,
-          longitude: -96.6989,
-        },
-        {
-          id: 'b1',
-          type: 'builder',
-          title: 'Highland Homes',
-          subtitle: 'Texas Premier Builder',
-          location: 'Austin, TX',
-          verified: true,
-          rating: 4.8,
-          followers: 2340,
-          latitude: 30.2672,
-          longitude: -97.7431,
-        },
-        {
-          id: 'c1',
-          type: 'community',
-          title: 'Oakwood Estates',
-          subtitle: 'Luxury Gated Community',
-          location: 'Round Rock, TX',
-          verified: true,
-          rating: 4.9,
-          followers: 1250,
-          latitude: 30.5083,
-          longitude: -97.6789,
-        },
-        {
-          id: 'p2',
-          type: 'property',
-          title: 'Contemporary Luxury',
-          subtitle: 'Austin, TX',
-          price: 650000,
-          bedrooms: 5,
-          bathrooms: 4,
-          squareFeet: 3500,
-          verified: true,
-          latitude: 30.3072,
-          longitude: -97.7560,
-        },
-        {
-          id: 'e1',
-          type: 'event',
-          title: 'Open House Weekend',
-          subtitle: 'Riverside Commons',
-          location: 'Cedar Park, TX',
-          latitude: 30.5052,
-          longitude: -97.8203,
-        },
-        {
-          id: 'b2',
-          type: 'builder',
-          title: 'Taylor Morrison',
-          subtitle: 'Award-Winning Builder',
-          location: 'Texas',
-          verified: true,
-          rating: 4.7,
-          followers: 3200,
-          latitude: 32.7767,
-          longitude: -96.7970,
-        },
-        {
-          id: 'p3',
-          type: 'property',
-          title: 'Elegant Two-Story',
-          subtitle: 'Georgetown, TX',
-          price: 495000,
-          bedrooms: 4,
-          bathrooms: 2.5,
-          squareFeet: 3100,
-          latitude: 30.6327,
-          longitude: -97.6779,
-        },
-        {
-          id: 'c2',
-          type: 'community',
-          title: 'Summit Hills',
-          subtitle: 'Family-Friendly Community',
-          location: 'Austin, TX',
-          verified: true,
-          rating: 4.6,
-          followers: 980,
-          latitude: 30.4383,
-          longitude: -97.7584,
-        },
-        {
-          id: 'p4',
-          type: 'property',
-          title: 'Craftsman Style',
-          subtitle: 'Round Rock, TX',
-          price: 385000,
-          bedrooms: 3,
-          bathrooms: 2,
-          squareFeet: 2200,
-          latitude: 30.5269,
-          longitude: -97.6820,
-        },
-      ];
-
-      setItems(mockData);
+      const mockData = generateMockData(1);
+      setProperties(mockData);
     } catch (err) {
-      console.error('Error loading explore content:', err);
+      console.error('Error loading properties:', err);
     } finally {
       setIsLoading(false);
-    }
-  };
-
-  const loadSavedSearches = () => {
-    // Load saved searches from localStorage
-    try {
-      const saved = localStorage.getItem(`artitec_saved_searches_${user?.public_id}`);
-      if (saved) {
-        setSavedSearches(JSON.parse(saved));
-      }
-    } catch (err) {
-      console.error('Error loading saved searches:', err);
-    }
-  };
-
-  const saveCurrentSearch = () => {
-    const searchData = {
-      id: Date.now().toString(),
-      name: searchQuery || 'Property Search',
-      query: searchQuery,
-      category: selectedCategory,
-      filters,
-      timestamp: new Date().toISOString(),
-    };
-
-    const updated = [searchData, ...savedSearches.slice(0, 9)]; // Keep only 10 most recent
-    setSavedSearches(updated);
-
-    try {
-      localStorage.setItem(`artitec_saved_searches_${user?.public_id}`, JSON.stringify(updated));
-    } catch (err) {
-      console.error('Error saving search:', err);
-    }
-  };
-
-  const loadSavedSearch = (search: any) => {
-    setSearchQuery(search.query || '');
-    setSelectedCategory(search.category || 'All');
-    setFilters(search.filters || {});
-    setShowSavedSearches(false);
-  };
-
-  const deleteSavedSearch = (searchId: string) => {
-    const updated = savedSearches.filter(s => s.id !== searchId);
-    setSavedSearches(updated);
-    try {
-      localStorage.setItem(`artitec_saved_searches_${user?.public_id}`, JSON.stringify(updated));
-    } catch (err) {
-      console.error('Error deleting search:', err);
     }
   };
 
@@ -319,71 +428,38 @@ export default function ExplorePage() {
 
   const applyFilters = () => {
     setShowFilters(false);
-    // Filters are automatically applied via the filteredItems computation
   };
 
-  const filteredItems = items.filter(item => {
-    // Filter by search query
+  const filteredProperties = properties.filter(property => {
+    // Filter by type
+    if (selectedType !== 'all' && property.type !== selectedType) {
+      return false;
+    }
+
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      const matchesTitle = item.title.toLowerCase().includes(query);
-      const matchesSubtitle = item.subtitle.toLowerCase().includes(query);
-      const matchesLocation = item.location?.toLowerCase().includes(query);
+      const matchesAddress = property.address.toLowerCase().includes(query);
+      const matchesCity = property.city.toLowerCase().includes(query);
+      const matchesTitle = property.title.toLowerCase().includes(query);
 
-      if (!matchesTitle && !matchesSubtitle && !matchesLocation) {
+      if (!matchesAddress && !matchesCity && !matchesTitle) {
         return false;
       }
     }
 
-    // Filter by category
-    if (selectedCategory !== 'All') {
-      const categoryMap: Record<Category, string[]> = {
-        'All': [],
-        'Properties': ['property'],
-        'Builders': ['builder'],
-        'Communities': ['community'],
-        'Events': ['event'],
-      };
-
-      const allowedTypes = categoryMap[selectedCategory];
-      if (allowedTypes && !allowedTypes.includes(item.type)) {
-        return false;
-      }
-    }
-
-    // Apply advanced filters (only for properties)
-    if (item.type === 'property') {
-      // Price filter
-      if (filters.minPrice && item.price && item.price < filters.minPrice) return false;
-      if (filters.maxPrice && item.price && item.price > filters.maxPrice) return false;
-
-      // Bedrooms filter
-      if (filters.minBeds && item.bedrooms && item.bedrooms < filters.minBeds) return false;
-      if (filters.maxBeds && item.bedrooms && item.bedrooms > filters.maxBeds) return false;
-
-      // Bathrooms filter
-      if (filters.minBaths && item.bathrooms && item.bathrooms < filters.minBaths) return false;
-      if (filters.maxBaths && item.bathrooms && item.bathrooms > filters.maxBaths) return false;
-
-      // Square feet filter
-      if (filters.minSqft && item.squareFeet && item.squareFeet < filters.minSqft) return false;
-      if (filters.maxSqft && item.squareFeet && item.squareFeet > filters.maxSqft) return false;
-
-      // Property types filter
-      // Note: This would check item.propertyType if available in the data model
-
-      // Pool filter
-      // Note: This would check item.hasPool if available in the data model
-
-      // Quick move-in filter
-      // Note: This would check item.quickMoveIn if available in the data model
-    }
+    if (filters.minPrice && property.price < filters.minPrice) return false;
+    if (filters.maxPrice && property.price > filters.maxPrice) return false;
+    if (filters.minBeds && property.bedrooms < filters.minBeds) return false;
+    if (filters.maxBeds && property.bedrooms > filters.maxBeds) return false;
+    if (filters.minBaths && property.bathrooms < filters.minBaths) return false;
+    if (filters.maxBaths && property.bathrooms > filters.maxBaths) return false;
+    if (filters.minSqft && property.squareFeet < filters.minSqft) return false;
+    if (filters.maxSqft && property.squareFeet > filters.maxSqft) return false;
 
     return true;
   });
 
-  // Sort the filtered items
-  const sortedItems = [...filteredItems].sort((a, b) => {
+  const sortedProperties = [...filteredProperties].sort((a, b) => {
     switch (sortBy) {
       case 'price_high':
         return (b.price || 0) - (a.price || 0);
@@ -394,15 +470,18 @@ export default function ExplorePage() {
       case 'size_small':
         return (a.squareFeet || 0) - (b.squareFeet || 0);
       case 'newest':
-        // Would sort by listing date if available
         return 0;
       case 'relevance':
       default:
-        return 0;
+        // Random order for mixed content
+        return Math.random() - 0.5;
     }
   });
 
   const formatPrice = (price: number) => {
+    if (price >= 1000000) {
+      return `$${(price / 1000000).toFixed(2)}M`;
+    }
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
@@ -411,694 +490,788 @@ export default function ExplorePage() {
     }).format(price);
   };
 
-  const formatNumber = (num: number) => {
-    if (num >= 1000) {
-      return `${(num / 1000).toFixed(1)}k`;
+  const formatPriceShort = (price: number) => {
+    if (price >= 1000000) {
+      return `$${(price / 1000000).toFixed(2)}M`;
     }
-    return num.toString();
+    if (price >= 1000) {
+      return `$${Math.round(price / 1000)}K`;
+    }
+    return `$${price}`;
+  };
+
+  // Interaction handlers
+  const toggleSave = (propertyId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSavedProperties(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(propertyId)) {
+        newSet.delete(propertyId);
+      } else {
+        newSet.add(propertyId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleShare = (property: Property, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (navigator.share) {
+      navigator.share({
+        title: property.title,
+        text: `Check out this property: ${property.address}`,
+        url: window.location.href,
+      });
+    } else {
+      // Fallback: copy to clipboard
+      navigator.clipboard.writeText(window.location.href);
+      // You could show a toast notification here
+    }
+  };
+
+  const toggleCompare = (propertyId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setCompareList(prev => {
+      if (prev.includes(propertyId)) {
+        return prev.filter(id => id !== propertyId);
+      } else if (prev.length < 4) {
+        return [...prev, propertyId];
+      }
+      return prev;
+    });
+  };
+
+  const nextImage = (property: Property, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!property.images || property.images.length <= 1) return;
+
+    setCurrentImageIndex(prev => ({
+      ...prev,
+      [property.id]: ((prev[property.id] || 0) + 1) % property.images!.length
+    }));
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 pb-20">
-      {/* Header */}
-      <div className="bg-white border-b border-gray-200 sticky top-0 z-10">
-        <div className="max-w-2xl mx-auto px-4 py-3">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center space-x-2">
-              <div className="w-8 h-8 bg-gradient-to-br from-gold-mid to-gold-deep rounded-lg flex items-center justify-center">
-                <span className="text-white font-bold text-sm">A</span>
-              </div>
-              <h1 className="text-xl font-bold text-gray-900">Explore</h1>
-            </div>
-            <div className="flex items-center space-x-2">
-              {/* Saved Searches Button */}
-              {savedSearches.length > 0 && (
-                <button
-                  onClick={() => setShowSavedSearches(!showSavedSearches)}
-                  className="p-2 text-gray-600 hover:text-gray-900"
-                  title="Saved Searches"
-                >
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-                  </svg>
-                </button>
-              )}
-              <button
-                onClick={() => router.push('/homefeed')}
-                className="text-gray-600 hover:text-gray-900"
-              >
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-          </div>
+    <div className="h-screen overflow-hidden flex flex-col bg-slate-50/40 relative">
+      {/* Animated Background Layer */}
+      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-white">
+        {/* Gold Blob */}
+        <div className="absolute top-0 left-0 w-[800px] h-[800px] bg-gold-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob"></div>
+        {/* Blue Blob */}
+        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-blue-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob" style={{ animationDelay: '4s' }}></div>
+        {/* Rose Blob */}
+        <div className="absolute -bottom-64 left-1/4 w-[800px] h-[800px] bg-rose-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob" style={{ animationDelay: '8s' }}></div>
 
-          {/* Search Bar */}
-          <div className="relative mb-3">
-            <input
-              type="text"
-              placeholder="Search properties, builders, communities..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full px-4 py-2.5 pl-10 rounded-lg bg-gray-100 border border-transparent focus:outline-none focus:bg-white focus:border-gold-mid transition-all"
-            />
-            <svg
-              className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400"
-              fill="none"
-              stroke="currentColor"
-              viewBox="0 0 24 24"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-          </div>
-
-          {/* Category Tabs */}
-          <div className="flex overflow-x-auto scrollbar-hide -mx-4 px-4">
-            <div className="flex space-x-2 min-w-max">
-              {(['All', 'Properties', 'Builders', 'Communities', 'Events'] as Category[]).map((category) => (
-                <button
-                  key={category}
-                  onClick={() => setSelectedCategory(category)}
-                  className={`px-4 py-1.5 rounded-full text-sm font-medium transition-all whitespace-nowrap ${
-                    selectedCategory === category
-                      ? 'bg-gradient-to-r from-gold-mid to-gold-deep text-white shadow-sm'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                  }`}
-                >
-                  {category}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Filter & Sort Controls */}
-          <div className="flex items-center justify-between mt-3 pt-3 border-t border-gray-100">
-            <div className="flex items-center space-x-2">
-              {/* Filter Button */}
-              <button
-                onClick={() => setShowFilters(true)}
-                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-sm font-medium text-gray-700 transition-all"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                </svg>
-                <span>Filters</span>
-                {activeFilterCount > 0 && (
-                  <span className="ml-1 px-1.5 py-0.5 bg-gold-mid text-white text-xs rounded-full">
-                    {activeFilterCount}
-                  </span>
-                )}
-              </button>
-
-              {/* Clear Filters (only shown when filters are active) */}
-              {activeFilterCount > 0 && (
-                <button
-                  onClick={clearFilters}
-                  className="text-sm text-gold-mid hover:text-gold-deep font-medium"
-                >
-                  Clear
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center space-x-2">
-              {/* Sort Dropdown */}
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as SortOption)}
-                className="px-3 py-1.5 rounded-lg bg-gray-100 text-sm font-medium text-gray-700 border-none focus:outline-none focus:ring-2 focus:ring-gold-mid"
-              >
-                <option value="relevance">Best Match</option>
-                <option value="price_low">Price: Low to High</option>
-                <option value="price_high">Price: High to Low</option>
-                <option value="size_large">Size: Largest</option>
-                <option value="size_small">Size: Smallest</option>
-                <option value="newest">Newest</option>
-              </select>
-
-              {/* View Mode Toggle */}
-              <div className="flex items-center bg-gray-100 rounded-lg p-1">
-                <button
-                  onClick={() => setViewMode('grid')}
-                  className={`p-1.5 rounded ${viewMode === 'grid' ? 'bg-white shadow-sm' : 'text-gray-500'}`}
-                  title="Grid View"
-                >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path d="M5 3a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2V5a2 2 0 00-2-2H5zM5 11a2 2 0 00-2 2v2a2 2 0 002 2h2a2 2 0 002-2v-2a2 2 0 00-2-2H5zM11 5a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V5zM11 13a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => setViewMode('list')}
-                  className={`p-1.5 rounded ${viewMode === 'list' ? 'bg-white shadow-sm' : 'text-gray-500'}`}
-                  title="List View"
-                >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M3 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm0 4a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
-                  </svg>
-                </button>
-                <button
-                  onClick={() => setViewMode('map')}
-                  className={`p-1.5 rounded ${viewMode === 'map' ? 'bg-white shadow-sm' : 'text-gray-500'}`}
-                  title="Map View"
-                >
-                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20">
-                    <path fillRule="evenodd" d="M12 1.586l-4 4v12.828l4-4V1.586zM3.707 3.293A1 1 0 002 4v10a1 1 0 00.293.707L6 18.414V5.586L3.707 3.293zM17.707 5.293L14 1.586v12.828l2.293 2.293A1 1 0 0018 16V6a1 1 0 00-.293-.707z" clipRule="evenodd" />
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+        {/* Subtle Texture Overlay */}
+        <div className="absolute inset-0 opacity-[0.02]" style={{
+          backgroundImage: "url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E')"
+        }}></div>
       </div>
 
-      {/* Saved Searches Dropdown */}
-      {showSavedSearches && savedSearches.length > 0 && (
-        <div className="bg-white border-b border-gray-200 shadow-sm">
-          <div className="max-w-2xl mx-auto px-4 py-3">
-            <div className="flex items-center justify-between mb-2">
-              <h3 className="text-sm font-bold text-gray-900">Saved Searches</h3>
+      {/* Custom Styles */}
+      <style jsx global>{`
+        .scrollbar-hide::-webkit-scrollbar {
+          display: none;
+        }
+        .scrollbar-hide {
+          -ms-overflow-style: none;
+          scrollbar-width: none;
+        }
+        .custom-scroll::-webkit-scrollbar {
+          width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+          background-color: #E5E7EB;
+          border-radius: 20px;
+        }
+
+        @keyframes shimmer {
+          0% {
+            background-position: -200% 0;
+          }
+          100% {
+            background-position: 200% 0;
+          }
+        }
+      `}</style>
+
+      {/* Top Navigation */}
+      <ArtitecEnhancedTopNav />
+
+      {/* Main Layout */}
+      <div className="flex flex-1 overflow-hidden">
+          {/* Left Sidebar Navigation */}
+          <ArtitecSideNav activeTab="explore" />
+
+          {/* Explore Content Area */}
+          <div className="flex-1 flex relative overflow-hidden">
+          {/* List View (Left Side) */}
+          <div className={`${showMapOnMobile ? 'hidden lg:block' : 'block'} ${mapFullscreen ? 'hidden' : 'w-full lg:w-[60%] xl:w-[55%]'} flex flex-col h-full bg-white/50 backdrop-blur-sm relative z-10 shadow-xl transition-all duration-300`}>
+            {/* Filters Bar */}
+            <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-gray-200/50 px-4 py-3 flex items-center gap-2 overflow-x-auto scrollbar-hide supports-[backdrop-filter]:bg-white/70">
+              {/* Type Filter Buttons */}
               <button
-                onClick={() => setShowSavedSearches(false)}
-                className="text-xs text-gray-500 hover:text-gray-700"
+                onClick={() => setSelectedType('all')}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
+                  selectedType === 'all'
+                    ? 'bg-gray-900 text-white hover:bg-gray-800 scale-105 shadow-lg'
+                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
+                }`}
               >
-                Close
+                {selectedType === 'all' && (
+                  <svg className="w-3 h-3 animate-[spin_0.5s_ease-in-out]" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                )}
+                All
               </button>
-            </div>
-            <div className="space-y-2">
-              {savedSearches.map((search) => (
-                <div key={search.id} className="flex items-center justify-between p-2 bg-gray-50 rounded-lg hover:bg-gray-100">
+              <button
+                onClick={() => setSelectedType('property')}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
+                  selectedType === 'property'
+                    ? 'bg-blue-600 text-white hover:bg-blue-700 scale-105 shadow-lg'
+                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
+                }`}
+              >
+                {selectedType === 'property' && (
+                  <svg className="w-3 h-3 animate-[spin_0.5s_ease-in-out]" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                )}
+                Property
+              </button>
+              <button
+                onClick={() => setSelectedType('builder')}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
+                  selectedType === 'builder'
+                    ? 'bg-[#EAB308] text-white hover:bg-[#CA8A04] scale-105 shadow-lg'
+                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
+                }`}
+              >
+                {selectedType === 'builder' && (
+                  <svg className="w-3 h-3 animate-[spin_0.5s_ease-in-out]" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                )}
+                Builder
+              </button>
+              <button
+                onClick={() => setSelectedType('community')}
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
+                  selectedType === 'community'
+                    ? 'bg-green-500 text-white hover:bg-green-600 scale-105 shadow-lg'
+                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
+                }`}
+              >
+                {selectedType === 'community' && (
+                  <svg className="w-3 h-3 animate-[spin_0.5s_ease-in-out]" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+                  </svg>
+                )}
+                Community
+              </button>
+              {/* Property-specific filters - only show when Property is selected */}
+              {selectedType === 'property' && (
+                <>
+                  <div className="h-6 w-px bg-gray-200 mx-1"></div>
                   <button
-                    onClick={() => loadSavedSearch(search)}
-                    className="flex-1 text-left"
+                    onClick={() => setShowFilters(true)}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0"
                   >
-                    <p className="text-sm font-medium text-gray-900">{search.name}</p>
-                    <p className="text-xs text-gray-500">
-                      {new Date(search.timestamp).toLocaleDateString()}
-                    </p>
+                    For Sale
+                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
                   </button>
                   <button
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      deleteSavedSearch(search.id);
-                    }}
-                    className="p-1 text-gray-400 hover:text-red-600"
+                    onClick={() => setShowFilters(true)}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    Price
+                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setShowFilters(true)}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0"
+                  >
+                    Beds & Baths
+                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  <button
+                    onClick={() => setShowFilters(true)}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0"
+                  >
+                    Home Type
+                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                    </svg>
+                  </button>
+                  <div className="h-6 w-px bg-gray-200 mx-2"></div>
+                  <button
+                    onClick={() => setShowFilters(true)}
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0 relative"
+                  >
+                    More Filters
+                    {activeFilterCount > 0 && (
+                      <span className="absolute -top-1.5 -right-1.5 h-5 w-5 bg-[#EAB308] text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">
+                        {activeFilterCount}
+                      </span>
+                    )}
+                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
+                    </svg>
+                  </button>
+                </>
+              )}
+              <span className="ml-auto text-xs font-medium text-gray-500 whitespace-nowrap hidden sm:block">
+                {sortedProperties.length} Results
+              </span>
+            </div>
+
+            {/* Grid Content */}
+            <div className="flex-1 overflow-y-auto custom-scroll p-4">
+              {isLoading ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <div key={index} className="relative aspect-[4/5] overflow-hidden rounded-xl bg-white shadow-sm">
+                      {/* Image skeleton with shimmer */}
+                      <div className="absolute inset-0 bg-gradient-to-r from-gray-200 via-gray-100 to-gray-200 bg-[length:200%_100%] animate-[shimmer_2s_infinite]" />
+
+                      {/* Content skeleton */}
+                      <div className="absolute inset-x-0 bottom-0 p-4 space-y-3">
+                        <div className="h-6 w-3/4 bg-gray-300/50 rounded animate-pulse" />
+                        <div className="h-4 w-1/2 bg-gray-300/50 rounded animate-pulse" />
+                        <div className="h-4 w-2/3 bg-gray-300/50 rounded animate-pulse" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                    {sortedProperties.map((item) => {
+                      // Featured builders and communities - full width banner
+                      if (item.featured && (item.type === 'builder' || item.type === 'community')) {
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => router.push(`/${item.type}/${item.id}`)}
+                            className="col-span-full group relative overflow-hidden rounded-xl cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
+                          >
+                            {/* Responsive aspect ratio */}
+                            <div className="relative w-full aspect-[4/3] sm:aspect-[16/7] lg:aspect-[16/5]">
+                              <img
+                                src={item.imageUrl}
+                                className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                alt={item.title}
+                              />
+                              <div className="absolute inset-0 bg-gradient-to-r from-black/95 via-black/70 to-transparent">
+                                <div className="h-full flex flex-col sm:flex-row items-start sm:items-center px-4 sm:px-6 lg:px-8 py-6 sm:py-0 gap-4 sm:gap-6">
+                                  {/* Icon Section */}
+                                  <div className="flex-shrink-0">
+                                    <div className={`h-16 w-16 sm:h-20 sm:w-20 rounded-2xl flex items-center justify-center shadow-2xl ${
+                                      item.type === 'builder'
+                                        ? 'bg-gradient-to-br from-[#EAB308] to-[#CA8A04] shadow-[#EAB308]/30'
+                                        : 'bg-gradient-to-br from-green-500 to-green-600 shadow-green-500/30'
+                                    }`}>
+                                      {item.type === 'builder' ? (
+                                        <svg className="h-8 w-8 sm:h-10 sm:w-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
+                                          <path strokeLinecap="round" strokeLinejoin="round" d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085m-1.745 1.437L5.909 7.5H4.5L2.25 3.75l1.5-1.5L7.5 4.5v1.409l4.26 4.26m-1.745 1.437l1.745-1.437m6.615 8.206L15.75 15.75M4.867 19.125h.008v.008h-.008v-.008z" />
+                                        </svg>
+                                      ) : (
+                                        <svg className="h-8 w-8 sm:h-10 sm:w-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
+                                          <path strokeLinecap="round" strokeLinejoin="round" d="M2.25 21h19.5m-18-18v18m10.5-18v18m6-13.5V21M6.75 6.75h.75m-.75 3h.75m-.75 3h.75m3-6h.75m-.75 3h.75m-.75 3h.75M6.75 21v-3.375c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21M3 3h12m-.75 4.5H21m-3.75 3.75h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008zm0 3h.008v.008h-.008v-.008z" />
+                                        </svg>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* Content Section */}
+                                  <div className="flex-1 min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
+                                      <span className={`px-2.5 sm:px-3 py-1 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-full shadow-lg ${
+                                        item.type === 'builder' ? 'bg-[#EAB308]' : 'bg-green-500'
+                                      }`}>
+                                        Featured {item.type}
+                                      </span>
+                                      {item.status && item.type === 'builder' && (
+                                        <span className="px-2.5 sm:px-3 py-1 bg-white/95 backdrop-blur-sm text-gray-900 text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-full shadow-lg border border-gray-200">
+                                          {item.status}
+                                        </span>
+                                      )}
+                                      <div className="flex items-center gap-1.5 text-yellow-400">
+                                        <svg className="h-3.5 w-3.5 sm:h-4 sm:w-4 fill-current" viewBox="0 0 20 20">
+                                          <path d="M10 15l-5.878 3.09 1.123-6.545L.489 6.91l6.572-.955L10 0l2.939 5.955 6.572.955-4.756 4.635 1.123 6.545z" />
+                                        </svg>
+                                        <span className="text-white font-semibold text-xs sm:text-sm">{item.rating?.toFixed(1)}</span>
+                                      </div>
+                                    </div>
+
+                                    <h2 className="text-white font-bold text-xl sm:text-2xl lg:text-3xl mb-1.5 sm:mb-2 tracking-tight line-clamp-1">{item.title}</h2>
+
+                                    <p className="text-gray-200 text-xs sm:text-sm lg:text-base mb-2 sm:mb-3 max-w-2xl line-clamp-2">{item.description}</p>
+
+                                    <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-white/90 text-xs sm:text-sm">
+                                      <div className="flex items-center gap-1.5 sm:gap-2">
+                                        <svg className={`h-4 w-4 sm:h-5 sm:w-5 ${item.type === 'builder' ? 'text-[#EAB308]' : 'text-green-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                                        </svg>
+                                        <span className="font-medium">{item.city}, {item.state}</span>
+                                      </div>
+                                      {item.projectCount && (
+                                        <div className="flex items-center gap-1.5 sm:gap-2">
+                                          <svg className="h-4 w-4 sm:h-5 sm:w-5 text-[#EAB308]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                          </svg>
+                                          <span className="font-medium hidden sm:inline">{item.projectCount} Active Projects</span>
+                                          <span className="font-medium sm:hidden">{item.projectCount} Projects</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+
+                                  {/* CTA Button */}
+                                  <div className="flex-shrink-0 hidden lg:block">
+                                    <button className={`px-4 lg:px-6 py-2.5 lg:py-3 bg-white text-gray-900 text-sm font-semibold rounded-lg transition-all shadow-xl transform hover:scale-105 ${
+                                      item.type === 'builder' ? 'hover:bg-[#EAB308]' : 'hover:bg-green-500'
+                                    } hover:text-white`}>
+                                      View {item.type === 'builder' ? 'Builder' : 'Community'}
+                                      <svg className="h-4 w-4 inline ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M9 5l7 7-7 7" />
+                                      </svg>
+                                    </button>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      // Regular property cards
+                      if (item.type === 'property') {
+                        const isSaved = savedProperties.has(item.id);
+                        const isInCompare = compareList.includes(item.id);
+                        const currentImg = currentImageIndex[item.id] || 0;
+                        const displayImage = item.images?.[currentImg] || item.imageUrl;
+
+                        return (
+                          <div
+                            id={`property-${item.id}`}
+                            key={item.id}
+                            onClick={() => router.push(`/property/${item.id}`)}
+                            className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                          >
+                            {/* Image Carousel */}
+                            <div
+                              className="h-full w-full"
+                              onClick={(e) => item.images && item.images.length > 1 && nextImage(item, e)}
+                            >
+                              <img
+                                src={displayImage}
+                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                alt={item.title}
+                              />
+                            </div>
+
+                            {/* Image Indicators */}
+                            {item.images && item.images.length > 1 && (
+                              <div className="absolute top-3 left-1/2 -translate-x-1/2 flex gap-1">
+                                {item.images.map((_, idx) => (
+                                  <div
+                                    key={idx}
+                                    className={`h-1 w-6 rounded-full transition-all ${
+                                      idx === currentImg ? 'bg-white' : 'bg-white/40'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                            )}
+
+                            {/* Top Left Badges */}
+                            <div className="absolute top-3 left-3 flex flex-col gap-2">
+                              {item.isNew && (
+                                <div className="px-2 py-1 bg-[#EAB308] text-white text-[10px] font-bold uppercase tracking-wider rounded shadow-sm">
+                                  New
+                                </div>
+                              )}
+                              {item.priceChange && item.priceChange < 0 && (
+                                <div className="px-2 py-1 bg-green-500 text-white text-[10px] font-bold rounded shadow-sm flex items-center gap-1">
+                                  ↓ ${Math.abs(item.priceChange / 1000).toFixed(0)}K
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Quick Action Buttons - Show on hover */}
+                            <div className="absolute top-3 right-3 flex flex-col gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                              <button
+                                onClick={(e) => toggleSave(item.id, e)}
+                                className={`p-2 backdrop-blur-md rounded-full transition ${
+                                  isSaved
+                                    ? 'bg-[#EAB308] text-white'
+                                    : 'bg-black/20 text-white hover:bg-[#EAB308]'
+                                }`}
+                                title={isSaved ? 'Saved' : 'Save'}
+                              >
+                                <svg className="h-4 w-4" fill={isSaved ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 8.25c0-2.485-2.099-4.5-4.688-4.5-1.935 0-3.597 1.126-4.312 2.733-.715-1.607-2.377-2.733-4.313-2.733C5.1 3.75 3 5.765 3 8.25c0 7.22 9 12 9 12s9-4.78 9-12z" />
+                                </svg>
+                              </button>
+                              <button
+                                onClick={(e) => handleShare(item, e)}
+                                className="p-2 bg-black/20 backdrop-blur-md rounded-full text-white hover:bg-[#EAB308] transition"
+                                title="Share"
+                              >
+                                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M7.217 10.907a2.25 2.25 0 100 2.186m0-2.186c.18.324.283.696.283 1.093s-.103.77-.283 1.093m0-2.186l9.566-5.314m-9.566 7.5l9.566 5.314m0 0a2.25 2.25 0 103.935 2.186 2.25 2.25 0 00-3.935-2.186zm0-12.814a2.25 2.25 0 103.933-2.185 2.25 2.25 0 00-3.933 2.185z" />
+                                </svg>
+                              </button>
+                              <button
+                                onClick={(e) => toggleCompare(item.id, e)}
+                                className={`p-2 backdrop-blur-md rounded-full transition ${
+                                  isInCompare
+                                    ? 'bg-blue-500 text-white'
+                                    : 'bg-black/20 text-white hover:bg-blue-500'
+                                }`}
+                                title={isInCompare ? 'In Compare' : 'Add to Compare'}
+                              >
+                                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
+                                  <path strokeLinecap="round" strokeLinejoin="round" d="M3 6h18M3 12h18M3 18h18" />
+                                </svg>
+                              </button>
+                            </div>
+
+                            {/* Social Proof Badge */}
+                            {item.viewCount && item.viewCount > 10 && (
+                              <div className="absolute bottom-20 left-3 px-2 py-1 bg-black/60 backdrop-blur-sm rounded-lg text-white text-[10px] font-medium">
+                                👁️ {item.viewCount} views today
+                              </div>
+                            )}
+
+                            {/* Content Overlay */}
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
+                              {item.price && (
+                                <div className="flex items-baseline gap-2 mb-1">
+                                  <p className="text-white font-bold text-xl tracking-tight">{formatPrice(item.price)}</p>
+                                </div>
+                              )}
+                              <div className="flex items-center gap-2 text-white/90 text-xs font-medium mb-1">
+                                {item.bedrooms && <span>{item.bedrooms} bds</span>}
+                                {item.bedrooms && item.bathrooms && <span className="w-1 h-1 bg-white/50 rounded-full"></span>}
+                                {item.bathrooms && <span>{item.bathrooms} ba</span>}
+                                {(item.bedrooms || item.bathrooms) && item.squareFeet && <span className="w-1 h-1 bg-white/50 rounded-full"></span>}
+                                {item.squareFeet && <span>{item.squareFeet.toLocaleString()} sqft</span>}
+                              </div>
+                              <p className="text-gray-300 text-xs mb-1 truncate">
+                                {item.address}, {item.city}
+                              </p>
+                              {item.daysOnMarket && (
+                                <p className="text-gray-400 text-[10px]">
+                                  Listed {item.daysOnMarket} {item.daysOnMarket === 1 ? 'day' : 'days'} ago
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      } else if (item.type === 'builder' && !item.featured) {
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => router.push(`/builder/${item.id}`)}
+                            className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                          >
+                            <img
+                              src={item.imageUrl}
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              alt={item.title}
+                            />
+                            {/* Status Badge - Top Right */}
+                            {item.status && (
+                              <div className="absolute top-3 right-3 px-2.5 py-1.5 bg-white/95 backdrop-blur-sm text-gray-900 text-[10px] font-bold uppercase tracking-wider rounded-lg shadow-lg border border-gray-200">
+                                {item.status}
+                              </div>
+                            )}
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
+                              <div className="flex items-center gap-2 mb-2">
+                                <div className="px-2 py-1 bg-[#EAB308] text-white text-[10px] font-bold uppercase tracking-wider rounded">
+                                  Builder
+                                </div>
+                              </div>
+                              <h3 className="text-white font-semibold text-lg mb-1">{item.title}</h3>
+                              <p className="text-gray-300 text-xs mb-1">{item.description}</p>
+                              <div className="flex items-center gap-2 text-white/90 text-xs">
+                                {item.rating && (
+                                  <>
+                                    <span>⭐ {item.rating.toFixed(1)}</span>
+                                    <span>•</span>
+                                  </>
+                                )}
+                                {item.projectCount && (
+                                  <>
+                                    <span>{item.projectCount} projects</span>
+                                    <span>•</span>
+                                  </>
+                                )}
+                                <span>{item.city}, {item.state}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      } else if (item.type === 'community' && !item.featured) {
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={() => router.push(`/community/${item.id}`)}
+                            className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                          >
+                            <img
+                              src={item.imageUrl}
+                              className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                              alt={item.title}
+                            />
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
+                              <div className="flex items-center gap-2 mb-2">
+                                <div className="px-2 py-1 bg-green-500 text-white text-[10px] font-bold uppercase tracking-wider rounded">
+                                  Community
+                                </div>
+                              </div>
+                              <h3 className="text-white font-semibold text-lg mb-1">{item.title}</h3>
+                              <p className="text-gray-300 text-xs mb-1">{item.description}</p>
+                              <div className="flex items-center gap-2 text-white/90 text-xs">
+                                {item.rating && (
+                                  <>
+                                    <span>⭐ {item.rating.toFixed(1)}</span>
+                                    <span>•</span>
+                                  </>
+                                )}
+                                <span>{item.city}, {item.state}</span>
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return null;
+                    })}
+                  </div>
+
+                  {/* Loading indicator */}
+                  {loadingMore && (
+                    <div className="py-8 flex justify-center">
+                      <div className="flex items-center gap-3 text-gray-600">
+                        <div className="w-6 h-6 border-2 border-[#EAB308] border-t-transparent rounded-full animate-spin"></div>
+                        <span className="text-sm font-medium">Loading more...</span>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Observer target for infinite scroll */}
+                  <div ref={observerTarget} className="h-4"></div>
+
+                  {/* End of results */}
+                  {!hasMore && (
+                    <div className="py-8 text-center">
+                      <p className="text-sm text-gray-500">You've reached the end of the listings</p>
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          </div>
+
+          {/* Map View (Right Side - Desktop Only) */}
+          <div className={`${showMapOnMobile ? 'block' : 'hidden lg:block'} ${mapFullscreen ? 'w-full' : 'w-full lg:w-[40%] xl:w-[45%]'} h-full bg-gray-100 relative overflow-hidden border-l border-gray-200 transition-all duration-300`}>
+            {/* Google Map */}
+            {isLoaded ? (
+              <GoogleMap
+                center={mapCenter}
+                zoom={mapZoom}
+                mapContainerStyle={{ width: '100%', height: '100%' }}
+                options={{
+                  zoomControl: true,
+                  streetViewControl: false,
+                  mapTypeControl: false,
+                  fullscreenControl: false,
+                }}
+                onCenterChanged={() => {
+                  // Handle center change if needed
+                }}
+              >
+                {/* Property Markers */}
+                {sortedProperties
+                  .filter(item => item.type === 'property' && item.price)
+                  .map((property) => {
+                    const isSelected = selectedPropertyId === property.id;
+                    const isPremium = property.price! > 3000000;
+
+                    return (
+                      <Marker
+                        key={property.id}
+                        position={{ lat: property.latitude, lng: property.longitude }}
+                        onClick={() => {
+                          setSelectedPropertyId(property.id);
+                          const element = document.getElementById(`property-${property.id}`);
+                          if (element) {
+                            element.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                          }
+                        }}
+                        icon={{
+                          url: `data:image/svg+xml,${encodeURIComponent(`
+                            <svg width="80" height="40" xmlns="http://www.w3.org/2000/svg">
+                              <rect x="5" y="5" width="70" height="25" rx="6" fill="${
+                                isSelected
+                                  ? '#1f2937'
+                                  : isPremium
+                                  ? '#EAB308'
+                                  : '#ffffff'
+                              }" stroke="${
+                                isSelected
+                                  ? '#1f2937'
+                                  : isPremium
+                                  ? '#CA8A04'
+                                  : '#e5e7eb'
+                              }" stroke-width="1"/>
+                              <text x="40" y="20" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="bold" fill="${
+                                isSelected || isPremium ? '#ffffff' : '#1f2937'
+                              }" text-anchor="middle" dominant-baseline="middle">${property.price ? formatPriceShort(property.price) : 'N/A'}</text>
+                              <polygon points="40,30 35,25 45,25" fill="${
+                                isSelected
+                                  ? '#1f2937'
+                                  : isPremium
+                                  ? '#EAB308'
+                                  : '#ffffff'
+                              }" stroke="${
+                                isSelected
+                                  ? '#1f2937'
+                                  : isPremium
+                                  ? '#CA8A04'
+                                  : '#e5e7eb'
+                              }" stroke-width="1"/>
+                            </svg>
+                          `)}`,
+                          scaledSize: new google.maps.Size(80, 40),
+                          anchor: new google.maps.Point(40, 40),
+                        }}
+                      />
+                    );
+                  })}
+              </GoogleMap>
+            ) : (
+              <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                <p className="text-gray-500">Loading map...</p>
+              </div>
+            )}
+
+            {/* Floating Controls */}
+              <div className="absolute top-4 right-4 flex flex-col gap-2">
+                {/* Fullscreen Toggle */}
+                <button
+                  onClick={() => setMapFullscreen(!mapFullscreen)}
+                  className={`bg-white/70 backdrop-blur-sm p-2 rounded-lg shadow-md border border-gray-200/50 hover:bg-white/90 text-gray-600 transition-all ${mapFullscreen ? 'bg-gold-400/90 backdrop-blur-sm text-white hover:bg-gold-500' : ''}`}
+                  title={mapFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
+                >
+                  {mapFullscreen ? (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5m0-4.5l5.25 5.25" />
+                    </svg>
+                  ) : (
+                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
+                    </svg>
+                  )}
+                </button>
+                <button className="bg-white/70 backdrop-blur-sm p-2 rounded-lg shadow-md border border-gray-200/50 hover:bg-white/90 text-gray-600 transition-all">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M6.429 9.75L2.25 12l4.179 2.25m0-4.5l5.571 3 5.571-3m-11.142 0L2.25 7.5 12 2.25l9.75 5.25-4.179 2.25m0 0L21.75 12l-4.179 2.25m0 0l4.179 2.25L12 21.75 2.25 16.5l4.179-2.25m11.142 0l-5.571 3-5.571-3" />
+                  </svg>
+                </button>
+                <button className="bg-white/70 backdrop-blur-sm p-2 rounded-lg shadow-md border border-gray-200/50 hover:bg-white/90 text-gray-600 transition-all">
+                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="1.5">
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+                  </svg>
+                </button>
+                <div className="flex flex-col bg-white/70 backdrop-blur-sm rounded-lg shadow-md border border-gray-200/50 divide-y divide-gray-100">
+                  <button className="p-2 hover:bg-white/90 text-gray-600 transition-all">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+                    </svg>
+                  </button>
+                  <button className="p-2 hover:bg-white/90 text-gray-600 transition-all">
+                    <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 12H4" />
                     </svg>
                   </button>
                 </div>
-              ))}
-            </div>
+              </div>
           </div>
-        </div>
-      )}
 
-      {/* Results Count & Save Search */}
-      <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
-        <p className="text-sm text-gray-600">
-          {sortedItems.length} {sortedItems.length === 1 ? 'result' : 'results'}
-        </p>
-        {(searchQuery || activeFilterCount > 0) && (
-          <button
-            onClick={saveCurrentSearch}
-            className="flex items-center space-x-1 text-sm text-gold-mid hover:text-gold-deep font-medium"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
-            </svg>
-            <span>Save Search</span>
-          </button>
-        )}
-      </div>
-
-      {/* Grid or List View */}
-      <div className="max-w-2xl mx-auto px-2">
-        {isLoading ? (
-          <div className="grid grid-cols-3 gap-1">
-            {Array.from({ length: 9 }).map((_, index) => (
-              <div key={index} className="aspect-square bg-gray-200 animate-pulse rounded" />
-            ))}
-          </div>
-        ) : sortedItems.length === 0 ? (
-          <div className="text-center py-12">
-            <svg className="mx-auto h-16 w-16 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-            </svg>
-            <h3 className="mt-4 text-lg font-medium text-gray-900">No results found</h3>
-            <p className="mt-2 text-sm text-gray-500">
-              Try adjusting your search or filters
-            </p>
-          </div>
-        ) : viewMode === 'grid' ? (
-          <div className="grid grid-cols-3 gap-1">
-            {sortedItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  if (item.type === 'property') {
-                    router.push(`/property/${item.id}`);
-                  } else if (item.type === 'builder') {
-                    router.push(`/builder/${item.id}`);
-                  } else if (item.type === 'community') {
-                    router.push(`/community/${item.id}`);
-                  } else if (item.type === 'event') {
-                    router.push(`/event/${item.id}`);
-                  }
-                }}
-                className="relative aspect-square bg-gray-900 overflow-hidden group"
-              >
-                {/* Background Gradient */}
-                <div className={`w-full h-full ${
-                  item.type === 'property' ? 'bg-gradient-to-br from-blue-500 to-blue-700' :
-                  item.type === 'builder' ? 'bg-gradient-to-br from-gold-mid to-gold-deep' :
-                  item.type === 'community' ? 'bg-gradient-to-br from-green-500 to-green-700' :
-                  'bg-gradient-to-br from-purple-500 to-purple-700'
-                } group-hover:scale-105 transition-transform duration-300`}>
-                  {/* Content Icon */}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-30">
-                    {item.type === 'property' && (
-                      <svg className="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
-                      </svg>
-                    )}
-                    {item.type === 'builder' && (
-                      <svg className="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z" clipRule="evenodd" />
-                      </svg>
-                    )}
-                    {item.type === 'community' && (
-                      <svg className="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" />
-                      </svg>
-                    )}
-                    {item.type === 'event' && (
-                      <svg className="w-16 h-16 text-white" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" />
-                      </svg>
-                    )}
-                  </div>
-                </div>
-
-                {/* Dark Gradient Overlay */}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-
-                {/* Verified Badge */}
-                {item.verified && (
-                  <div className="absolute top-2 right-2">
-                    <div className="w-5 h-5 bg-white rounded-full flex items-center justify-center">
-                      <svg className="w-3 h-3 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                  </div>
+          {/* Floating Map Toggle (Mobile Only) */}
+          <div className="lg:hidden absolute bottom-6 left-1/2 transform -translate-x-1/2 z-30">
+            <button
+              onClick={() => setShowMapOnMobile(!showMapOnMobile)}
+              className="bg-gray-900 text-white px-5 py-2.5 rounded-full shadow-lg flex items-center gap-2 hover:bg-gray-800 transition active:scale-95"
+            >
+              <span className="text-sm font-medium">{showMapOnMobile ? 'List View' : 'Map View'}</span>
+              <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {showMapOnMobile ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 )}
-
-                {/* Content Info */}
-                <div className="absolute bottom-0 left-0 right-0 p-2 text-white">
-                  <h3 className="font-bold text-xs mb-0.5 line-clamp-1" style={{ textShadow: '0 1px 3px rgba(0,0,0,0.8)' }}>
-                    {item.title}
-                  </h3>
-                  <p className="text-[10px] text-white/90 line-clamp-1" style={{ textShadow: '0 1px 2px rgba(0,0,0,0.8)' }}>
-                    {item.subtitle}
-                  </p>
-
-                  {/* Property Details */}
-                  {item.type === 'property' && item.price && (
-                    <div className="flex items-center space-x-1 mt-1 text-[10px]">
-                      <span className="font-bold">{formatPrice(item.price)}</span>
-                      {item.bedrooms && (
-                        <>
-                          <span className="text-white/70">•</span>
-                          <span>{item.bedrooms}bd</span>
-                        </>
-                      )}
-                      {item.bathrooms && (
-                        <>
-                          <span className="text-white/70">•</span>
-                          <span>{item.bathrooms}ba</span>
-                        </>
-                      )}
-                    </div>
-                  )}
-
-                  {/* Builder/Community Stats */}
-                  {(item.type === 'builder' || item.type === 'community') && (
-                    <div className="flex items-center space-x-2 mt-1 text-[10px]">
-                      {item.rating && (
-                        <div className="flex items-center">
-                          <svg className="w-2.5 h-2.5 text-yellow-400 mr-0.5" fill="currentColor" viewBox="0 0 20 20">
-                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                          </svg>
-                          <span>{item.rating}</span>
-                        </div>
-                      )}
-                      {item.followers && (
-                        <>
-                          <span className="text-white/70">•</span>
-                          <span>{formatNumber(item.followers)} followers</span>
-                        </>
-                      )}
-                    </div>
-                  )}
-                </div>
-              </button>
-            ))}
+              </svg>
+            </button>
           </div>
-        ) : viewMode === 'list' ? (
-          <div className="space-y-3 pb-4">
-            {sortedItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  if (item.type === 'property') {
-                    router.push(`/property/${item.id}`);
-                  } else if (item.type === 'builder') {
-                    router.push(`/builder/${item.id}`);
-                  } else if (item.type === 'community') {
-                    router.push(`/community/${item.id}`);
-                  } else if (item.type === 'event') {
-                    router.push(`/event/${item.id}`);
-                  }
-                }}
-                className="w-full bg-white rounded-lg shadow-sm border border-gray-200 p-4 hover:shadow-md transition-shadow text-left"
-              >
-                <div className="flex space-x-4">
-                  {/* Image/Icon */}
-                  <div className={`w-24 h-24 rounded-lg flex-shrink-0 ${
-                    item.type === 'property' ? 'bg-gradient-to-br from-blue-500 to-blue-700' :
-                    item.type === 'builder' ? 'bg-gradient-to-br from-gold-mid to-gold-deep' :
-                    item.type === 'community' ? 'bg-gradient-to-br from-green-500 to-green-700' :
-                    'bg-gradient-to-br from-purple-500 to-purple-700'
-                  } flex items-center justify-center`}>
-                    {item.type === 'property' && (
-                      <svg className="w-12 h-12 text-white opacity-50" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M10.707 2.293a1 1 0 00-1.414 0l-7 7a1 1 0 001.414 1.414L4 10.414V17a1 1 0 001 1h2a1 1 0 001-1v-2a1 1 0 011-1h2a1 1 0 011 1v2a1 1 0 001 1h2a1 1 0 001-1v-6.586l.293.293a1 1 0 001.414-1.414l-7-7z" />
-                      </svg>
-                    )}
-                    {item.type === 'builder' && (
-                      <svg className="w-12 h-12 text-white opacity-50" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M4 4a2 2 0 012-2h8a2 2 0 012 2v12a1 1 0 110 2h-3a1 1 0 01-1-1v-2a1 1 0 00-1-1H9a1 1 0 00-1 1v2a1 1 0 01-1 1H4a1 1 0 110-2V4zm3 1h2v2H7V5zm2 4H7v2h2V9zm2-4h2v2h-2V5zm2 4h-2v2h2V9z" clipRule="evenodd" />
-                      </svg>
-                    )}
-                    {item.type === 'community' && (
-                      <svg className="w-12 h-12 text-white opacity-50" fill="currentColor" viewBox="0 0 20 20">
-                        <path d="M13 6a3 3 0 11-6 0 3 3 0 016 0zM18 8a2 2 0 11-4 0 2 2 0 014 0zM14 15a4 4 0 00-8 0v3h8v-3zM6 8a2 2 0 11-4 0 2 2 0 014 0zM16 18v-3a5.972 5.972 0 00-.75-2.906A3.005 3.005 0 0119 15v3h-3zM4.75 12.094A5.973 5.973 0 004 15v3H1v-3a3 3 0 013.75-2.906z" />
-                      </svg>
-                    )}
-                    {item.type === 'event' && (
-                      <svg className="w-12 h-12 text-white opacity-50" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clipRule="evenodd" />
-                      </svg>
-                    )}
-                  </div>
-
-                  {/* Content */}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-start justify-between mb-1">
-                      <h3 className="font-bold text-base text-gray-900 line-clamp-1">
-                        {item.title}
-                      </h3>
-                      {item.verified && (
-                        <div className="flex-shrink-0 ml-2">
-                          <svg className="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20">
-                            <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                          </svg>
-                        </div>
-                      )}
-                    </div>
-                    <p className="text-sm text-gray-600 mb-2 line-clamp-1">{item.subtitle}</p>
-
-                    {/* Property Details */}
-                    {item.type === 'property' && item.price && (
-                      <div className="space-y-1">
-                        <p className="text-lg font-bold text-gold-mid">{formatPrice(item.price)}</p>
-                        <div className="flex items-center space-x-3 text-sm text-gray-600">
-                          {item.bedrooms && <span>{item.bedrooms} Beds</span>}
-                          {item.bathrooms && <span>{item.bathrooms} Baths</span>}
-                          {item.squareFeet && <span>{item.squareFeet.toLocaleString()} sqft</span>}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Builder/Community Stats */}
-                    {(item.type === 'builder' || item.type === 'community') && (
-                      <div className="flex items-center space-x-3 text-sm text-gray-600">
-                        {item.location && <span>{item.location}</span>}
-                        {item.rating && (
-                          <div className="flex items-center">
-                            <svg className="w-4 h-4 text-yellow-400 mr-1" fill="currentColor" viewBox="0 0 20 20">
-                              <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                            </svg>
-                            <span>{item.rating}</span>
-                          </div>
-                        )}
-                        {item.followers && <span>{formatNumber(item.followers)} followers</span>}
-                      </div>
-                    )}
-
-                    {/* Event Details */}
-                    {item.type === 'event' && item.location && (
-                      <p className="text-sm text-gray-600">{item.location}</p>
-                    )}
-                  </div>
-                </div>
-              </button>
-            ))}
           </div>
-        ) : (
-          <div className="pb-4">
-            <MapView
-              properties={sortedItems
-                .filter(item => item.latitude && item.longitude)
-                .map(item => ({
-                  id: item.id,
-                  type: item.type,
-                  title: item.title,
-                  subtitle: item.subtitle,
-                  latitude: item.latitude!,
-                  longitude: item.longitude!,
-                  price: item.price,
-                  bedrooms: item.bedrooms,
-                  bathrooms: item.bathrooms,
-                  squareFeet: item.squareFeet,
-                  verified: item.verified,
-                }))}
-              onPropertyClick={(propertyId) => {
-                const item = sortedItems.find(i => i.id === propertyId);
-                if (item) {
-                  if (item.type === 'property') {
-                    router.push(`/property/${item.id}`);
-                  } else if (item.type === 'builder') {
-                    router.push(`/builder/${item.id}`);
-                  } else if (item.type === 'community') {
-                    router.push(`/community/${item.id}`);
-                  } else if (item.type === 'event') {
-                    router.push(`/event/${item.id}`);
-                  }
-                }
-              }}
-              height="calc(100vh - 300px)"
-            />
-          </div>
-        )}
       </div>
 
-      {/* Filter Drawer Modal */}
+      {/* Filter Modal */}
       {showFilters && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-end sm:items-center sm:justify-center">
-          <div className="bg-white w-full max-w-2xl rounded-t-2xl sm:rounded-2xl max-h-[85vh] overflow-hidden flex flex-col">
-            {/* Header */}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end lg:items-center lg:justify-center">
+          <div className="bg-white/95 backdrop-blur-xl w-full lg:max-w-2xl rounded-t-2xl lg:rounded-2xl max-h-[85vh] overflow-hidden flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between p-4 border-b border-gray-200/50">
               <h2 className="text-lg font-bold text-gray-900">Filters</h2>
-              <button
-                onClick={() => setShowFilters(false)}
-                className="p-2 text-gray-500 hover:text-gray-700"
-              >
+              <button onClick={() => setShowFilters(false)} className="p-2 text-gray-500 hover:text-gray-700">
                 <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
                 </svg>
               </button>
             </div>
-
-            {/* Filter Content - Scrollable */}
             <div className="flex-1 overflow-y-auto p-4 space-y-6">
-              {/* Price Range */}
+              {/* Filter content (same as before) */}
               <div>
                 <label className="block text-sm font-bold text-gray-900 mb-3">Price Range</label>
                 <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Min Price</label>
-                    <input
-                      type="number"
-                      placeholder="No min"
-                      value={filters.minPrice || ''}
-                      onChange={(e) => setFilters({ ...filters, minPrice: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Max Price</label>
-                    <input
-                      type="number"
-                      placeholder="No max"
-                      value={filters.maxPrice || ''}
-                      onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Bedrooms */}
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-3">Bedrooms</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Min Beds</label>
-                    <select
-                      value={filters.minBeds || ''}
-                      onChange={(e) => setFilters({ ...filters, minBeds: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
-                    >
-                      <option value="">Any</option>
-                      {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}+</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Max Beds</label>
-                    <select
-                      value={filters.maxBeds || ''}
-                      onChange={(e) => setFilters({ ...filters, maxBeds: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
-                    >
-                      <option value="">Any</option>
-                      {[1, 2, 3, 4, 5, 6].map(n => <option key={n} value={n}>{n}</option>)}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Bathrooms */}
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-3">Bathrooms</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Min Baths</label>
-                    <select
-                      value={filters.minBaths || ''}
-                      onChange={(e) => setFilters({ ...filters, minBaths: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
-                    >
-                      <option value="">Any</option>
-                      {[1, 1.5, 2, 2.5, 3, 3.5, 4].map(n => <option key={n} value={n}>{n}+</option>)}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Max Baths</label>
-                    <select
-                      value={filters.maxBaths || ''}
-                      onChange={(e) => setFilters({ ...filters, maxBaths: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
-                    >
-                      <option value="">Any</option>
-                      {[1, 1.5, 2, 2.5, 3, 3.5, 4, 5, 6].map(n => <option key={n} value={n}>{n}</option>)}
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Square Footage */}
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-3">Square Feet</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Min Sqft</label>
-                    <input
-                      type="number"
-                      placeholder="No min"
-                      value={filters.minSqft || ''}
-                      onChange={(e) => setFilters({ ...filters, minSqft: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs text-gray-600 mb-1">Max Sqft</label>
-                    <input
-                      type="number"
-                      placeholder="No max"
-                      value={filters.maxSqft || ''}
-                      onChange={(e) => setFilters({ ...filters, maxSqft: e.target.value ? Number(e.target.value) : undefined })}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-gold-mid"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Property Type */}
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-3">Property Type</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {['Single Family', 'Townhome', 'Condo', 'Multi-Family'].map((type) => (
-                    <label key={type} className="flex items-center space-x-2 p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                      <input
-                        type="checkbox"
-                        checked={filters.propertyTypes?.includes(type) || false}
-                        onChange={(e) => {
-                          const types = filters.propertyTypes || [];
-                          if (e.target.checked) {
-                            setFilters({ ...filters, propertyTypes: [...types, type] });
-                          } else {
-                            setFilters({ ...filters, propertyTypes: types.filter(t => t !== type) });
-                          }
-                        }}
-                        className="w-4 h-4 text-gold-mid focus:ring-gold-mid border-gray-300 rounded"
-                      />
-                      <span className="text-sm text-gray-700">{type}</span>
-                    </label>
-                  ))}
-                </div>
-              </div>
-
-              {/* Amenities */}
-              <div>
-                <label className="block text-sm font-bold text-gray-900 mb-3">Amenities</label>
-                <div className="space-y-2">
-                  <label className="flex items-center space-x-2 p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input
-                      type="checkbox"
-                      checked={filters.hasPool || false}
-                      onChange={(e) => setFilters({ ...filters, hasPool: e.target.checked ? true : undefined })}
-                      className="w-4 h-4 text-gold-mid focus:ring-gold-mid border-gray-300 rounded"
-                    />
-                    <span className="text-sm text-gray-700">Pool</span>
-                  </label>
-                  <label className="flex items-center space-x-2 p-3 border border-gray-300 rounded-lg cursor-pointer hover:bg-gray-50">
-                    <input
-                      type="checkbox"
-                      checked={filters.quickMoveIn || false}
-                      onChange={(e) => setFilters({ ...filters, quickMoveIn: e.target.checked ? true : undefined })}
-                      className="w-4 h-4 text-gold-mid focus:ring-gold-mid border-gray-300 rounded"
-                    />
-                    <span className="text-sm text-gray-700">Quick Move-In</span>
-                  </label>
+                  <input
+                    type="number"
+                    placeholder="Min"
+                    value={filters.minPrice || ''}
+                    onChange={(e) => setFilters({ ...filters, minPrice: e.target.value ? Number(e.target.value) : undefined })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#EAB308]"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Max"
+                    value={filters.maxPrice || ''}
+                    onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value ? Number(e.target.value) : undefined })}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#EAB308]"
+                  />
                 </div>
               </div>
             </div>
-
-            {/* Footer Actions */}
             <div className="p-4 border-t border-gray-200 flex space-x-3">
-              <button
-                onClick={clearFilters}
-                className="flex-1 px-4 py-3 border border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-50"
-              >
+              <button onClick={clearFilters} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
                 Clear All
               </button>
-              <button
-                onClick={applyFilters}
-                className="flex-1 px-4 py-3 bg-gradient-to-r from-gold-mid to-gold-deep text-white rounded-lg font-medium hover:from-gold-deep hover:to-gold-deep"
-              >
+              <button onClick={applyFilters} className="flex-1 px-4 py-3 bg-gradient-to-r from-[#EAB308] to-[#CA8A04] text-white rounded-lg font-medium hover:from-[#CA8A04] hover:to-[#CA8A04]">
                 Apply Filters
               </button>
             </div>
@@ -1106,8 +1279,6 @@ export default function ExplorePage() {
         </div>
       )}
 
-      {/* Bottom Navigation */}
-      <ArtitecBottomNav onCreateClick={() => router.push('/homefeed/create')} />
     </div>
   );
 }

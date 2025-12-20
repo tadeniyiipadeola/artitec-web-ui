@@ -15,8 +15,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { logger, createLogContext } from '@/utils/logger';
-import ArtitecTopNav from '@/components/ArtitecTopNav';
-import ArtitecBottomNav from '@/components/ArtitecBottomNav';
+import ArtitecEnhancedTopNav from '@/components/ArtitecEnhancedTopNav';
+import ArtitecSideNav from '@/components/ArtitecSideNav';
 
 // MARK: - Types
 interface FeedUser {
@@ -171,196 +171,16 @@ export default function HomePageView() {
         }}></div>
       </div>
 
-      {/* Top Navigation - Enhanced Glassmorphism */}
-      <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-2xl border-b border-gray-200/50 shadow-sm supports-[backdrop-filter]:bg-white/60">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            {/* Left: Logo with enhanced glassmorphic container */}
-            <div className="flex items-center gap-3 group cursor-pointer">
-              <div className="relative p-2 rounded-xl bg-gradient-to-br from-gold-400/10 to-gold-500/5 backdrop-blur-sm border border-gold-400/20 shadow-md group-hover:shadow-lg group-hover:scale-105 transition-all duration-300">
-                <svg className="h-6 w-6 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1v-3z" />
-                </svg>
-                {/* Corner accents */}
-                <div className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-gold-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
-                <div className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 bg-gold-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              </div>
-              <span className="text-2xl font-semibold tracking-tight text-gray-900 group-hover:text-gold-600 transition-colors">Artitec</span>
-            </div>
+      {/* Top Navigation */}
+      <ArtitecEnhancedTopNav />
 
-            {/* Center: Enhanced Search Bar (Desktop) */}
-            <div className="hidden md:flex flex-1 max-w-lg mx-8">
-              <div className="relative w-full group">
-                <div className="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
-                  <svg className="h-5 w-5 text-gray-400 group-focus-within:text-gold-500 transition-colors duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
-                </div>
-                <input
-                  type="text"
-                  className="block w-full pl-11 pr-4 py-2.5 border border-gray-200/50 rounded-full text-sm leading-5 bg-white/50 backdrop-blur-md text-gray-700 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-gold-400/50 focus:border-gold-400/50 focus:bg-white/70 hover:bg-white/60 transition-all duration-200 shadow-sm"
-                  placeholder="Search projects, builders, or locations..."
-                />
-              </div>
-            </div>
-
-            {/* Right: Enhanced Icon Buttons */}
-            <div className="flex items-center gap-2">
-              {/* Notifications with glassmorphic hover */}
-              <button className="relative p-2.5 rounded-xl text-gray-500 hover:text-rose-500 hover:bg-rose-50/80 hover:backdrop-blur-sm transition-all duration-200 group/notif">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                </svg>
-                {/* Notification badge */}
-                <div className="absolute top-1.5 right-1.5 w-2 h-2 bg-rose-500 rounded-full ring-2 ring-white opacity-0 group-hover/notif:opacity-100 transition-opacity"></div>
-              </button>
-
-              {/* Messages with glassmorphic hover */}
-              <button className="p-2.5 rounded-xl text-gray-500 hover:text-blue-500 hover:bg-blue-50/80 hover:backdrop-blur-sm transition-all duration-200">
-                <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
-                </svg>
-              </button>
-
-              {/* Profile with enhanced glassmorphic ring */}
-              <div className="relative ml-2 group/profile cursor-pointer">
-                <div className="h-10 w-10 rounded-full overflow-hidden border-2 border-white/80 ring-2 ring-gray-200/50 group-hover/profile:ring-gold-400/50 group-hover/profile:scale-105 transition-all duration-300 shadow-md">
-                  {user?.profileImage ? (
-                    <img src={user.profileImage} alt="Profile" className="h-full w-full object-cover" />
-                  ) : (
-                    <div className="h-full w-full bg-gradient-to-br from-gold-400 via-gold-500 to-gold-600 flex items-center justify-center">
-                      <span className="text-white font-bold text-sm">{user?.name?.[0] || 'U'}</span>
-                    </div>
-                  )}
-                </div>
-                {/* Active indicator */}
-                <div className="absolute bottom-0 right-0 w-3 h-3 bg-emerald-500 rounded-full border-2 border-white shadow-sm"></div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </nav>
-
-      {/* Main Layout - 3 columns on desktop */}
-      <div className="max-w-7xl mx-auto px-0 sm:px-4 lg:px-8 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-
-          {/* Left Sidebar - Navigation & Analytics (Desktop only) */}
-          <aside className="hidden lg:block lg:col-span-3">
-            <div className="sticky top-24 space-y-1">
-              {/* Navigation Links with Icon Badges */}
-              <button className="w-full flex items-center gap-3 px-3 py-3 text-lg font-medium text-gray-900 rounded-lg bg-white/70 backdrop-blur-sm shadow-sm border border-gray-100 group transition-all hover:bg-white">
-                <div className="p-1.5 rounded-md bg-blue-50 text-blue-600 group-hover:bg-blue-100 transition-colors">
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
-                  </svg>
-                </div>
-                Home Feed
-              </button>
-              <button
-                onClick={() => router.push('/homefeed/explore')}
-                className="w-full flex items-center gap-3 px-3 py-3 text-lg font-normal text-gray-600 rounded-lg hover:bg-white/60 hover:shadow-sm hover:border-gray-100 border border-transparent transition-all duration-200 group"
-              >
-                <div className="p-1.5 rounded-md bg-transparent text-gray-400 group-hover:bg-violet-50 group-hover:text-violet-600 transition-colors">
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-                  </svg>
-                </div>
-                Explore
-              </button>
-              <button className="w-full flex items-center gap-3 px-3 py-3 text-lg font-normal text-gray-600 rounded-lg hover:bg-white/60 hover:shadow-sm hover:border-gray-100 border border-transparent transition-all duration-200 group">
-                <div className="p-1.5 rounded-md bg-transparent text-gray-400 group-hover:bg-rose-50 group-hover:text-rose-600 transition-colors">
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-                  </svg>
-                </div>
-                Notifications
-              </button>
-              <button className="w-full flex items-center gap-3 px-3 py-3 text-lg font-normal text-gray-600 rounded-lg hover:bg-white/60 hover:shadow-sm hover:border-gray-100 border border-transparent transition-all duration-200 group">
-                <div className="p-1.5 rounded-md bg-transparent text-gray-400 group-hover:bg-amber-50 group-hover:text-amber-600 transition-colors">
-                  <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-                  </svg>
-                </div>
-                Profile
-              </button>
-
-              {/* Analytics Card */}
-              <div className="pt-8 px-1">
-                <div className="flex items-center justify-between mb-4">
-                  <p className="text-xs font-semibold text-gray-400 uppercase tracking-wider">My Community Analytics</p>
-                  <span className="flex items-center text-xs font-semibold text-emerald-600 bg-emerald-50 px-1.5 py-0.5 rounded ml-2">
-                    <svg className="w-3 h-3 mr-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
-                    </svg>
-                    14%
-                  </span>
-                </div>
-
-                <div className="bg-white/70 backdrop-blur-sm rounded-xl border border-gray-200 p-4 shadow-sm space-y-4">
-                  <div>
-                    <div className="flex justify-between items-start mb-1">
-                      <span className="text-xs text-gray-500 font-medium">Total Engagement</span>
-                      <svg className="w-3.5 h-3.5 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-                      </svg>
-                    </div>
-                    <div className="flex items-baseline gap-2">
-                      <span className="text-2xl font-bold text-gray-900 tracking-tight">12.8k</span>
-                      <span className="text-xs text-emerald-600 font-medium">+842 this week</span>
-                    </div>
-                  </div>
-
-                  {/* Visual Trend Chart */}
-                  <div className="relative h-12 w-full">
-                    <svg className="w-full h-full overflow-visible" viewBox="0 0 100 40" preserveAspectRatio="none">
-                      <defs>
-                        <linearGradient id="chartGradient" x1="0" x2="0" y1="0" y2="1">
-                          <stop offset="0%" stopColor="#EAB308" stopOpacity="0.2"></stop>
-                          <stop offset="100%" stopColor="#EAB308" stopOpacity="0"></stop>
-                        </linearGradient>
-                      </defs>
-                      <path d="M0 35 L10 32 L20 34 L30 25 L40 28 L50 15 L60 20 L70 10 L80 12 L90 5 L100 8 V40 H0 Z" fill="url(#chartGradient)" stroke="none"></path>
-                      <path d="M0 35 L10 32 L20 34 L30 25 L40 28 L50 15 L60 20 L70 10 L80 12 L90 5 L100 8" fill="none" stroke="#EAB308" strokeWidth="2" strokeLinejoin="round"></path>
-                    </svg>
-                  </div>
-
-                  <div className="h-px bg-gray-100 w-full"></div>
-
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between group cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-blue-500"></div>
-                        <span className="text-sm text-gray-600 group-hover:text-gray-900">Arbor Phase 1</span>
-                      </div>
-                      <span className="text-xs font-semibold text-gray-900">4.2k</span>
-                    </div>
-                    <div className="flex items-center justify-between group cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-purple-500"></div>
-                        <span className="text-sm text-gray-600 group-hover:text-gray-900">Willow Creek</span>
-                      </div>
-                      <span className="text-xs font-semibold text-gray-900">3.8k</span>
-                    </div>
-                    <div className="flex items-center justify-between group cursor-pointer">
-                      <div className="flex items-center gap-2">
-                        <div className="w-2 h-2 rounded-full bg-gold-400"></div>
-                        <span className="text-sm text-gray-600 group-hover:text-gray-900">Monarch H...</span>
-                      </div>
-                      <span className="text-xs font-semibold text-gray-900">2.1k</span>
-                    </div>
-                  </div>
-
-                  <button className="w-full pt-1 text-xs font-medium text-gray-400 hover:text-gold-400 transition text-center">
-                    View full report
-                  </button>
-                </div>
-              </div>
-            </div>
-          </aside>
+      {/* Main Layout */}
+      <div className="flex flex-1 overflow-hidden">
+          {/* Left Sidebar - Navigation (Desktop only) */}
+          <ArtitecSideNav activeTab="home" />
 
           {/* Center Feed */}
-          <main className="lg:col-span-6">
+          <main className="flex-1 overflow-y-auto px-4 lg:px-0 lg:max-w-2xl lg:mx-auto py-6">
             {/* Stories Bar */}
             <div className="bg-white/70 backdrop-blur-sm rounded-2xl p-4 shadow-sm border border-gray-100 overflow-x-auto scrollbar-hide mb-6">
               <div className="flex gap-6 min-w-max px-2">
@@ -412,7 +232,7 @@ export default function HomePageView() {
           </main>
 
           {/* Right Sidebar - Trending & Suggestions (Desktop only) */}
-          <aside className="hidden lg:block lg:col-span-3">
+          <aside className="hidden lg:block lg:w-80 flex-shrink-0">
             <div className="sticky top-24 space-y-6">
 
               {/* Trending Communities */}
@@ -503,8 +323,6 @@ export default function HomePageView() {
 
             </div>
           </aside>
-
-        </div>
       </div>
 
       {/* Comments Modal */}
@@ -514,9 +332,6 @@ export default function HomePageView() {
           onClose={() => setShowingCommentsFor(null)}
         />
       )}
-
-      {/* Bottom Navigation */}
-      <ArtitecBottomNav onCreateClick={() => console.log('Create clicked')} />
     </div>
   );
 }

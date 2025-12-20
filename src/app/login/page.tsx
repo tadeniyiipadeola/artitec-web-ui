@@ -24,7 +24,7 @@ type AuthMode = 'signin' | 'create';
 
 interface LabeledFieldProps {
   label: string;
-  icon: JSX.Element;
+  icon: React.ReactElement;
   placeholder: string;
   type?: string;
   value: string;

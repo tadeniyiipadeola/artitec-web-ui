@@ -23,7 +23,7 @@ import SalesRepProfile from '@/components/profiles/SalesRepProfile';
  * The page fetches user data by ID and renders the appropriate profile component.
  */
 
-type UserType = 'buyer' | 'builder' | 'community' | 'salesrep' | 'admin';
+type UserType = 'buyer' | 'builder' | 'community' | 'sales_rep' | 'admin';
 
 interface ProfileData {
   id: string;
@@ -174,7 +174,7 @@ export default function ProfilePage() {
           data={profile.data}
         />
       )}
-      {profile.type === 'salesrep' && (
+      {profile.type === 'sales_rep' && (
         <SalesRepProfile
           profileId={profile.publicId}
           isOwner={profile.isOwner}
@@ -199,7 +199,7 @@ function getMockUserType(id: string): UserType {
   // In production, this comes from the API
   if (id.startsWith('comm')) return 'community';
   if (id.startsWith('build')) return 'builder';
-  if (id.startsWith('sales')) return 'salesrep';
+  if (id.startsWith('sales')) return 'sales_rep';
   if (id.startsWith('admin')) return 'admin';
   return 'buyer';
 }
