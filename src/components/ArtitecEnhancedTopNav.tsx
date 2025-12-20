@@ -58,7 +58,7 @@ export default function ArtitecEnhancedTopNav() {
               className="h-10 w-auto group-hover:scale-105 transition-transform duration-300"
               priority
             />
-            <span className="text-2xl font-semibold tracking-tight text-gray-900 group-hover:text-gold-600 transition-colors">Artitec</span>
+            <span className="text-2xl font-semibold tracking-tight text-[#D4AF37] group-hover:text-[#C5A028] transition-colors">Artitec</span>
           </div>
 
           {/* Center: Enhanced Search Bar (Desktop) */}
