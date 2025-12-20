@@ -135,7 +135,7 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
             {!navCollapsed && <span className="sidebar-text">Activity</span>}
           </button>
 
-          {/* Profile */}
+          {/* Community */}
           <button
             onClick={() => router.push('/homefeed/profiles/community/highlands')}
             className={`nav-item w-full flex items-center gap-3 px-3 py-3 text-base font-semibold rounded-lg transition-all duration-200 group ${
@@ -143,7 +143,7 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
                 ? 'bg-gradient-to-r from-amber-50 to-amber-50/50 text-amber-700 shadow-sm'
                 : 'text-gray-600 hover:bg-amber-50/50 hover:text-amber-700'
             }`}
-            title={navCollapsed ? 'Profile' : ''}
+            title={navCollapsed ? 'Community' : ''}
           >
             <div className={`p-2 rounded-md transition-colors ${
               activeTab === 'profile'
@@ -157,10 +157,10 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
                 viewBox="0 0 24 24"
                 strokeWidth="2"
               >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
               </svg>
             </div>
-            {!navCollapsed && <span className="sidebar-text">Profile</span>}
+            {!navCollapsed && <span className="sidebar-text">Community</span>}
           </button>
         </nav>
 
