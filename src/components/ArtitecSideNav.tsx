@@ -137,7 +137,7 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
 
           {/* Profile */}
           <button
-            onClick={() => router.push('/profiles/community/highlands')}
+            onClick={() => router.push('/homefeed/profiles/community/highlands')}
             className={`nav-item w-full flex items-center gap-3 px-3 py-3 text-base font-semibold rounded-lg transition-all duration-200 group ${
               activeTab === 'profile'
                 ? 'bg-gradient-to-r from-amber-50 to-amber-50/50 text-amber-700 shadow-sm'
