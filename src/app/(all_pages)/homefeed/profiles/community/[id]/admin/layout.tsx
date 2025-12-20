@@ -54,6 +54,7 @@ export default function CommunityAdminLayout({
   const managementItems: NavItem[] = [
     { label: 'Finances', icon: 'credit-card', href: `/homefeed/profiles/community/${communityId}/admin/finances` },
     { label: 'Admin Team', icon: 'shield-check', href: `/homefeed/profiles/community/${communityId}/admin/team` },
+    { label: 'Profile', icon: 'user-circle', href: `/homefeed/profiles/community/${communityId}/admin/profile` },
     { label: 'Settings', icon: 'settings', href: `/homefeed/profiles/community/${communityId}/admin/settings` },
   ];
 

@@ -14,6 +14,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import Image from 'next/image';
 
 export default function ArtitecEnhancedTopNav() {
   const { user, logout, adminMode, toggleAdminMode } = useAuth();
@@ -47,17 +48,16 @@ export default function ArtitecEnhancedTopNav() {
     <nav className="sticky top-0 z-50 bg-white/80 backdrop-blur-2xl border-b border-gray-200/50 shadow-sm supports-[backdrop-filter]:bg-white/60">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
-          {/* Left: Logo with enhanced glassmorphic container */}
-          <div className="flex items-center gap-3 group cursor-pointer">
-            <div className="relative p-2 rounded-xl bg-gradient-to-br from-gold-400/10 to-gold-500/5 backdrop-blur-sm border border-gold-400/20 shadow-md group-hover:shadow-lg group-hover:scale-105 transition-all duration-300">
-              <svg className="h-6 w-6 text-gold-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v7a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1H5a1 1 0 01-1-1v-3zM14 16a1 1 0 011-1h4a1 1 0 011 1v3a1 1 0 01-1 1h-4a1 1 0 01-1-1v-3z" />
-              </svg>
-              {/* Corner accents */}
-              <div className="absolute -top-0.5 -right-0.5 w-1.5 h-1.5 bg-gold-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
-              <div className="absolute -bottom-0.5 -left-0.5 w-1.5 h-1.5 bg-gold-400 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"></div>
-            </div>
-            <span className="text-2xl font-semibold tracking-tight text-gray-900 group-hover:text-gold-600 transition-colors">Artitec</span>
+          {/* Left: Logo */}
+          <div className="flex items-center gap-2 group cursor-pointer" onClick={() => router.push('/homefeed')}>
+            <Image
+              src="/artitec-logo.png"
+              alt="Artitec Logo"
+              width={140}
+              height={40}
+              className="h-10 w-auto group-hover:scale-105 transition-transform duration-300"
+              priority
+            />
           </div>
 
           {/* Center: Enhanced Search Bar (Desktop) */}
