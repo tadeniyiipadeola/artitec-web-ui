@@ -37,7 +37,7 @@ export default function ArtitecBottomNav({ onCreateClick }: ArtitecBottomNavProp
 
     switch (user.role) {
       case 'community':
-        return `/homefeed/homefeed/profiles/community/${user.id}`;
+        return `/homefeed/profiles/community/${user.id}`;
       default:
         // For now, other roles go to home until their profile pages are created
         return '/homefeed';
