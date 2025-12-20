@@ -81,7 +81,7 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
 
           {/* Explore */}
           <button
-            onClick={() => router.push('/homefeed/explore')}
+            onClick={() => router.push('/explore')}
             className={`nav-item w-full flex items-center gap-3 px-3 py-3 text-base font-semibold rounded-lg transition-all duration-200 group ${
               activeTab === 'explore'
                 ? 'bg-gradient-to-r from-violet-50 to-violet-50/50 text-violet-700 shadow-sm'
@@ -109,7 +109,7 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
 
           {/* Activity */}
           <button
-            onClick={() => router.push('/homefeed/activity')}
+            onClick={() => router.push('/activity')}
             className={`nav-item w-full flex items-center gap-3 px-3 py-3 text-base font-semibold rounded-lg transition-all duration-200 group ${
               activeTab === 'activity'
                 ? 'bg-gradient-to-r from-rose-50 to-rose-50/50 text-rose-700 shadow-sm'
@@ -137,7 +137,7 @@ export default function ArtitecSideNav({ activeTab }: ArtitecSideNavProps) {
 
           {/* Profile */}
           <button
-            onClick={() => router.push('/homefeed/profiles/community/highlands')}
+            onClick={() => router.push('/profiles/community/highlands')}
             className={`nav-item w-full flex items-center gap-3 px-3 py-3 text-base font-semibold rounded-lg transition-all duration-200 group ${
               activeTab === 'profile'
                 ? 'bg-gradient-to-r from-amber-50 to-amber-50/50 text-amber-700 shadow-sm'
