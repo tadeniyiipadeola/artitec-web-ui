@@ -27,6 +27,7 @@ export default function CommunityProfilePage() {
   const [activeTab, setActiveTab] = useState<Tab>('info');
   const [showFullAbout, setShowFullAbout] = useState(false);
   const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
+  const [selectedPhaseIndex, setSelectedPhaseIndex] = useState(0);
 
   // Admin Mode States
   const [allUsers, setAllUsers] = useState<User[]>([]);
@@ -270,11 +271,46 @@ export default function CommunityProfilePage() {
   const phases = [
     {
       name: 'Phase 1',
-      status: 'Active Selling',
+      available: 3,
       lots: [
         { number: 101, builder: 'Arbor Construction', status: 'available', price: '$115,000' },
         { number: 102, builder: 'Arbor Construction', status: 'reserved', price: '$115,000' },
+        { number: 103, builder: 'Crestwood Homes', status: 'available', price: '$112,500' },
         { number: 104, builder: 'Holloway', status: 'sold', price: '$118,000' },
+        { number: 105, builder: 'Crestwood Homes', status: 'available', price: '$112,500' },
+      ],
+    },
+    {
+      name: 'Phase 2',
+      available: 4,
+      lots: [
+        { number: 201, builder: 'Summit Builders', status: 'available', price: '$120,000' },
+        { number: 202, builder: 'Arbor Construction', status: 'available', price: '$118,500' },
+        { number: 203, builder: 'Crestwood Homes', status: 'sold', price: '$122,000' },
+        { number: 204, builder: 'Holloway', status: 'available', price: '$125,000' },
+        { number: 205, builder: 'Summit Builders', status: 'reserved', price: '$121,000' },
+        { number: 206, builder: 'Arbor Construction', status: 'available', price: '$119,500' },
+      ],
+    },
+    {
+      name: 'Phase 3',
+      available: 2,
+      lots: [
+        { number: 301, builder: 'Crestwood Homes', status: 'reserved', price: '$128,000' },
+        { number: 302, builder: 'Holloway', status: 'available', price: '$130,000' },
+        { number: 303, builder: 'Summit Builders', status: 'sold', price: '$132,000' },
+        { number: 304, builder: 'Arbor Construction', status: 'available', price: '$127,500' },
+      ],
+    },
+    {
+      name: 'Phase 4',
+      available: 5,
+      lots: [
+        { number: 401, builder: 'Summit Builders', status: 'available', price: '$135,000' },
+        { number: 402, builder: 'Crestwood Homes', status: 'available', price: '$133,000' },
+        { number: 403, builder: 'Holloway', status: 'available', price: '$138,000' },
+        { number: 404, builder: 'Arbor Construction', status: 'available', price: '$136,500' },
+        { number: 405, builder: 'Summit Builders', status: 'available', price: '$134,000' },
       ],
     },
   ];
@@ -1107,47 +1143,219 @@ export default function CommunityProfilePage() {
 
             {/* Tab Content: Phases */}
             {activeTab === 'phases' && (
-              <div className="space-y-4 animate-fade">
-                {phases.map((phase, idx) => (
-                  <div key={idx} className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                    <div className="bg-gray-50 px-4 py-3 border-b border-gray-200 flex justify-between items-center">
-                      <h3 className="text-sm font-bold text-slate-900">{phase.name}</h3>
-                      <span className="text-xs text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-100">
-                        {phase.status}
-                      </span>
-                    </div>
-                    <div className="divide-y divide-gray-100">
-                      {phase.lots.map((lot) => (
-                        <div key={lot.number} className={`p-4 flex items-center justify-between hover:bg-gray-50 ${lot.status === 'sold' ? 'bg-gray-50/50' : ''}`}>
-                          <div>
-                            <p className={`text-sm font-medium ${lot.status === 'sold' ? 'text-gray-400' : 'text-slate-900'}`}>
-                              Lot {lot.number}
-                            </p>
-                            <p className={`text-xs ${lot.status === 'sold' ? 'text-gray-400' : 'text-gray-500'}`}>
-                              {lot.builder}
-                            </p>
-                          </div>
-                          <div className="text-right">
-                            <p className={`text-sm font-semibold ${
+              <div className="space-y-6 animate-fade">
+                {/* Phase Selector */}
+                <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm">
+                  <div className="flex items-center gap-4">
+                    <label htmlFor="phase-selector" className="text-sm font-semibold text-gray-700 whitespace-nowrap">
+                      Select Phase:
+                    </label>
+                    <select
+                      id="phase-selector"
+                      value={selectedPhaseIndex}
+                      onChange={(e) => setSelectedPhaseIndex(Number(e.target.value))}
+                      className="flex-1 px-4 py-2.5 bg-white border-2 border-gray-200 rounded-lg text-sm font-medium text-slate-900 focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 transition-all cursor-pointer hover:border-gray-300"
+                    >
+                      {phases.map((phase, idx) => (
+                        <option key={idx} value={idx}>
+                          {phase.name} - {phase.available} Available
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Selected Phase Display */}
+                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm">
+                  {/* Phase Header */}
+                  <div className="bg-gradient-to-r from-gray-50 to-gray-50/50 px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                    <h3 className="text-lg font-bold text-slate-900">{phases[selectedPhaseIndex].name}</h3>
+                    <span className="text-sm font-semibold text-emerald-600 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-200">
+                      Available {phases[selectedPhaseIndex].available}
+                    </span>
+                  </div>
+
+                    <div className="p-6 space-y-6">
+                      {/* Interactive Lot Map */}
+                      <div className="bg-gradient-to-br from-gray-50 to-gray-100 rounded-lg border border-gray-200 p-6">
+                        <svg
+                          viewBox="0 0 800 400"
+                          className="w-full h-auto"
+                          style={{ maxHeight: '400px' }}
+                        >
+                          {/* Street/Road */}
+                          <rect x="0" y="180" width="800" height="40" fill="#94a3b8" opacity="0.3" />
+                          <text x="400" y="205" textAnchor="middle" fill="#64748b" fontSize="14" fontWeight="600">
+                            Main Street
+                          </text>
+
+                          {/* Render Lots */}
+                          {phases[selectedPhaseIndex].lots.map((lot, lotIdx) => {
+                            // Calculate lot position (2-3 lots per row)
+                            const lotsPerRow = Math.ceil(Math.sqrt(phases[selectedPhaseIndex].lots.length));
+                            const row = Math.floor(lotIdx / lotsPerRow);
+                            const col = lotIdx % lotsPerRow;
+                            const lotWidth = 140;
+                            const lotHeight = 100;
+                            const spacing = 20;
+                            const startX = (800 - (lotsPerRow * lotWidth + (lotsPerRow - 1) * spacing)) / 2;
+                            const startY = row < Math.ceil(phases[selectedPhaseIndex].lots.length / lotsPerRow / 2) ? 30 : 260;
+
+                            const x = startX + col * (lotWidth + spacing);
+                            const y = startY + (row % Math.ceil(phases[selectedPhaseIndex].lots.length / lotsPerRow / 2)) * (lotHeight + spacing);
+
+                            // Status colors
+                            const colors = {
+                              available: { fill: '#d1fae5', stroke: '#10b981', text: '#065f46' },
+                              reserved: { fill: '#fed7aa', stroke: '#f97316', text: '#9a3412' },
+                              sold: { fill: '#fee2e2', stroke: '#ef4444', text: '#991b1b' },
+                            };
+                            const lotColors = colors[lot.status as keyof typeof colors];
+
+                            return (
+                              <g key={lot.number} className="lot-group cursor-pointer transition-all hover:opacity-80">
+                                {/* Lot Rectangle */}
+                                <rect
+                                  x={x}
+                                  y={y}
+                                  width={lotWidth}
+                                  height={lotHeight}
+                                  fill={lotColors.fill}
+                                  stroke={lotColors.stroke}
+                                  strokeWidth="3"
+                                  rx="8"
+                                  className="transition-all"
+                                />
+
+                                {/* Lot Number */}
+                                <text
+                                  x={x + lotWidth / 2}
+                                  y={y + lotHeight / 2 - 10}
+                                  textAnchor="middle"
+                                  fill={lotColors.text}
+                                  fontSize="24"
+                                  fontWeight="bold"
+                                >
+                                  {lot.number}
+                                </text>
+
+                                {/* Status Badge */}
+                                <text
+                                  x={x + lotWidth / 2}
+                                  y={y + lotHeight / 2 + 15}
+                                  textAnchor="middle"
+                                  fill={lotColors.text}
+                                  fontSize="11"
+                                  fontWeight="600"
+                                  opacity="0.8"
+                                >
+                                  {lot.status.toUpperCase()}
+                                </text>
+
+                                {/* Price */}
+                                <text
+                                  x={x + lotWidth / 2}
+                                  y={y + lotHeight / 2 + 32}
+                                  textAnchor="middle"
+                                  fill={lotColors.text}
+                                  fontSize="12"
+                                  fontWeight="500"
+                                >
+                                  {lot.price}
+                                </text>
+                              </g>
+                            );
+                          })}
+                        </svg>
+                      </div>
+
+                      {/* Legend */}
+                      <div className="flex items-center justify-center gap-6 py-3 bg-gray-50 rounded-lg border border-gray-200">
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full bg-emerald-500"></div>
+                          <span className="text-xs font-medium text-gray-700">Available</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full bg-orange-500"></div>
+                          <span className="text-xs font-medium text-gray-700">Reserved</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                          <span className="text-xs font-medium text-gray-700">Sold</span>
+                        </div>
+                      </div>
+
+                      {/* Lot Cards Grid */}
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        {phases[selectedPhaseIndex].lots.map((lot) => (
+                          <div
+                            key={lot.number}
+                            className={`bg-white rounded-lg border-2 p-4 transition-all ${
+                              lot.status === 'available'
+                                ? 'border-emerald-200 hover:border-emerald-400 hover:shadow-md'
+                                : lot.status === 'reserved'
+                                ? 'border-orange-200'
+                                : 'border-gray-200 bg-gray-50/50'
+                            }`}
+                          >
+                            {/* Lot Header */}
+                            <div className="flex items-start justify-between mb-3">
+                              <div>
+                                <h4 className={`text-lg font-bold ${
+                                  lot.status === 'sold' ? 'text-gray-400' : 'text-slate-900'
+                                }`}>
+                                  Lot {lot.number}
+                                </h4>
+                                <div className="flex items-center gap-1.5 mt-1">
+                                  <svg className={`w-4 h-4 ${lot.status === 'sold' ? 'text-gray-400' : 'text-gray-500'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                                  </svg>
+                                  <p className={`text-xs font-medium ${
+                                    lot.status === 'sold' ? 'text-gray-400' : 'text-gray-600'
+                                  }`}>
+                                    {lot.builder}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className={`px-2 py-1 rounded-full text-[10px] font-bold uppercase tracking-wide ${
+                                lot.status === 'available'
+                                  ? 'bg-emerald-100 text-emerald-700 border border-emerald-300'
+                                  : lot.status === 'reserved'
+                                  ? 'bg-orange-100 text-orange-700 border border-orange-300'
+                                  : 'bg-red-100 text-red-700 border border-red-300'
+                              }`}>
+                                {lot.status}
+                              </span>
+                            </div>
+
+                            {/* Price */}
+                            <p className={`text-xl font-bold mb-4 ${
                               lot.status === 'sold' ? 'text-gray-400 line-through' : 'text-slate-900'
                             }`}>
                               {lot.price}
                             </p>
-                            <span className={`text-[10px] font-medium ${
-                              lot.status === 'available'
-                                ? 'text-emerald-600'
-                                : lot.status === 'reserved'
-                                ? 'text-amber-600'
-                                : 'text-red-500'
-                            }`}>
-                              {lot.status.charAt(0).toUpperCase() + lot.status.slice(1)}
-                            </span>
+
+                            {/* Action Button */}
+                            {lot.status === 'available' && (
+                              <button className="w-full py-2.5 bg-gradient-to-r from-gold-mid to-gold-deep text-white rounded-lg font-semibold text-sm hover:shadow-lg transition-all hover:scale-[1.02]">
+                                Purchase
+                              </button>
+                            )}
+                            {lot.status === 'reserved' && (
+                              <button className="w-full py-2.5 bg-gray-200 text-gray-700 rounded-lg font-semibold text-sm hover:bg-gray-300 transition-colors">
+                                Join Waitlist
+                              </button>
+                            )}
+                            {lot.status === 'sold' && (
+                              <div className="w-full py-2.5 bg-gray-100 text-gray-400 rounded-lg font-semibold text-sm text-center cursor-not-allowed">
+                                Sold Out
+                              </div>
+                            )}
                           </div>
-                        </div>
-                      ))}
+                        ))}
+                      </div>
                     </div>
                   </div>
-                ))}
               </div>
             )}
 

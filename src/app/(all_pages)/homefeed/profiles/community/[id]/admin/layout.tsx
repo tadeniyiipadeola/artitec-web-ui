@@ -47,6 +47,7 @@ export default function CommunityAdminLayout({
     { label: 'Dashboard', icon: 'layout-grid', href: `/homefeed/profiles/community/${communityId}/admin/dashboard` },
     { label: 'Threads', icon: 'messages-square', href: `/homefeed/profiles/community/${communityId}/admin/threads`, badge: 3 },
     { label: 'Events', icon: 'calendar', href: `/homefeed/profiles/community/${communityId}/admin/events` },
+    { label: 'Phase', icon: 'map', href: `/homefeed/profiles/community/${communityId}/admin/phase` },
     { label: 'Messages', icon: 'send', href: `/homefeed/profiles/community/${communityId}/admin/messages` },
     { label: 'Members', icon: 'users', href: `/homefeed/profiles/community/${communityId}/admin/members`, badge: 5 },
   ];
@@ -54,7 +55,6 @@ export default function CommunityAdminLayout({
   const managementItems: NavItem[] = [
     { label: 'Finances', icon: 'credit-card', href: `/homefeed/profiles/community/${communityId}/admin/finances` },
     { label: 'Admin Team', icon: 'shield-check', href: `/homefeed/profiles/community/${communityId}/admin/team` },
-    { label: 'Profile', icon: 'user-circle', href: `/homefeed/profiles/community/${communityId}/admin/profile` },
     { label: 'Settings', icon: 'settings', href: `/homefeed/profiles/community/${communityId}/admin/settings` },
   ];
 
@@ -164,6 +164,7 @@ export default function CommunityAdminLayout({
                   {item.icon === 'layout-grid' && <path strokeLinecap="round" strokeLinejoin="round" d="M3 10h7v11H3V10zm11 0h7v11h-7V10zM3 3h7v5H3V3zm11 0h7v5h-7V3z" />}
                   {item.icon === 'messages-square' && <path strokeLinecap="round" strokeLinejoin="round" d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />}
                   {item.icon === 'calendar' && <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />}
+                  {item.icon === 'map' && <path strokeLinecap="round" strokeLinejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />}
                   {item.icon === 'send' && <path strokeLinecap="round" strokeLinejoin="round" d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z" />}
                   {item.icon === 'users' && <path strokeLinecap="round" strokeLinejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />}
                 </svg>

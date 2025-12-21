@@ -48,6 +48,29 @@ export type {
   MediaType,
 } from './property';
 
+// Phase & Lot Types
+export type {
+  Lot,
+  Phase,
+  LotStatus,
+  PhaseStatus,
+  ViewMode,
+  FilterStatus,
+  SortBy,
+  CreatePhaseRequest,
+  UpdatePhaseRequest,
+  CreateLotRequest,
+  UpdateLotRequest,
+  UpdateLotStatusRequest,
+  PhaseResponse,
+  PhasesResponse,
+  LotResponse,
+  LotsResponse,
+  PhaseFormData,
+  LotFormData,
+  ValidationError,
+} from './phases';
+
 // Sales Rep Types
 export type {
   SalesRepProfile,
