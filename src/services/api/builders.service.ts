@@ -44,6 +44,21 @@ class BuildersService {
   async searchBuilders(query: string): Promise<BuilderProfile[]> {
     return apiClient.get<BuilderProfile[]>(`/builders/search?q=${encodeURIComponent(query)}`);
   }
+
+  async getBuilderLots(builderId: string): Promise<{
+    items: any[];
+    total: number;
+    statistics: {
+      total: number;
+      available: number;
+      reserved: number;
+      sold: number;
+      unavailable: number;
+      on_hold: number;
+    };
+  }> {
+    return apiClient.get(`/v1/profiles/builders/by-id/${builderId}/lots`);
+  }
 }
 
 export const buildersService = new BuildersService();

@@ -67,13 +67,17 @@ export interface Phase {
   reserved?: number;
   sold?: number;
   totalLots?: number;
+  total_lots?: number; // Backend snake_case version
 
   // Lots
   lots: Lot[];
 
   // Site Plan
   sitePlanImage?: string;
-  sitePlanImageUrl?: string; // Cloud storage URL
+  sitePlanImageUrl?: string; // Cloud storage URL (camelCase)
+  site_plan_image_url?: string; // Cloud storage URL (snake_case from backend)
+  image_width?: number;
+  image_height?: number;
 
   // Status
   status?: PhaseStatus;
@@ -209,6 +213,17 @@ export interface LotFormData {
   garageSpaces?: number;
   moveInDate?: string;
   notes?: string;
+}
+
+// Lot History Type
+export interface LotHistory {
+  id: number;
+  lot_id: number;
+  old_status?: LotStatus;
+  new_status: LotStatus;
+  changed_by?: string;
+  change_reason?: string;
+  changed_at: string;
 }
 
 // Validation Error Type

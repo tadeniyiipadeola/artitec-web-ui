@@ -2,6 +2,7 @@ import { apiClient } from './client';
 import {
   Phase,
   Lot,
+  LotHistory,
   CreatePhaseRequest,
   UpdatePhaseRequest,
   CreateLotRequest,
@@ -100,9 +101,10 @@ class PhasesService {
    * Get all lots for a phase
    */
   async getLots(communityId: string | number, phaseId: string | number): Promise<Lot[]> {
-    return await apiClient.get<Lot[]>(
+    const response = await apiClient.get<{ items: Lot[]; total: number; statistics: any }>(
       `/communities/${communityId}/phases/${phaseId}/lots`
     );
+    return response.items;
   }
 
   /**
@@ -340,6 +342,21 @@ class PhasesService {
       {
         boundary_coordinates: boundaryCoordinates,
       }
+    );
+  }
+
+  // ========== LOT HISTORY ==========
+
+  /**
+   * Get status change history for a lot
+   */
+  async getLotHistory(
+    communityId: string | number,
+    phaseId: string | number,
+    lotId: number
+  ): Promise<LotHistory[]> {
+    return await apiClient.get<LotHistory[]>(
+      `/communities/${communityId}/phases/${phaseId}/lots/${lotId}/history`
     );
   }
 }

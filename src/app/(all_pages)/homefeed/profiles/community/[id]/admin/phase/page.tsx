@@ -17,6 +17,7 @@ import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { phasesService } from '@/services/api';
+import { buildersService } from '@/services/api/builders.service';
 import {
   Phase,
   Lot,
@@ -71,9 +72,15 @@ export default function PhaseManagementPage() {
 
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  const builders = ['Arbor Construction', 'Crestwood Homes', 'Holloway', 'Summit Builders'];
-
   // ========== REACT QUERY HOOKS ==========
+
+  // Fetch builders
+  const { data: buildersData } = useQuery({
+    queryKey: ['builders'],
+    queryFn: () => buildersService.getBuilders(1, 100), // Fetch first 100 builders
+  });
+
+  const builders = buildersData?.builders || [];
 
   // Fetch all phases
   const {
@@ -539,7 +546,7 @@ export default function PhaseManagementPage() {
         <div className="bg-white/70 backdrop-blur-sm rounded-2xl border border-gray-200 overflow-hidden mb-6 shadow-sm">
           <div className="bg-gradient-to-r from-gray-50 to-white px-6 py-4 border-b border-gray-200 flex items-center justify-between">
             <h3 className="text-lg font-bold text-slate-900">Site Plan - {selectedPhase.name}</h3>
-            {(selectedPhase.sitePlanImage || selectedPhase.sitePlanImageUrl) && (
+            {(selectedPhase.sitePlanImage || selectedPhase.sitePlanImageUrl || selectedPhase.site_plan_image_url) && (
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowAutoDetectModal(true)}
@@ -566,9 +573,9 @@ export default function PhaseManagementPage() {
             )}
           </div>
           <div className="p-6">
-            {selectedPhase.sitePlanImage || selectedPhase.sitePlanImageUrl ? (
+            {selectedPhase.sitePlanImage || selectedPhase.sitePlanImageUrl || selectedPhase.site_plan_image_url ? (
               <PhaseMapCanvas
-                imageUrl={selectedPhase.sitePlanImage || selectedPhase.sitePlanImageUrl}
+                imageUrl={selectedPhase.sitePlanImage || selectedPhase.sitePlanImageUrl || selectedPhase.site_plan_image_url || ''}
                 lots={lots}
                 selectedLot={selectedLot}
                 onSelectLot={setSelectedLot}
@@ -876,7 +883,7 @@ export default function PhaseManagementPage() {
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Builder *</label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Builder</label>
                 <select
                   value={lotForm.builder || ''}
                   onChange={(e) => {
@@ -887,10 +894,10 @@ export default function PhaseManagementPage() {
                     formErrors.builder ? 'border-red-300' : 'border-gray-300'
                   }`}
                 >
-                  <option value="">Select a builder</option>
+                  <option value="">Select a builder (optional)</option>
                   {builders.map((builder) => (
-                    <option key={builder} value={builder}>
-                      {builder}
+                    <option key={builder.id} value={builder.id}>
+                      {builder.companyName || builder.displayName}
                     </option>
                   ))}
                 </select>

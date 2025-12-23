@@ -11,6 +11,8 @@ interface PhaseMapCanvasProps {
   onSelectLot: (lot: Lot | null) => void;
   onBoundaryComplete: (points: Coordinate[]) => void;
   onBoundaryUpdate?: (lotId: number, points: Coordinate[]) => Promise<void>;
+  colorMode?: 'status' | 'builder'; // New prop for color mode
+  builders?: any[]; // Builder data for color mapping
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -20,6 +22,32 @@ const STATUS_COLORS: Record<string, string> = {
   unavailable: '#DC2626', // Red
   on_hold: '#F59E0B', // Amber
 };
+
+// Predefined color palette for builders
+const BUILDER_COLORS = [
+  '#3B82F6', // Blue
+  '#EF4444', // Red
+  '#10B981', // Green
+  '#F59E0B', // Amber
+  '#8B5CF6', // Purple
+  '#EC4899', // Pink
+  '#06B6D4', // Cyan
+  '#F97316', // Orange
+  '#84CC16', // Lime
+  '#6366F1', // Indigo
+];
+
+// Generate consistent color for a builder ID
+function getBuilderColor(builderId: string | number | undefined): string {
+  if (!builderId) return '#9CA3AF'; // Gray for unassigned
+  const id = typeof builderId === 'string' ? builderId : String(builderId);
+  let hash = 0;
+  for (let i = 0; i < id.length; i++) {
+    hash = id.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  const index = Math.abs(hash) % BUILDER_COLORS.length;
+  return BUILDER_COLORS[index];
+}
 
 function PhaseMapImage({
   src,
@@ -74,6 +102,8 @@ export default function PhaseMapCanvas({
   onSelectLot,
   onBoundaryComplete,
   onBoundaryUpdate,
+  colorMode = 'status', // Default to status colors
+  builders = [],
 }: PhaseMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
@@ -86,6 +116,15 @@ export default function PhaseMapCanvas({
   const [editingPoints, setEditingPoints] = useState<Coordinate[]>([]);
   const [draggingVertexIndex, setDraggingVertexIndex] = useState<number | null>(null);
   const [hoveredVertexIndex, setHoveredVertexIndex] = useState<number | null>(null);
+  const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
+
+  // Get color for a lot based on current color mode
+  const getLotColor = (lot: Lot): string => {
+    if (colorMode === 'builder') {
+      return getBuilderColor(lot.builder_id || lot.builder);
+    }
+    return STATUS_COLORS[lot.status] || STATUS_COLORS.available;
+  };
 
   // Handle canvas resize
   useEffect(() => {
@@ -128,6 +167,16 @@ export default function PhaseMapCanvas({
     const point = stage.getPointerPosition();
     const newPoints = [...currentPoints, point];
     setCurrentPoints(newPoints);
+  };
+
+  const handleMouseMove = (e: any) => {
+    if (isDrawing) {
+      const stage = e.target.getStage();
+      const point = stage.getPointerPosition();
+      setMousePos(point);
+    } else {
+      setMousePos(null);
+    }
   };
 
   const handleDoubleClick = () => {
@@ -356,6 +405,7 @@ export default function PhaseMapCanvas({
           height={dimensions.height}
           onClick={handleStageClick}
           onDblClick={handleDoubleClick}
+          onMouseMove={handleMouseMove}
         >
           <Layer>
             {/* Background Image */}
@@ -375,7 +425,7 @@ export default function PhaseMapCanvas({
 
                 const isSelected = selectedLot?.id === lot.id;
                 const isHovered = hoveredLot?.id === lot.id;
-                const color = STATUS_COLORS[lot.status] || STATUS_COLORS.available;
+                const color = getLotColor(lot);
 
                 return (
                   <React.Fragment key={lot.id}>
@@ -431,24 +481,47 @@ export default function PhaseMapCanvas({
             {/* Current Drawing */}
             {isDrawing && currentPoints.length > 0 && (
               <>
+                {/* Lines connecting the points */}
                 {currentPoints.length >= 2 && (
                   <Line
-                    points={getFlatPoints(currentPoints)}
+                    points={currentPoints.flatMap((p) => [p.x, p.y])}
                     stroke="#D4B038"
-                    strokeWidth={2}
+                    strokeWidth={3}
                     dash={[5, 5]}
+                    listening={false}
                   />
                 )}
 
+                {/* Preview line from last point to cursor */}
+                {currentPoints.length >= 1 && mousePos && (
+                  <Line
+                    points={[
+                      currentPoints[currentPoints.length - 1].x,
+                      currentPoints[currentPoints.length - 1].y,
+                      mousePos.x,
+                      mousePos.y,
+                    ]}
+                    stroke="#D4B038"
+                    strokeWidth={2}
+                    dash={[10, 5]}
+                    opacity={0.6}
+                    listening={false}
+                  />
+                )}
+
+                {/* Point markers */}
                 {currentPoints.map((point, index) => (
                   <Circle
                     key={index}
                     x={point.x}
                     y={point.y}
-                    radius={5}
+                    radius={6}
                     fill="#D4B038"
-                    stroke="#B88A21"
+                    stroke="#FFFFFF"
                     strokeWidth={2}
+                    shadowColor="#000000"
+                    shadowBlur={4}
+                    shadowOpacity={0.5}
                   />
                 ))}
               </>
