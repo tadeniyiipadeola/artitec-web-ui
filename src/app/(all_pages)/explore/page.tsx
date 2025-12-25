@@ -13,10 +13,20 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
-import ArtitecEnhancedTopNav from '@/components/ArtitecEnhancedTopNav';
-import ArtitecSideNav from '@/components/ArtitecSideNav';
 import { GoogleMap, Marker, useJsApiLoader } from '@react-google-maps/api';
+import {
+  Home,
+  Search,
+  BarChart2,
+  Users,
+  PlusCircle,
+  LayoutGrid,
+  ChevronsUpDown,
+  Bell,
+  Settings
+} from 'lucide-react';
 
 type Category = 'For Sale' | 'For Rent' | 'Sold';
 type SortOption = 'relevance' | 'price_high' | 'price_low' | 'newest' | 'size_large' | 'size_small';
@@ -65,6 +75,126 @@ interface Property {
   priceChange?: number;
 }
 
+// Navigation Components
+function NavLink({ href, icon, children, active = false }: {
+  href: string;
+  icon: React.ReactNode;
+  children: React.ReactNode;
+  active?: boolean;
+}) {
+  const isActive = active;
+
+  return (
+    <Link
+      href={href}
+      className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-all group ${
+        isActive
+          ? 'text-white bg-white/10 shadow-sm border border-white/5'
+          : 'hover:text-white hover:bg-white/5'
+      }`}
+    >
+      <span className={isActive ? 'text-amber-500' : 'group-hover:text-white transition-colors'}>
+        {icon}
+      </span>
+      {children}
+    </Link>
+  );
+}
+
+function Sidebar({ user }: { user: any }) {
+  return (
+    <aside className="w-64 bg-[#0F1117] text-gray-400 hidden lg:flex flex-col flex-shrink-0 z-20 border-r border-gray-800">
+      {/* Logo */}
+      <div className="h-16 flex items-center px-5 border-b border-gray-800/50">
+        <Link href="/homefeed" className="flex items-center gap-2.5 text-white">
+          <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-black shadow-lg shadow-amber-500/20">
+            <LayoutGrid size={18} />
+          </div>
+          <span className="text-lg font-bold tracking-tight">Artitec</span>
+        </Link>
+      </div>
+
+      {/* Navigation */}
+      <nav className="flex-1 px-3 py-6 space-y-0.5 overflow-y-auto custom-scrollbar">
+        <div className="mb-6 px-3">
+          <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest mb-3 pl-2">
+            Platform
+          </p>
+          <NavLink href="/homefeed" icon={<Home size={18} />}>
+            Home Feed
+          </NavLink>
+          <NavLink href="/explore" icon={<Search size={18} />} active>
+            Explore
+          </NavLink>
+          <NavLink href="/activity" icon={<BarChart2 size={18} />}>
+            Activity
+          </NavLink>
+        </div>
+
+        <div className="mb-6 px-3">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest pl-2">
+              Communities
+            </p>
+            <button className="text-gray-500 hover:text-amber-500 transition-colors">
+              <PlusCircle size={14} />
+            </button>
+          </div>
+          <NavLink href="/homefeed/profiles/community/CMY-1" icon={<Users size={18} />}>
+            The Highlands
+          </NavLink>
+          <NavLink href="/homefeed/profiles/community/CMY-2" icon={<Users size={18} />}>
+            Oak Valley
+          </NavLink>
+        </div>
+      </nav>
+
+      {/* Profile Section */}
+      <div className="p-4 border-t border-gray-800/50">
+        <button className="flex items-center gap-3 w-full p-2 rounded-md hover:bg-white/5 transition-colors text-left group">
+          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-black font-semibold text-xs">
+            {user?.full_name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || 'U'}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-white truncate">{user?.full_name || 'User'}</p>
+            <p className="text-xs text-gray-500 truncate">{user?.email || 'user@artitec.io'}</p>
+          </div>
+          <ChevronsUpDown size={14} className="text-gray-500" />
+        </button>
+      </div>
+    </aside>
+  );
+}
+
+function Header() {
+  return (
+    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-30 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+      {/* Left: Search */}
+      <div className="flex-1 max-w-xl">
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+          <input
+            type="text"
+            placeholder="Search properties, builders, communities..."
+            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
+          />
+        </div>
+      </div>
+
+      {/* Right: Actions */}
+      <div className="flex items-center gap-3 ml-6">
+        <button className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors relative">
+          <Bell size={20} />
+          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full"></span>
+        </button>
+        <button className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors">
+          <Settings size={20} />
+        </button>
+      </div>
+    </header>
+  );
+}
+
 export default function ExplorePage() {
   const { user } = useAuth();
   const router = useRouter();
@@ -106,10 +236,15 @@ export default function ExplorePage() {
   const [mapZoom, setMapZoom] = useState(11);
 
   // Load Google Maps
-  const { isLoaded } = useJsApiLoader({
+  const { isLoaded, loadError } = useJsApiLoader({
     id: 'google-map-script',
     googleMapsApiKey: GOOGLE_MAPS_API_KEY,
   });
+
+  // Handle Google Maps loading error
+  if (loadError) {
+    console.warn('Google Maps failed to load:', loadError);
+  }
 
   useEffect(() => {
     if (!user) {
@@ -552,62 +687,61 @@ export default function ExplorePage() {
   };
 
   return (
-    <div className="h-screen overflow-hidden flex flex-col bg-slate-50/40 relative">
-      {/* Animated Background Layer */}
-      <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-white">
-        {/* Gold Blob */}
-        <div className="absolute top-0 left-0 w-[800px] h-[800px] bg-gold-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob"></div>
-        {/* Blue Blob */}
-        <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-blue-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob" style={{ animationDelay: '4s' }}></div>
-        {/* Rose Blob */}
-        <div className="absolute -bottom-64 left-1/4 w-[800px] h-[800px] bg-rose-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob" style={{ animationDelay: '8s' }}></div>
+    <div className="flex h-screen overflow-hidden bg-white">
+      {/* Dark Sidebar */}
+      <Sidebar user={user} />
 
-        {/* Subtle Texture Overlay */}
-        <div className="absolute inset-0 opacity-[0.02]" style={{
-          backgroundImage: "url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E')"
-        }}></div>
-      </div>
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA]">
+        {/* Top Header */}
+        <Header />
 
-      {/* Custom Styles */}
-      <style jsx global>{`
-        .scrollbar-hide::-webkit-scrollbar {
-          display: none;
-        }
-        .scrollbar-hide {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        .custom-scroll::-webkit-scrollbar {
-          width: 6px;
-        }
-        .custom-scroll::-webkit-scrollbar-track {
-          background: transparent;
-        }
-        .custom-scroll::-webkit-scrollbar-thumb {
-          background-color: #E5E7EB;
-          border-radius: 20px;
-        }
+        {/* Explore Content Area */}
+        <div className="flex-1 flex relative overflow-hidden">
+          {/* Animated Background Layer */}
+          <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-white">
+            {/* Amber Blob */}
+            <div className="absolute top-0 left-0 w-[800px] h-[800px] bg-amber-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob"></div>
+            {/* Blue Blob */}
+            <div className="absolute top-0 right-0 w-[800px] h-[800px] bg-blue-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob" style={{ animationDelay: '4s' }}></div>
+            {/* Rose Blob */}
+            <div className="absolute -bottom-64 left-1/4 w-[800px] h-[800px] bg-rose-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob" style={{ animationDelay: '8s' }}></div>
 
-        @keyframes shimmer {
-          0% {
-            background-position: -200% 0;
-          }
-          100% {
-            background-position: 200% 0;
-          }
-        }
-      `}</style>
+            {/* Subtle Texture Overlay */}
+            <div className="absolute inset-0 opacity-[0.02]" style={{
+              backgroundImage: "url('data:image/svg+xml,%3Csvg viewBox=%220 0 200 200%22 xmlns=%22http://www.w3.org/2000/svg%22%3E%3Cfilter id=%22noiseFilter%22%3E%3CfeTurbulence type=%22fractalNoise%22 baseFrequency=%220.65%22 numOctaves=%223%22 stitchTiles=%22stitch%22/%3E%3C/filter%3E%3Crect width=%22100%25%22 height=%22100%25%22 filter=%22url(%23noiseFilter)%22/%3E%3C/svg%3E')"
+            }}></div>
+          </div>
 
-      {/* Top Navigation */}
-      <ArtitecEnhancedTopNav />
+          {/* Custom Styles */}
+          <style jsx global>{`
+            .scrollbar-hide::-webkit-scrollbar {
+              display: none;
+            }
+            .scrollbar-hide {
+              -ms-overflow-style: none;
+              scrollbar-width: none;
+            }
+            .custom-scroll::-webkit-scrollbar {
+              width: 6px;
+            }
+            .custom-scroll::-webkit-scrollbar-track {
+              background: transparent;
+            }
+            .custom-scroll::-webkit-scrollbar-thumb {
+              background-color: #E5E7EB;
+              border-radius: 20px;
+            }
 
-      {/* Main Layout */}
-      <div className="flex flex-1 overflow-hidden">
-          {/* Left Sidebar Navigation */}
-          <ArtitecSideNav activeTab="explore" />
-
-          {/* Explore Content Area */}
-          <div className="flex-1 flex relative overflow-hidden">
+            @keyframes shimmer {
+              0% {
+                background-position: -200% 0;
+              }
+              100% {
+                background-position: 200% 0;
+              }
+            }
+          `}</style>
           {/* List View (Left Side) */}
           <div className={`${showMapOnMobile ? 'hidden lg:block' : 'block'} ${mapFullscreen ? 'hidden' : 'w-full lg:w-[60%] xl:w-[55%]'} flex flex-col h-full bg-white/50 backdrop-blur-sm relative z-10 shadow-xl transition-all duration-300`}>
             {/* Filters Bar */}
@@ -647,7 +781,7 @@ export default function ExplorePage() {
                 onClick={() => setSelectedType('builder')}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
                   selectedType === 'builder'
-                    ? 'bg-[#EAB308] text-white hover:bg-[#CA8A04] scale-105 shadow-lg'
+                    ? 'bg-amber-500 text-white hover:bg-amber-600 scale-105 shadow-lg'
                     : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
                 }`}
               >
@@ -720,7 +854,7 @@ export default function ExplorePage() {
                   >
                     More Filters
                     {activeFilterCount > 0 && (
-                      <span className="absolute -top-1.5 -right-1.5 h-5 w-5 bg-[#EAB308] text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">
+                      <span className="absolute -top-1.5 -right-1.5 h-5 w-5 bg-amber-500 text-white text-[10px] font-bold rounded-full flex items-center justify-center shadow-sm">
                         {activeFilterCount}
                       </span>
                     )}
@@ -763,7 +897,7 @@ export default function ExplorePage() {
                           <div
                             key={item.id}
                             onClick={() => router.push(`/${item.type}/${item.id}`)}
-                            className="col-span-full group relative overflow-hidden rounded-xl cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
+                            className="col-span-full group relative overflow-hidden rounded-2xl cursor-pointer transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
                           >
                             {/* Responsive aspect ratio */}
                             <div className="relative w-full aspect-[4/3] sm:aspect-[16/7] lg:aspect-[16/5]">
@@ -778,7 +912,7 @@ export default function ExplorePage() {
                                   <div className="flex-shrink-0">
                                     <div className={`h-16 w-16 sm:h-20 sm:w-20 rounded-2xl flex items-center justify-center shadow-2xl ${
                                       item.type === 'builder'
-                                        ? 'bg-gradient-to-br from-[#EAB308] to-[#CA8A04] shadow-[#EAB308]/30'
+                                        ? 'bg-gradient-to-br from-amber-400 to-amber-600 shadow-amber-500/30'
                                         : 'bg-gradient-to-br from-green-500 to-green-600 shadow-green-500/30'
                                     }`}>
                                       {item.type === 'builder' ? (
@@ -797,7 +931,7 @@ export default function ExplorePage() {
                                   <div className="flex-1 min-w-0">
                                     <div className="flex flex-wrap items-center gap-2 sm:gap-3 mb-2">
                                       <span className={`px-2.5 sm:px-3 py-1 text-white text-[10px] sm:text-xs font-bold uppercase tracking-wider rounded-full shadow-lg ${
-                                        item.type === 'builder' ? 'bg-[#EAB308]' : 'bg-green-500'
+                                        item.type === 'builder' ? 'bg-amber-500' : 'bg-green-500'
                                       }`}>
                                         Featured {item.type}
                                       </span>
@@ -820,7 +954,7 @@ export default function ExplorePage() {
 
                                     <div className="flex flex-wrap items-center gap-3 sm:gap-6 text-white/90 text-xs sm:text-sm">
                                       <div className="flex items-center gap-1.5 sm:gap-2">
-                                        <svg className={`h-4 w-4 sm:h-5 sm:w-5 ${item.type === 'builder' ? 'text-[#EAB308]' : 'text-green-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <svg className={`h-4 w-4 sm:h-5 sm:w-5 ${item.type === 'builder' ? 'text-amber-400' : 'text-green-400'}`} fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
                                           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
                                         </svg>
@@ -828,7 +962,7 @@ export default function ExplorePage() {
                                       </div>
                                       {item.projectCount && (
                                         <div className="flex items-center gap-1.5 sm:gap-2">
-                                          <svg className="h-4 w-4 sm:h-5 sm:w-5 text-[#EAB308]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                          <svg className="h-4 w-4 sm:h-5 sm:w-5 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                                           </svg>
                                           <span className="font-medium hidden sm:inline">{item.projectCount} Active Projects</span>
@@ -841,7 +975,7 @@ export default function ExplorePage() {
                                   {/* CTA Button */}
                                   <div className="flex-shrink-0 hidden lg:block">
                                     <button className={`px-4 lg:px-6 py-2.5 lg:py-3 bg-white text-gray-900 text-sm font-semibold rounded-lg transition-all shadow-xl transform hover:scale-105 ${
-                                      item.type === 'builder' ? 'hover:bg-[#EAB308]' : 'hover:bg-green-500'
+                                      item.type === 'builder' ? 'hover:bg-amber-500' : 'hover:bg-green-500'
                                     } hover:text-white`}>
                                       View {item.type === 'builder' ? 'Builder' : 'Community'}
                                       <svg className="h-4 w-4 inline ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -868,7 +1002,7 @@ export default function ExplorePage() {
                             id={`property-${item.id}`}
                             key={item.id}
                             onClick={() => router.push(`/property/${item.id}`)}
-                            className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
                           >
                             {/* Image Carousel */}
                             <div
@@ -899,7 +1033,7 @@ export default function ExplorePage() {
                             {/* Top Left Badges */}
                             <div className="absolute top-3 left-3 flex flex-col gap-2">
                               {item.isNew && (
-                                <div className="px-2 py-1 bg-[#EAB308] text-white text-[10px] font-bold uppercase tracking-wider rounded shadow-sm">
+                                <div className="px-2 py-1 bg-amber-500 text-white text-[10px] font-bold uppercase tracking-wider rounded shadow-sm">
                                   New
                                 </div>
                               )}
@@ -916,8 +1050,8 @@ export default function ExplorePage() {
                                 onClick={(e) => toggleSave(item.id, e)}
                                 className={`p-2 backdrop-blur-md rounded-full transition ${
                                   isSaved
-                                    ? 'bg-[#EAB308] text-white'
-                                    : 'bg-black/20 text-white hover:bg-[#EAB308]'
+                                    ? 'bg-amber-500 text-white'
+                                    : 'bg-black/20 text-white hover:bg-amber-500'
                                 }`}
                                 title={isSaved ? 'Saved' : 'Save'}
                               >
@@ -927,7 +1061,7 @@ export default function ExplorePage() {
                               </button>
                               <button
                                 onClick={(e) => handleShare(item, e)}
-                                className="p-2 bg-black/20 backdrop-blur-md rounded-full text-white hover:bg-[#EAB308] transition"
+                                className="p-2 bg-black/20 backdrop-blur-md rounded-full text-white hover:bg-amber-500 transition"
                                 title="Share"
                               >
                                 <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2">
@@ -986,7 +1120,7 @@ export default function ExplorePage() {
                           <div
                             key={item.id}
                             onClick={() => router.push(`/builder/${item.id}`)}
-                            className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
                           >
                             <img
                               src={item.imageUrl}
@@ -1001,7 +1135,7 @@ export default function ExplorePage() {
                             )}
                             <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-4 pt-12">
                               <div className="flex items-center gap-2 mb-2">
-                                <div className="px-2 py-1 bg-[#EAB308] text-white text-[10px] font-bold uppercase tracking-wider rounded">
+                                <div className="px-2 py-1 bg-amber-500 text-white text-[10px] font-bold uppercase tracking-wider rounded">
                                   Builder
                                 </div>
                               </div>
@@ -1030,7 +1164,7 @@ export default function ExplorePage() {
                           <div
                             key={item.id}
                             onClick={() => router.push(`/community/${item.id}`)}
-                            className="group relative aspect-[4/5] overflow-hidden rounded-xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
                           >
                             <img
                               src={item.imageUrl}
@@ -1067,7 +1201,7 @@ export default function ExplorePage() {
                   {loadingMore && (
                     <div className="py-8 flex justify-center">
                       <div className="flex items-center gap-3 text-gray-600">
-                        <div className="w-6 h-6 border-2 border-[#EAB308] border-t-transparent rounded-full animate-spin"></div>
+                        <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin"></div>
                         <span className="text-sm font-medium">Loading more...</span>
                       </div>
                     </div>
@@ -1130,13 +1264,13 @@ export default function ExplorePage() {
                                 isSelected
                                   ? '#1f2937'
                                   : isPremium
-                                  ? '#EAB308'
+                                  ? '#f59e0b'
                                   : '#ffffff'
                               }" stroke="${
                                 isSelected
                                   ? '#1f2937'
                                   : isPremium
-                                  ? '#CA8A04'
+                                  ? '#d97706'
                                   : '#e5e7eb'
                               }" stroke-width="1"/>
                               <text x="40" y="20" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="bold" fill="${
@@ -1146,13 +1280,13 @@ export default function ExplorePage() {
                                 isSelected
                                   ? '#1f2937'
                                   : isPremium
-                                  ? '#EAB308'
+                                  ? '#f59e0b'
                                   : '#ffffff'
                               }" stroke="${
                                 isSelected
                                   ? '#1f2937'
                                   : isPremium
-                                  ? '#CA8A04'
+                                  ? '#d97706'
                                   : '#e5e7eb'
                               }" stroke-width="1"/>
                             </svg>
@@ -1175,7 +1309,7 @@ export default function ExplorePage() {
                 {/* Fullscreen Toggle */}
                 <button
                   onClick={() => setMapFullscreen(!mapFullscreen)}
-                  className={`bg-white/70 backdrop-blur-sm p-2 rounded-lg shadow-md border border-gray-200/50 hover:bg-white/90 text-gray-600 transition-all ${mapFullscreen ? 'bg-gold-400/90 backdrop-blur-sm text-white hover:bg-gold-500' : ''}`}
+                  className={`bg-white/70 backdrop-blur-sm p-2 rounded-lg shadow-md border border-gray-200/50 hover:bg-white/90 text-gray-600 transition-all ${mapFullscreen ? 'bg-amber-500/90 backdrop-blur-sm text-white hover:bg-amber-600' : ''}`}
                   title={mapFullscreen ? 'Exit fullscreen' : 'Fullscreen'}
                 >
                   {mapFullscreen ? (
@@ -1230,7 +1364,7 @@ export default function ExplorePage() {
               </svg>
             </button>
           </div>
-          </div>
+        </div>
       </div>
 
       {/* Filter Modal */}
@@ -1255,14 +1389,14 @@ export default function ExplorePage() {
                     placeholder="Min"
                     value={filters.minPrice || ''}
                     onChange={(e) => setFilters({ ...filters, minPrice: e.target.value ? Number(e.target.value) : undefined })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#EAB308]"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                   <input
                     type="number"
                     placeholder="Max"
                     value={filters.maxPrice || ''}
                     onChange={(e) => setFilters({ ...filters, maxPrice: e.target.value ? Number(e.target.value) : undefined })}
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#EAB308]"
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500"
                   />
                 </div>
               </div>
@@ -1271,7 +1405,7 @@ export default function ExplorePage() {
               <button onClick={clearFilters} className="flex-1 px-4 py-3 border border-gray-300 rounded-lg font-medium text-gray-700 hover:bg-gray-50">
                 Clear All
               </button>
-              <button onClick={applyFilters} className="flex-1 px-4 py-3 bg-gradient-to-r from-[#EAB308] to-[#CA8A04] text-white rounded-lg font-medium hover:from-[#CA8A04] hover:to-[#CA8A04]">
+              <button onClick={applyFilters} className="flex-1 px-4 py-3 bg-gradient-to-r from-amber-500 to-amber-600 text-white rounded-lg font-medium hover:from-amber-600 hover:to-amber-600">
                 Apply Filters
               </button>
             </div>
