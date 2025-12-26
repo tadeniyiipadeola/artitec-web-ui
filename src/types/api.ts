@@ -60,8 +60,10 @@ export interface LoginCredentials {
 export interface RegisterData {
   email: string;
   password: string;
-  firstName?: string;
-  lastName?: string;
+  first_name?: string;
+  last_name?: string;
+  phone_e164?: string;
+  confirm_password?: string;
   role?: UserRole;
 }
 

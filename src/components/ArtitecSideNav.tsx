@@ -35,12 +35,23 @@ interface ArtitecSideNavProps {
   user: any;
   activePage?: ActivePage;
   currentCommunity?: Community;
+  profileActive?: boolean;
 }
 
-export default function ArtitecSideNav({ user, activePage, currentCommunity }: ArtitecSideNavProps) {
+export default function ArtitecSideNav({ user, activePage, currentCommunity, profileActive }: ArtitecSideNavProps) {
   const [showCommunitySwitcher, setShowCommunitySwitcher] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
+
+  const toggleSidebar = () => {
+    setSidebarCollapsed(!sidebarCollapsed);
+    // Close menus when collapsing
+    if (!sidebarCollapsed) {
+      setShowCommunitySwitcher(false);
+      setShowProfileMenu(false);
+    }
+  };
 
   const allCommunities = [
     { id: 'CMY-1', name: 'The Highlands' },
@@ -65,30 +76,47 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity }: A
   }, [showProfileMenu]);
 
   return (
-    <aside className="w-64 bg-[#0F1117] text-gray-400 hidden lg:flex flex-col flex-shrink-0 z-20 border-r border-gray-800">
+    <aside className={`${sidebarCollapsed ? 'w-20' : 'w-64'} bg-[#0F1117] text-gray-400 hidden lg:flex flex-col flex-shrink-0 z-20 border-r border-gray-800 relative transition-all duration-300`}>
+      {/* Collapse Button */}
+      <button
+        onClick={toggleSidebar}
+        className="hidden md:flex absolute top-20 -right-3 w-6 h-6 rounded-full border border-gray-700 bg-[#0F1117] items-center justify-center text-gray-500 hover:text-white hover:bg-white/5 transition-colors z-10 shadow-lg"
+      >
+        <svg
+          className={`w-3.5 h-3.5 transition-transform duration-300 ${sidebarCollapsed ? 'rotate-180' : ''}`}
+          fill="none"
+          stroke="currentColor"
+          viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+
       {/* Logo */}
-      <div className="h-16 flex items-center px-5 border-b border-gray-800/50">
-        <Link href="/homefeed" className="flex items-center gap-2.5 text-white">
-          <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-black shadow-lg shadow-amber-500/20">
+      <div className="h-16 flex items-center px-5 border-b border-gray-800/50 flex-shrink-0">
+        <Link href="/homefeed" className="flex items-center gap-2.5 text-white overflow-hidden">
+          <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-black shadow-lg shadow-amber-500/20 flex-shrink-0">
             <LayoutGrid size={18} />
           </div>
-          <span className="text-lg font-bold tracking-tight">Artitec</span>
+          {!sidebarCollapsed && <span className="text-lg font-bold tracking-tight">Artitec</span>}
         </Link>
       </div>
 
       {/* Navigation */}
       <nav className="flex-1 px-3 py-6 space-y-0.5 overflow-y-auto custom-scrollbar">
         <div className="mb-6 px-3">
-          <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest mb-3 pl-2">
-            Platform
-          </p>
-          <NavLink href="/homefeed" icon={<Home size={18} />} active={activePage === 'homefeed'}>
+          {!sidebarCollapsed && (
+            <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest mb-3 pl-2">
+              Platform
+            </p>
+          )}
+          <NavLink href="/homefeed" icon={<Home size={18} />} active={activePage === 'homefeed'} collapsed={sidebarCollapsed}>
             Home Feed
           </NavLink>
-          <NavLink href="/explore" icon={<Search size={18} />} active={activePage === 'explore'}>
+          <NavLink href="/explore" icon={<Search size={18} />} active={activePage === 'explore'} collapsed={sidebarCollapsed}>
             Explore
           </NavLink>
-          <NavLink href="/activity" icon={<BarChart2 size={18} />} active={activePage === 'activity'}>
+          <NavLink href="/activity" icon={<BarChart2 size={18} />} active={activePage === 'activity'} collapsed={sidebarCollapsed}>
             Activity
           </NavLink>
         </div>
@@ -98,19 +126,28 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity }: A
           <div className="mb-6 px-3">
             <div className="relative">
               <button
-                onClick={() => setShowCommunitySwitcher(!showCommunitySwitcher)}
-                className="w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all group border border-white/5"
+                onClick={() => !sidebarCollapsed && setShowCommunitySwitcher(!showCommunitySwitcher)}
+                className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all group border border-white/5`}
+                title={sidebarCollapsed ? currentCommunity.name : undefined}
               >
-                <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0">
+                {sidebarCollapsed ? (
+                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
                     <Users size={16} className="text-amber-500" />
                   </div>
-                  <div className="text-left min-w-0">
-                    <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Community</p>
-                    <p className="text-sm font-semibold text-white truncate">{currentCommunity.name}</p>
-                  </div>
-                </div>
-                <ChevronsUpDown size={16} className="text-gray-500 flex-shrink-0" />
+                ) : (
+                  <>
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0">
+                        <Users size={16} className="text-amber-500" />
+                      </div>
+                      <div className="text-left min-w-0">
+                        <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Community</p>
+                        <p className="text-sm font-semibold text-white truncate">{currentCommunity.name}</p>
+                      </div>
+                    </div>
+                    <ChevronsUpDown size={16} className="text-gray-500 flex-shrink-0" />
+                  </>
+                )}
               </button>
 
               {/* Dropdown */}
@@ -153,18 +190,20 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity }: A
         ) : (
           // Communities List - shown on platform pages
           <div className="mb-6 px-3">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest pl-2">
-                Communities
-              </p>
-              <button className="text-gray-500 hover:text-amber-500 transition-colors">
-                <PlusCircle size={14} />
-              </button>
-            </div>
-            <NavLink href="/homefeed/profiles/community/CMY-1" icon={<Users size={18} />}>
+            {!sidebarCollapsed && (
+              <div className="flex items-center justify-between mb-3">
+                <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest pl-2">
+                  Communities
+                </p>
+                <button className="text-gray-500 hover:text-amber-500 transition-colors">
+                  <PlusCircle size={14} />
+                </button>
+              </div>
+            )}
+            <NavLink href="/homefeed/profiles/community/CMY-1" icon={<Users size={18} />} collapsed={sidebarCollapsed}>
               The Highlands
             </NavLink>
-            <NavLink href="/homefeed/profiles/community/CMY-2" icon={<Users size={18} />}>
+            <NavLink href="/homefeed/profiles/community/CMY-2" icon={<Users size={18} />} collapsed={sidebarCollapsed}>
               Oak Valley
             </NavLink>
           </div>
@@ -174,23 +213,32 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity }: A
       {/* Profile Section */}
       <div className="p-4 border-t border-gray-800/50 relative" ref={profileMenuRef}>
         <button
-          onClick={() => setShowProfileMenu(!showProfileMenu)}
-          className="flex items-center gap-3 w-full p-2 rounded-md hover:bg-white/5 transition-colors text-left group"
+          onClick={() => !sidebarCollapsed && setShowProfileMenu(!showProfileMenu)}
+          className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-3'} w-full p-2 rounded-md transition-colors text-left group ${
+            profileActive
+              ? 'bg-white/10 shadow-sm border border-white/5'
+              : 'hover:bg-white/5'
+          }`}
+          title={sidebarCollapsed ? (user?.name || user?.firstName || 'User') : undefined}
         >
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-black font-semibold text-sm shadow-lg">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-black font-semibold text-sm shadow-lg flex-shrink-0">
             {user?.name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) ||
              user?.firstName?.[0]?.toUpperCase() + (user?.lastName?.[0]?.toUpperCase() || '') ||
              'U'}
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-white truncate">
-              {user?.name || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : user?.firstName || 'User')}
-            </p>
-            <p className="text-xs text-gray-500 truncate">
-              {user?.role ? formatRole(user.role) : 'Community Member'}
-            </p>
-          </div>
-          <ChevronsUpDown size={14} className="text-gray-500 flex-shrink-0" />
+          {!sidebarCollapsed && (
+            <>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-white truncate">
+                  {user?.name || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : user?.firstName || 'User')}
+                </p>
+                <p className="text-xs text-gray-500 truncate">
+                  {user?.role ? formatRole(user.role) : 'Community Member'}
+                </p>
+              </div>
+              <ChevronsUpDown size={14} className="text-gray-500 flex-shrink-0" />
+            </>
+          )}
         </button>
 
         {/* Profile Dropdown Menu */}
@@ -246,25 +294,27 @@ function formatRole(role: string): string {
 }
 
 // NavLink Component
-function NavLink({ href, icon, children, active = false }: {
+function NavLink({ href, icon, children, active = false, collapsed = false }: {
   href: string;
   icon: React.ReactNode;
   children: React.ReactNode;
   active?: boolean;
+  collapsed?: boolean;
 }) {
   return (
     <Link
       href={href}
-      className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-all group ${
+      className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3'} px-3 py-2 text-sm font-medium rounded-md transition-all group ${
         active
           ? 'text-white bg-white/10 shadow-sm border border-white/5'
           : 'hover:text-white hover:bg-white/5'
       }`}
+      title={collapsed ? children?.toString() : undefined}
     >
       <span className={active ? 'text-amber-500' : 'group-hover:text-white transition-colors'}>
         {icon}
       </span>
-      {children}
+      {!collapsed && children}
     </Link>
   );
 }

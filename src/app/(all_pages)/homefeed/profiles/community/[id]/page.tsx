@@ -210,6 +210,7 @@ We host weekly challenges, monthly meetups, and an annual showcase of our member
           members: '1.2k',
           dailyPosts: '142',
           support: '24/7',
+          followers: '874',
         },
         memberCount: 1248,
         coverImage:
@@ -236,6 +237,7 @@ Join us in building a community that values quality, sustainability, and connect
           members: '856',
           dailyPosts: '98',
           support: '24/7',
+          followers: '523',
         },
         memberCount: 856,
         coverImage:
@@ -1329,6 +1331,9 @@ Join us in building a community that values quality, sustainability, and connect
                     {community.tagline}
                     <span className="w-1 h-1 bg-slate-300 rounded-full" />
                     <span>created {community.created}</span>
+                    <span className="w-1 h-1 bg-slate-300 rounded-full" />
+                    <Heart size={14} className="text-red-500" />
+                    <span>{community.stats.followers || '0'} followers</span>
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

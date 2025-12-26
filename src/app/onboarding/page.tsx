@@ -1,0 +1,583 @@
+'use client';
+
+/**
+ * ROLE SELECTION PAGE - Onboarding Step 2
+ * Allows users to select their role after registration
+ */
+
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import Image from 'next/image';
+import {
+  User,
+  Hammer,
+  Users,
+  Coffee,
+  Check,
+  ShieldCheck,
+  Building2,
+  UserCog,
+  Landmark,
+  ArrowRight,
+  ArrowUpRight,
+  ChevronRight,
+} from 'lucide-react';
+
+type RoleType = 'user' | 'builder' | 'community';
+type PlanType = 'User Free' | 'Builder Pro' | 'Builder Enterprise' | 'Sales Rep' | 'Community Admin' | 'Community Enterprise';
+
+export default function OnboardingPage() {
+  const router = useRouter();
+  const { user } = useAuth();
+  const [activeRole, setActiveRole] = useState<RoleType>('user');
+  const [selectedPlan, setSelectedPlan] = useState<PlanType>('User Free');
+  const [showSalesInput, setShowSalesInput] = useState(false);
+  const [showCommunityInput, setShowCommunityInput] = useState(false);
+  const [orgId, setOrgId] = useState('');
+
+  const switchRole = (role: RoleType) => {
+    setActiveRole(role);
+    setShowSalesInput(false);
+    setShowCommunityInput(false);
+
+    // Auto-select default for each role
+    if (role === 'user') {
+      setSelectedPlan('User Free');
+    } else {
+      setSelectedPlan('Builder Pro'); // Reset to a default when switching
+    }
+  };
+
+  const selectPlan = (plan: PlanType) => {
+    setSelectedPlan(plan);
+    setShowSalesInput(false);
+    setShowCommunityInput(false);
+  };
+
+  const handleContinue = async () => {
+    try {
+      // Map selected role to backend role key
+      let roleKey: string;
+      if (activeRole === 'user') {
+        roleKey = 'buyer';
+      } else if (activeRole === 'builder') {
+        if (selectedPlan === 'Sales Rep') {
+          roleKey = 'salesrep';
+        } else {
+          roleKey = 'builder';
+        }
+      } else if (activeRole === 'community') {
+        if (selectedPlan === 'Community Admin') {
+          roleKey = 'community_admin';
+        } else {
+          roleKey = 'community';
+        }
+      } else {
+        roleKey = 'buyer'; // Default fallback
+      }
+
+      // TODO: Call API to update user role and mark onboarding complete
+      console.log('Saving role:', roleKey);
+      console.log('Selected plan:', selectedPlan);
+      console.log('Org ID:', orgId);
+
+      // For now, just navigate to homefeed
+      // In a complete implementation, you would:
+      // 1. Call API to update user.role = roleKey
+      // 2. Call API to update user.onboarding_completed = true
+      // 3. Update local user state
+      // 4. Then navigate to homefeed
+
+      router.push('/homefeed');
+    } catch (error) {
+      console.error('Failed to save onboarding:', error);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-zinc-950 text-zinc-200 font-sans antialiased">
+      {/* Two Column Layout */}
+      <div className="flex min-h-screen">
+
+        {/* Left Side - Image/Visual */}
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-zinc-900 via-zinc-900 to-black relative overflow-hidden">
+          {/* Background Pattern */}
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute inset-0" style={{
+              backgroundImage: `radial-gradient(circle at 1px 1px, rgb(245, 196, 48) 1px, transparent 0)`,
+              backgroundSize: '40px 40px'
+            }}></div>
+          </div>
+
+          {/* Content */}
+          <div className="relative z-10 flex flex-col justify-between p-12 w-full">
+            {/* Logo */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 flex-shrink-0 relative">
+                <Image
+                  src="/artitec_logo.png"
+                  alt="Artitec Logo"
+                  width={40}
+                  height={40}
+                  className="w-full h-full object-contain"
+                  priority
+                />
+              </div>
+              <span className="font-serif text-2xl font-bold tracking-tight text-white">Artitec</span>
+            </div>
+
+            {/* Main Visual Content */}
+            <div className="flex-1 flex items-center justify-center">
+              <div className="max-w-md space-y-8">
+                <div className="space-y-4">
+                  <h2 className="text-4xl font-bold text-white leading-tight">
+                    Choose the right plan for your journey
+                  </h2>
+                  <p className="text-lg text-zinc-400 leading-relaxed">
+                    Whether you're exploring dream homes, building communities, or managing properties - we have the perfect plan for you.
+                  </p>
+                </div>
+
+                {/* Features */}
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Check size={16} className="text-amber-500" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white mb-1">Personalized Experience</h3>
+                      <p className="text-sm text-zinc-400">Tailored features based on your role and needs</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Check size={16} className="text-amber-500" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white mb-1">Flexible Plans</h3>
+                      <p className="text-sm text-zinc-400">Start free and upgrade as you grow</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Check size={16} className="text-amber-500" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white mb-1">24/7 Support</h3>
+                      <p className="text-sm text-zinc-400">Our team is here to help you succeed</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Quote */}
+            <div className="border-l-2 border-amber-500 pl-4">
+              <p className="text-zinc-400 italic mb-2">
+                "Artitec transformed how we manage our community. The platform is intuitive and powerful."
+              </p>
+              <p className="text-sm text-zinc-500">— Sarah Johnson, HOA President</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side - Form */}
+        <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12 bg-black">
+          <div className="w-full max-w-xl flex flex-col h-full lg:h-auto lg:max-h-[90vh]">
+
+        {/* Header */}
+        <header className="flex-none mb-8">
+          <div className="flex items-center justify-between mb-8">
+            {/* Logo - Mobile Only */}
+            <div className="flex items-center gap-2.5 lg:hidden">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-200 to-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+                <span className="font-serif font-bold text-black text-sm">A</span>
+              </div>
+              <span className="font-serif text-lg font-bold tracking-tight text-white">Artitec</span>
+            </div>
+
+            {/* Steps */}
+            <div className="flex flex-col items-end lg:items-start lg:w-full">
+              <span className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-2">Step 2 of 4</span>
+              <div className="flex gap-2">
+                <div className="w-8 h-1 bg-amber-500 rounded-full"></div>
+                <div className="w-8 h-1 bg-amber-500 rounded-full shadow-[0_0_10px_rgba(245,196,48,0.5)]"></div>
+                <div className="w-8 h-1 bg-zinc-800 rounded-full"></div>
+                <div className="w-8 h-1 bg-zinc-800 rounded-full"></div>
+              </div>
+            </div>
+          </div>
+
+          {/* Title */}
+          <div>
+            <h1 className="text-3xl lg:text-4xl font-bold text-white tracking-tight mb-2">Choose your role</h1>
+            <p className="text-sm lg:text-base text-zinc-400">Select how you will interact with the platform.</p>
+          </div>
+        </header>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden">
+
+          {/* Tabs */}
+          <div className="mb-6">
+            <div className="grid grid-cols-3 gap-2 p-1.5 bg-zinc-900/60 rounded-2xl border border-zinc-800/50">
+              <TabButton
+                active={activeRole === 'user'}
+                onClick={() => switchRole('user')}
+                icon={<User size={16} />}
+                label="User"
+              />
+              <TabButton
+                active={activeRole === 'builder'}
+                onClick={() => switchRole('builder')}
+                icon={<Hammer size={16} />}
+                label="Builder"
+              />
+              <TabButton
+                active={activeRole === 'community'}
+                onClick={() => switchRole('community')}
+                icon={<Users size={16} />}
+                label="Community"
+              />
+            </div>
+          </div>
+
+          {/* Views Container */}
+          <div className="space-y-6">
+
+            {/* User View */}
+            {activeRole === 'user' && (
+              <div className="animate-slide-up">
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Available Plans</span>
+                  <span className="text-[10px] text-zinc-600 bg-zinc-900 border border-zinc-800 px-2 py-1 rounded-md">Personal</span>
+                </div>
+
+                {/* Free Card */}
+                <div
+                  onClick={() => selectPlan('User Free')}
+                  className={`plan-card group relative overflow-hidden bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                    selectedPlan === 'User Free' ? 'border-amber-500 bg-zinc-900/80 shadow-[0_0_0_1px_rgb(245,196,48),0_10px_40px_-10px_rgba(245,196,48,0.15)]' : 'border-zinc-800'
+                  }`}
+                >
+                  <div className="p-5">
+                    <div className="flex justify-between items-start mb-4">
+                      <div className="w-10 h-10 rounded-xl bg-zinc-800/50 flex items-center justify-center text-zinc-200 ring-1 ring-white/5">
+                        <Coffee size={20} />
+                      </div>
+                      <div className="flex items-center gap-1">
+                        <span className="text-lg font-bold text-white tracking-tight">$0</span>
+                        <span className="text-xs text-zinc-500 font-medium">/forever</span>
+                      </div>
+                    </div>
+
+                    <h3 className="text-base font-semibold text-white mb-1">Explorer</h3>
+                    <p className="text-xs text-zinc-400 leading-relaxed mb-5">Perfect for browsing designs and saving your favorite inspirations.</p>
+
+                    <ul className="space-y-3 border-t border-dashed border-zinc-800 pt-4">
+                      <li className="flex items-center gap-3 text-xs text-zinc-300">
+                        <Check size={14} className="text-amber-500" />
+                        Browse infinite catalog
+                      </li>
+                      <li className="flex items-center gap-3 text-xs text-zinc-300">
+                        <Check size={14} className="text-amber-500" />
+                        Create 3 moodboards
+                      </li>
+                      <li className="flex items-center gap-3 text-xs text-zinc-300">
+                        <Check size={14} className="text-amber-500" />
+                        Contact builders directly
+                      </li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Builder View */}
+            {activeRole === 'builder' && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Professional Access</span>
+                </div>
+
+                <div className="space-y-3">
+                  {/* Sales Rep */}
+                  <div
+                    onClick={() => {
+                      setSelectedPlan('Sales Rep');
+                      setShowSalesInput(!showSalesInput);
+                      setShowCommunityInput(false);
+                    }}
+                    className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                      selectedPlan === 'Sales Rep' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                    }`}
+                  >
+                    <div className="p-5">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex items-center gap-2">
+                          <ShieldCheck size={16} className="text-amber-500" />
+                          <h3 className="text-sm font-semibold text-white">Sales Representative</h3>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">VERIFY</span>
+                      </div>
+                      <p className="text-xs text-zinc-400 mb-0 group-hover:text-zinc-300 transition-colors">Join an existing Builder Organization.</p>
+
+                      {showSalesInput && (
+                        <div className="mt-4 pt-4 border-t border-zinc-800/50 animate-fade-in">
+                          <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-2 block">Organization ID</label>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              placeholder="ORG-XXXX-XXXX"
+                              value={orgId}
+                              onChange={(e) => setOrgId(e.target.value.toUpperCase())}
+                              className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 placeholder-zinc-700 transition-all uppercase font-mono"
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                console.log('Verifying org:', orgId);
+                              }}
+                              className="bg-amber-500 hover:bg-amber-600 text-black p-2 rounded-lg transition-colors flex items-center justify-center"
+                            >
+                              <ArrowRight size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Pro Builder */}
+                  <div
+                    onClick={() => selectPlan('Builder Pro')}
+                    className={`plan-card group relative bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                      selectedPlan === 'Builder Pro' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                    }`}
+                  >
+                    {/* Popular Tag */}
+                    <div className="absolute top-4 right-4">
+                      <span className="flex h-2 w-2">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-600"></span>
+                      </span>
+                    </div>
+
+                    <div className="p-5">
+                      <div className="flex justify-between items-start mb-3">
+                        <h3 className="text-sm font-semibold text-white">Solo Builder</h3>
+                      </div>
+                      <div className="flex items-baseline gap-1 mb-4">
+                        <span className="text-xl font-bold text-white tracking-tight">$49</span>
+                        <span className="text-xs text-zinc-500">/mo</span>
+                      </div>
+                      <ul className="space-y-2">
+                        <li className="flex items-center gap-2 text-xs text-zinc-400">
+                          <Check size={14} className="text-zinc-600" />
+                          Up to 5 Listings
+                        </li>
+                        <li className="flex items-center gap-2 text-xs text-zinc-400">
+                          <Check size={14} className="text-zinc-600" />
+                          Basic Analytics
+                        </li>
+                      </ul>
+                    </div>
+                  </div>
+
+                  {/* Enterprise Builder */}
+                  <div
+                    onClick={() => selectPlan('Builder Enterprise')}
+                    className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                      selectedPlan === 'Builder Enterprise' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                    }`}
+                  >
+                    <div className="p-5">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-white">
+                          <Building2 size={16} />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-semibold text-white">Enterprise Developer</h3>
+                          <p className="text-[10px] text-zinc-500">For large scale developments</p>
+                        </div>
+                      </div>
+
+                      <ul className="space-y-2 mb-4">
+                        <li className="flex items-center gap-2 text-xs text-zinc-400">
+                          <Check size={14} className="text-amber-500" />
+                          Unlimited Listings & Teams
+                        </li>
+                        <li className="flex items-center gap-2 text-xs text-zinc-400">
+                          <Check size={14} className="text-amber-500" />
+                          API Access & Dedicated Support
+                        </li>
+                      </ul>
+
+                      <div className="flex items-center justify-between pt-3 border-t border-zinc-800/50">
+                        <span className="text-xs text-zinc-300 font-medium">Contact Sales</span>
+                        <ArrowUpRight size={16} className="text-zinc-500 group-hover:translate-x-1 transition-transform" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Community View */}
+            {activeRole === 'community' && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Management & Access</span>
+                </div>
+
+                <div className="space-y-3">
+                  {/* Community Admin */}
+                  <div
+                    onClick={() => {
+                      setSelectedPlan('Community Admin');
+                      setShowCommunityInput(!showCommunityInput);
+                      setShowSalesInput(false);
+                    }}
+                    className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                      selectedPlan === 'Community Admin' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                    }`}
+                  >
+                    <div className="p-5">
+                      <div className="flex justify-between items-start mb-2">
+                        <div className="flex items-center gap-2">
+                          <UserCog size={16} className="text-amber-500" />
+                          <h3 className="text-sm font-semibold text-white">Community Administrator</h3>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">JOIN</span>
+                      </div>
+                      <p className="text-xs text-zinc-400 mb-0 group-hover:text-zinc-300 transition-colors">Manage a community by entering your credentials.</p>
+
+                      {showCommunityInput && (
+                        <div className="mt-4 pt-4 border-t border-zinc-800/50 animate-fade-in">
+                          <label className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-2 block">Community Organization ID</label>
+                          <div className="flex gap-2">
+                            <input
+                              type="text"
+                              placeholder="COM-XXXX-XXXX"
+                              value={orgId}
+                              onChange={(e) => setOrgId(e.target.value.toUpperCase())}
+                              className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 placeholder-zinc-700 transition-all uppercase font-mono"
+                              onClick={(e) => e.stopPropagation()}
+                            />
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                console.log('Verifying community:', orgId);
+                              }}
+                              className="bg-amber-500 hover:bg-amber-600 text-black p-2 rounded-lg transition-colors flex items-center justify-center"
+                            >
+                              <ArrowRight size={16} />
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* HOA & Managers */}
+                  <div
+                    onClick={() => selectPlan('Community Enterprise')}
+                    className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                      selectedPlan === 'Community Enterprise' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                    }`}
+                  >
+                    <div className="p-5">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center text-white">
+                          <Landmark size={16} />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-semibold text-white">HOA & Managers</h3>
+                          <p className="text-[10px] text-zinc-500">Create new community</p>
+                        </div>
+                      </div>
+
+                      <div className="bg-zinc-950 border border-zinc-800/50 rounded-lg p-3 mb-4">
+                        <p className="text-xs text-zinc-400 italic">"Streamlines our architectural review process significantly."</p>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-zinc-800/50">
+                        <span className="text-xs text-zinc-300 font-medium">Custom Pricing</span>
+                        <ChevronRight size={16} className="text-zinc-500 group-hover:translate-x-1 transition-transform" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
+          </div>
+        </main>
+
+        {/* Footer */}
+        <footer className="flex-none mt-8 pt-6 border-t border-zinc-900">
+          <div className="flex flex-col gap-4">
+            <div className="flex justify-between items-center text-sm">
+              <span className="text-zinc-500">Selected plan:</span>
+              <span className="font-semibold text-white bg-zinc-800/80 px-3 py-1.5 rounded-lg border border-zinc-700/50">
+                {activeRole === 'user' && 'User • Explorer'}
+                {activeRole === 'builder' && selectedPlan === 'Sales Rep' && 'Builder • Sales Rep'}
+                {activeRole === 'builder' && selectedPlan === 'Builder Pro' && 'Builder • Solo'}
+                {activeRole === 'builder' && selectedPlan === 'Builder Enterprise' && 'Builder • Enterprise'}
+                {activeRole === 'community' && selectedPlan === 'Community Admin' && 'Community • Admin'}
+                {activeRole === 'community' && selectedPlan === 'Community Enterprise' && 'Community • HOA'}
+              </span>
+            </div>
+            <button
+              onClick={handleContinue}
+              className="w-full bg-white hover:bg-zinc-100 text-black font-semibold h-14 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg active:scale-[0.98]"
+            >
+              Continue to Profile Setup
+              <ArrowRight size={20} />
+            </button>
+          </div>
+        </footer>
+
+        </div>
+      </div>
+
+    </div>
+  </div>
+  );
+}
+
+// Tab Button Component
+function TabButton({
+  active,
+  onClick,
+  icon,
+  label,
+}: {
+  active: boolean;
+  onClick: () => void;
+  icon: React.ReactNode;
+  label: string;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`relative flex flex-col items-center justify-center gap-1.5 py-2.5 rounded-lg text-xs font-semibold transition-all duration-300 ${
+        active ? 'text-white' : 'text-zinc-500'
+      }`}
+    >
+      <span className="mb-0.5 transition-colors">{icon}</span>
+      <span>{label}</span>
+      <div
+        className={`absolute inset-0 rounded-lg -z-10 transition-all duration-200 ${
+          active
+            ? 'bg-amber-500 opacity-100 scale-100 shadow-lg shadow-amber-500/20'
+            : 'bg-zinc-800 opacity-0 scale-95'
+        }`}
+      />
+    </button>
+  );
+}

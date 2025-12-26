@@ -45,6 +45,10 @@ class CommunitiesService {
     return apiClient.get<User[]>(`/profiles/communities/${communityId}/members`);
   }
 
+  async getCommunityFollowers(communityId: string): Promise<User[]> {
+    return apiClient.get<User[]>(`/profiles/communities/${communityId}/followers`);
+  }
+
   async addCommunityAdmin(communityId: string, userId: string): Promise<void> {
     return apiClient.post(`/profiles/communities/${communityId}/admins`, { userId });
   }

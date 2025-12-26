@@ -141,8 +141,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         metadata: {
           email: data.email,
           role: data.role,
-          firstName: data.firstName,
-          lastName: data.lastName,
+          firstName: data.first_name,
+          lastName: data.last_name,
         },
       });
 

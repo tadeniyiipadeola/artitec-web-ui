@@ -136,7 +136,7 @@ export default function AdminProfile({ profileId, isOwner, data }: AdminProfileP
   return (
     <div className="flex h-screen overflow-hidden bg-gray-50">
       {/* Side Navigation */}
-      <ArtitecSideNav user={user} activePage="homefeed" currentCommunity={currentCommunity} />
+      <ArtitecSideNav user={user} profileActive={true} />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0">

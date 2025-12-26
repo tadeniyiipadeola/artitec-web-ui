@@ -41,14 +41,20 @@ class AuthService {
   }
 
   async register(data: RegisterData): Promise<{ user: User; tokens: AuthTokens }> {
-    const response = await apiClient.post<AuthTokens>('/auth/register', data);
+    const response = await apiClient.post<APILoginResponse>('/auth/register', data);
 
     this.setTokens(response.access_token, response.refresh_token);
 
-    // Fetch user profile after registration
-    const user = await this.getCurrentUser();
+    // Transform API user response to frontend format
+    const user = transformUserResponse(response.user);
+    this.setUser(user);
 
-    return { user, tokens: response };
+    const tokens: AuthTokens = {
+      access_token: response.access_token,
+      refresh_token: response.refresh_token,
+    };
+
+    return { user, tokens };
   }
 
   async logout(): Promise<void> {
