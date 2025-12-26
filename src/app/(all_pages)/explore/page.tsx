@@ -13,20 +13,10 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { GoogleMap, Marker, useJsApiLoader } from '@react-google-maps/api';
-import {
-  Home,
-  Search,
-  BarChart2,
-  Users,
-  PlusCircle,
-  LayoutGrid,
-  ChevronsUpDown,
-  Bell,
-  Settings
-} from 'lucide-react';
+import ArtitecSideNav from '@/components/ArtitecSideNav';
+import ArtitecHeader from '@/components/ArtitecHeader';
 
 type Category = 'For Sale' | 'For Rent' | 'Sold';
 type SortOption = 'relevance' | 'price_high' | 'price_low' | 'newest' | 'size_large' | 'size_small';
@@ -75,123 +65,12 @@ interface Property {
   priceChange?: number;
 }
 
-// Navigation Components
-function NavLink({ href, icon, children, active = false }: {
-  href: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-  active?: boolean;
-}) {
-  const isActive = active;
-
-  return (
-    <Link
-      href={href}
-      className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-all group ${
-        isActive
-          ? 'text-white bg-white/10 shadow-sm border border-white/5'
-          : 'hover:text-white hover:bg-white/5'
-      }`}
-    >
-      <span className={isActive ? 'text-amber-500' : 'group-hover:text-white transition-colors'}>
-        {icon}
-      </span>
-      {children}
-    </Link>
-  );
-}
-
-function Sidebar({ user }: { user: any }) {
-  return (
-    <aside className="w-64 bg-[#0F1117] text-gray-400 hidden lg:flex flex-col flex-shrink-0 z-20 border-r border-gray-800">
-      {/* Logo */}
-      <div className="h-16 flex items-center px-5 border-b border-gray-800/50">
-        <Link href="/homefeed" className="flex items-center gap-2.5 text-white">
-          <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-black shadow-lg shadow-amber-500/20">
-            <LayoutGrid size={18} />
-          </div>
-          <span className="text-lg font-bold tracking-tight">Artitec</span>
-        </Link>
-      </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 px-3 py-6 space-y-0.5 overflow-y-auto custom-scrollbar">
-        <div className="mb-6 px-3">
-          <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest mb-3 pl-2">
-            Platform
-          </p>
-          <NavLink href="/homefeed" icon={<Home size={18} />}>
-            Home Feed
-          </NavLink>
-          <NavLink href="/explore" icon={<Search size={18} />} active>
-            Explore
-          </NavLink>
-          <NavLink href="/activity" icon={<BarChart2 size={18} />}>
-            Activity
-          </NavLink>
-        </div>
-
-        <div className="mb-6 px-3">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest pl-2">
-              Communities
-            </p>
-            <button className="text-gray-500 hover:text-amber-500 transition-colors">
-              <PlusCircle size={14} />
-            </button>
-          </div>
-          <NavLink href="/homefeed/profiles/community/CMY-1" icon={<Users size={18} />}>
-            The Highlands
-          </NavLink>
-          <NavLink href="/homefeed/profiles/community/CMY-2" icon={<Users size={18} />}>
-            Oak Valley
-          </NavLink>
-        </div>
-      </nav>
-
-      {/* Profile Section */}
-      <div className="p-4 border-t border-gray-800/50">
-        <button className="flex items-center gap-3 w-full p-2 rounded-md hover:bg-white/5 transition-colors text-left group">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-black font-semibold text-xs">
-            {user?.full_name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) || 'U'}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white truncate">{user?.full_name || 'User'}</p>
-            <p className="text-xs text-gray-500 truncate">{user?.email || 'user@artitec.io'}</p>
-          </div>
-          <ChevronsUpDown size={14} className="text-gray-500" />
-        </button>
-      </div>
-    </aside>
-  );
-}
-
 function Header() {
   return (
-    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-30 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-      {/* Left: Search */}
-      <div className="flex-1 max-w-xl">
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-          <input
-            type="text"
-            placeholder="Search properties, builders, communities..."
-            className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-transparent transition-all"
-          />
-        </div>
-      </div>
-
-      {/* Right: Actions */}
-      <div className="flex items-center gap-3 ml-6">
-        <button className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors relative">
-          <Bell size={20} />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full"></span>
-        </button>
-        <button className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors">
-          <Settings size={20} />
-        </button>
-      </div>
-    </header>
+    <ArtitecHeader
+      largeSearch={true}
+      searchPlaceholder="Search properties by location, price, or features..."
+    />
   );
 }
 
@@ -689,7 +568,7 @@ export default function ExplorePage() {
   return (
     <div className="flex h-screen overflow-hidden bg-white">
       {/* Dark Sidebar */}
-      <Sidebar user={user} />
+      <ArtitecSideNav user={user} activePage="explore" />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA]">

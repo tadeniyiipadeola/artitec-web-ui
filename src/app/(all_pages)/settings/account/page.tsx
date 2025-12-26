@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Save, Camera, User, Bell, Shield, CreditCard, Mail } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import ArtitecEnhancedTopNav from '@/components/ArtitecEnhancedTopNav';
+import ArtitecHeader from '@/components/ArtitecHeader';
 import ArtitecSideNav from '@/components/ArtitecSideNav';
 
 export default function AccountSettingsPage() {
@@ -72,7 +72,7 @@ export default function AccountSettingsPage() {
       `}</style>
 
       {/* Top Navigation */}
-      <ArtitecEnhancedTopNav />
+      <ArtitecHeader settingsHref="/settings/account" />
 
       {/* Main Layout */}
       <div className="flex flex-1 overflow-hidden">

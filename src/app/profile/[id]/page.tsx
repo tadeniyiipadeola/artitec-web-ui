@@ -9,6 +9,7 @@ import CommunityProfile from '@/components/profiles/CommunityProfile';
 import BuilderProfile from '@/components/profiles/BuilderProfile';
 import BuyerProfile from '@/components/profiles/BuyerProfile';
 import SalesRepProfile from '@/components/profiles/SalesRepProfile';
+import AdminProfile from '@/components/profiles/AdminProfile';
 
 /**
  * DYNAMIC PROFILE ROUTE - /profile/[id]
@@ -55,38 +56,85 @@ export default function ProfilePage() {
         // ============================================================
         // PROFILE LOADER LOGIC
         // ============================================================
-        // 1. Fetch profile data by ID
-        // 2. Determine user type (buyer, builder, community, salesrep, admin)
-        // 3. Check privacy settings (buyers can be private)
-        // 4. Check if current user is the profile owner
-        // 5. Return appropriate data structure
-        //
-        // API call: GET /v1/profiles/{id}
-        // Response includes: type, isPublic, isOwner, profileData
+        // Try to fetch user data from backend, fallback to mock data if API doesn't exist yet
         // ============================================================
 
-        // TODO: Replace with actual API call
-        // const response = await fetch(`/api/v1/profiles/${profileId}`);
-        // const data = await response.json();
+        let userData;
+        let userRole = 'community_admin'; // Default to community_admin for demo
 
-        // Mock profile data for development
-        const mockProfile: ProfileData = {
+        try {
+          // Try to fetch actual user data from backend
+          const response = await fetch(`http://localhost:8000/v1/users/public/${profileId}`, {
+            credentials: 'include',
+          });
+
+          if (response.ok) {
+            userData = await response.json();
+            userRole = userData.role;
+          } else {
+            // API endpoint doesn't exist or returned error - use mock data
+            console.log('API endpoint not available, using mock data');
+            userData = null;
+          }
+        } catch (apiError) {
+          console.log('API call failed, using mock data:', apiError);
+          userData = null;
+        }
+
+        // If API call failed, use mock data
+        if (!userData) {
+          // Use current logged in user's data or default mock data
+          userData = {
+            id: profileId,
+            public_id: profileId,
+            role: user?.role || 'community_admin',
+            name: user?.name || 'Alex Sterling',
+            first_name: user?.firstName || 'Alex',
+            last_name: user?.lastName || 'Sterling',
+            email: user?.email || 'alex.sterling@community.dev',
+            bio: 'Passionate about building sustainable neighborhoods. Managing development phases and community outreach for The Highlands since 2019.',
+            title: 'Head of Community Operations',
+            community: 'The Highlands',
+            location: 'Portland, Oregon',
+            tenure: '4 Years at The Highlands',
+            followers: 1240,
+          };
+          userRole = userData.role;
+        }
+
+        // Map user role to profile type
+        const profileType = getUserTypeFromRole(userRole);
+
+        const profileData: ProfileData = {
           id: profileId,
           publicId: profileId,
-          type: getMockUserType(profileId),
-          isPublic: true,
-          isOwner: user?.public_id === profileId,
-          data: getMockProfileData(profileId),
+          type: profileType,
+          isPublic: true, // TODO: Check actual privacy settings from backend
+          isOwner: user?.id === userData.id || user?.public_id === profileId,
+          data: {
+            name: userData.name || `${userData.first_name || ''} ${userData.last_name || ''}`.trim(),
+            title: userData.title || formatRole(userRole),
+            email: userData.email,
+            avatar: userData.avatar_url,
+            coverPhoto: userData.cover_photo_url,
+            bio: userData.bio,
+            role: userRole,
+            community: userData.community,
+            location: userData.location,
+            tenure: userData.tenure,
+            followers: userData.followers,
+            ...userData,
+          },
         };
 
         // Check privacy for buyer profiles
-        if (mockProfile.type === 'buyer' && !mockProfile.isPublic && !mockProfile.isOwner) {
+        if (profileData.type === 'buyer' && !profileData.isPublic && !profileData.isOwner) {
           setError('This profile is private');
           setLoading(false);
           return;
         }
 
-        setProfile(mockProfile);
+        setProfile(profileData);
       } catch (err) {
         console.error('Error loading profile:', err);
         setError('Failed to load profile');
@@ -96,7 +144,7 @@ export default function ProfilePage() {
     };
 
     loadProfile();
-  }, [profileId, user?.public_id]);
+  }, [profileId, user?.id]);
 
   // Loading state
   if (loading) {
@@ -182,46 +230,47 @@ export default function ProfilePage() {
         />
       )}
       {profile.type === 'admin' && (
-        <div className="text-center py-20">
-          <p className="text-gray-600">Admin profiles are not public</p>
-        </div>
+        <AdminProfile
+          profileId={profile.publicId}
+          isOwner={profile.isOwner}
+          data={profile.data}
+        />
       )}
     </div>
   );
 }
 
 /**
- * Mock helper to determine user type based on ID
- * In production, this comes from the API response
+ * Helper to map user role to profile type
+ * Maps backend role to frontend profile component type
  */
-function getMockUserType(id: string): UserType {
-  // For demo purposes, determine type from ID pattern
-  // In production, this comes from the API
-  if (id.startsWith('comm')) return 'community';
-  if (id.startsWith('build')) return 'builder';
-  if (id.startsWith('sales')) return 'sales_rep';
-  if (id.startsWith('admin')) return 'admin';
-  return 'buyer';
+function getUserTypeFromRole(role: string): UserType {
+  // Map community_admin to admin type for profile rendering
+  if (role === 'community_admin') return 'admin';
+
+  // Direct mappings
+  const roleMap: Record<string, UserType> = {
+    'buyer': 'buyer',
+    'builder': 'builder',
+    'community': 'community',
+    'sales_rep': 'sales_rep',
+    'admin': 'admin',
+  };
+
+  return roleMap[role] || 'buyer';
 }
 
 /**
- * Mock helper to generate profile data
- * In production, this comes from the API response
+ * Helper to format role names for display
  */
-function getMockProfileData(id: string): any {
-  const type = getMockUserType(id);
-
-  // Return mock data based on type
-  // This will be replaced with actual API data
-  return {
-    // Basic info present in all profiles
-    name: `Mock ${type.charAt(0).toUpperCase() + type.slice(1)}`,
-    avatar: null,
-    coverPhoto: null,
-    bio: 'This is a mock profile for development purposes.',
-    verified: true,
-    followers: Math.floor(Math.random() * 10000),
-    following: Math.floor(Math.random() * 1000),
-    // Type-specific data would be added here
+function formatRole(role: string): string {
+  const roleMap: Record<string, string> = {
+    'buyer': 'Buyer',
+    'builder': 'Builder',
+    'community': 'Community',
+    'community_admin': 'Community Admin',
+    'sales_rep': 'Sales Representative',
+    'admin': 'Administrator',
   };
+  return roleMap[role] || role.split('_').map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
 }

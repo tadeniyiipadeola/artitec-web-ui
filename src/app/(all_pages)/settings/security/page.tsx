@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Save, Lock, Shield, Smartphone, Monitor, MapPin, Eye, EyeOff, Check, X, User, Bell, CreditCard } from 'lucide-react';
 import { useAuth } from '@/contexts/AuthContext';
-import ArtitecEnhancedTopNav from '@/components/ArtitecEnhancedTopNav';
+import ArtitecHeader from '@/components/ArtitecHeader';
 import ArtitecSideNav from '@/components/ArtitecSideNav';
 
 export default function SecurityPage() {
@@ -108,7 +108,7 @@ export default function SecurityPage() {
       `}</style>
 
       {/* Top Navigation */}
-      <ArtitecEnhancedTopNav />
+      <ArtitecHeader settingsHref="/settings/account" />
 
       {/* Main Layout */}
       <div className="flex flex-1 overflow-hidden">

@@ -1,8 +1,9 @@
 'use client';
 
 import React, { useRef, useEffect, useState } from 'react';
-import { Stage, Layer, Image as KonvaImage, Line, Circle, Text } from 'react-konva';
+import { Stage, Layer, Image as KonvaImage, Line, Circle, Text, Arrow, Group } from 'react-konva';
 import type { Lot, Coordinate } from '@/types/phases';
+import { Maximize2, Minimize2, RotateCcw, Navigation } from 'lucide-react';
 
 interface PhaseMapCanvasProps {
   imageUrl: string;
@@ -11,8 +12,9 @@ interface PhaseMapCanvasProps {
   onSelectLot: (lot: Lot | null) => void;
   onBoundaryComplete: (points: Coordinate[]) => void;
   onBoundaryUpdate?: (lotId: number, points: Coordinate[]) => Promise<void>;
-  colorMode?: 'status' | 'builder'; // New prop for color mode
+  colorMode?: 'status' | 'builder'; // Color mode for lots
   builders?: any[]; // Builder data for color mapping
+  streetNames?: Array<{ text: string; x: number; y: number }>; // Street name labels
 }
 
 const STATUS_COLORS: Record<string, string> = {
@@ -104,8 +106,10 @@ export default function PhaseMapCanvas({
   onBoundaryUpdate,
   colorMode = 'status', // Default to status colors
   builders = [],
+  streetNames: initialStreetNames = [],
 }: PhaseMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<any>(null);
   const [dimensions, setDimensions] = useState({ width: 800, height: 600 });
   const [isDrawing, setIsDrawing] = useState(false);
   const [currentPoints, setCurrentPoints] = useState<Coordinate[]>([]);
@@ -118,12 +122,105 @@ export default function PhaseMapCanvas({
   const [hoveredVertexIndex, setHoveredVertexIndex] = useState<number | null>(null);
   const [mousePos, setMousePos] = useState<{ x: number; y: number } | null>(null);
 
+  // New state for enhanced features
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [stagePos, setStagePos] = useState({ x: 0, y: 0 });
+  const [stageScale, setStageScale] = useState(1);
+  const [showCompass, setShowCompass] = useState(true);
+  const [showStreetNames, setShowStreetNames] = useState(initialStreetNames.length > 0);
+  const [streetNames, setStreetNames] = useState<Array<{ text: string; x: number; y: number }>>(initialStreetNames);
+  const [currentColorMode, setCurrentColorMode] = useState<'status' | 'builder'>(colorMode || 'status');
+
   // Get color for a lot based on current color mode
   const getLotColor = (lot: Lot): string => {
-    if (colorMode === 'builder') {
+    if (currentColorMode === 'builder') {
       return getBuilderColor(lot.builder_id || lot.builder);
     }
     return STATUS_COLORS[lot.status] || STATUS_COLORS.available;
+  };
+
+  // Calculate lot area in square feet (assuming coordinates are in pixels and we have a scale factor)
+  const calculateLotArea = (coords: Coordinate[]): number => {
+    if (coords.length < 3) return 0;
+    let area = 0;
+    for (let i = 0; i < coords.length; i++) {
+      const j = (i + 1) % coords.length;
+      area += coords[i].x * coords[j].y;
+      area -= coords[j].x * coords[i].y;
+    }
+    return Math.abs(area / 2);
+  };
+
+  // Get lot dimensions (width x height)
+  const getLotDimensions = (coords: Coordinate[]): { width: number; height: number } => {
+    if (coords.length === 0) return { width: 0, height: 0 };
+    const xs = coords.map(c => c.x);
+    const ys = coords.map(c => c.y);
+    return {
+      width: Math.max(...xs) - Math.min(...xs),
+      height: Math.max(...ys) - Math.min(...ys)
+    };
+  };
+
+  // Toggle fullscreen
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      containerRef.current?.requestFullscreen();
+      setIsFullscreen(true);
+    } else {
+      document.exitFullscreen();
+      setIsFullscreen(false);
+    }
+  };
+
+  // Reset view to default position and zoom
+  const resetView = () => {
+    setStagePos({ x: 0, y: 0 });
+    setStageScale(1);
+  };
+
+  // Handle zoom with mouse wheel
+  const handleWheel = (e: any) => {
+    e.evt.preventDefault();
+    const scaleBy = 1.1;
+    const stage = e.target.getStage();
+    const oldScale = stage.scaleX();
+    const pointer = stage.getPointerPosition();
+
+    const mousePointTo = {
+      x: (pointer.x - stage.x()) / oldScale,
+      y: (pointer.y - stage.y()) / oldScale,
+    };
+
+    const newScale = e.evt.deltaY < 0 ? oldScale * scaleBy : oldScale / scaleBy;
+    const clampedScale = Math.max(0.5, Math.min(5, newScale));
+
+    setStageScale(clampedScale);
+    setStagePos({
+      x: pointer.x - mousePointTo.x * clampedScale,
+      y: pointer.y - mousePointTo.y * clampedScale,
+    });
+  };
+
+  // Toggle color mode
+  const toggleColorMode = () => {
+    setCurrentColorMode(prev => prev === 'status' ? 'builder' : 'status');
+  };
+
+  // Get unique builders from lots for legend
+  const getUniqueBuilders = () => {
+    const builderMap = new Map();
+    lots.forEach(lot => {
+      const builderId = lot.builder_id || lot.builder;
+      if (builderId && !builderMap.has(builderId)) {
+        builderMap.set(builderId, {
+          id: builderId,
+          name: lot.builder_name || `Builder ${builderId}`,
+          color: getBuilderColor(builderId)
+        });
+      }
+    });
+    return Array.from(builderMap.values());
   };
 
   // Handle canvas resize
@@ -146,14 +243,9 @@ export default function PhaseMapCanvas({
       return;
     }
 
-    // If clicking on a lot polygon, select it
-    if (e.target.name() === 'lot-polygon') {
-      const lotId = e.target.attrs.lotId;
-      const lot = lots.find((l) => l.id === lotId);
-      if (lot) {
-        onSelectLot(lot);
-        return;
-      }
+    // If clicking on a lot dot, select it (handled by Circle's onClick)
+    if (e.target.name() === 'lot-dot') {
+      return; // Selection is handled in the Circle's onClick
     }
 
     // If not drawing, deselect
@@ -310,9 +402,70 @@ export default function PhaseMapCanvas({
 
   return (
     <div ref={containerRef} className="relative">
+      {/* Top control bar - Fullscreen, Reset, Color Mode */}
+      <div className="absolute top-4 left-4 z-20 flex items-center space-x-2">
+        {/* Color Mode Toggle */}
+        <button
+          onClick={toggleColorMode}
+          className="px-3 py-2 bg-white/90 backdrop-blur-sm text-gray-700 rounded-lg text-sm font-semibold hover:bg-white shadow-md border border-gray-200 transition-all flex items-center space-x-1"
+          title={`Switch to ${currentColorMode === 'status' ? 'Builder' : 'Status'} colors`}
+        >
+          <span>{currentColorMode === 'status' ? '🎨 Status' : '🏗️ Builder'}</span>
+        </button>
+
+        {/* Street Names Toggle */}
+        <button
+          onClick={() => setShowStreetNames(!showStreetNames)}
+          className={`px-3 py-2 rounded-lg text-xs font-semibold shadow-md border transition-all ${
+            showStreetNames
+              ? 'bg-indigo-500 text-white border-indigo-600'
+              : 'bg-white/90 backdrop-blur-sm text-gray-700 border-gray-200'
+          }`}
+          title="Toggle street name labels"
+        >
+          📍 Streets
+        </button>
+
+        {/* Compass Toggle */}
+        <button
+          onClick={() => setShowCompass(!showCompass)}
+          className={`p-2 rounded-lg text-sm font-semibold shadow-md border transition-all ${
+            showCompass
+              ? 'bg-blue-500 text-white border-blue-600'
+              : 'bg-white/90 backdrop-blur-sm text-gray-700 border-gray-200'
+          }`}
+          title="Toggle compass"
+        >
+          <Navigation size={18} />
+        </button>
+
+        {/* Reset View */}
+        <button
+          onClick={resetView}
+          className="p-2 bg-white/90 backdrop-blur-sm text-gray-700 rounded-lg text-sm font-semibold hover:bg-white shadow-md border border-gray-200 transition-all"
+          title="Reset view (zoom: 100%)"
+        >
+          <RotateCcw size={18} />
+        </button>
+
+        {/* Fullscreen Toggle */}
+        <button
+          onClick={toggleFullscreen}
+          className="p-2 bg-white/90 backdrop-blur-sm text-gray-700 rounded-lg text-sm font-semibold hover:bg-white shadow-md border border-gray-200 transition-all"
+          title={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'}
+        >
+          {isFullscreen ? <Minimize2 size={18} /> : <Maximize2 size={18} />}
+        </button>
+
+        {/* Zoom indicator */}
+        <div className="px-3 py-2 bg-white/90 backdrop-blur-sm rounded-lg text-sm font-semibold shadow-md border border-gray-200">
+          {Math.round(stageScale * 100)}%
+        </div>
+      </div>
+
       {/* Drawing/Edit controls */}
       {isEditMode ? (
-        <div className="mb-4 bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-2xl p-4">
+        <div className="mb-4 mt-16 bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 rounded-2xl p-4">
           <div className="flex items-center justify-between mb-3">
             <div>
               <p className="text-sm font-semibold text-blue-900">
@@ -339,7 +492,7 @@ export default function PhaseMapCanvas({
           </div>
         </div>
       ) : !isDrawing ? (
-        <div className="mb-4 bg-gradient-to-r from-gold-light/20 to-gold-mid/20 border border-gold-mid rounded-2xl p-4">
+        <div className="mb-4 mt-16 bg-gradient-to-r from-gold-light/20 to-gold-mid/20 border border-gold-mid rounded-2xl p-4">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-sm font-semibold text-gray-900 mb-1">
@@ -368,7 +521,7 @@ export default function PhaseMapCanvas({
           </div>
         </div>
       ) : (
-        <div className="mb-4 bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 rounded-2xl p-4">
+        <div className="mb-4 mt-16 bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 rounded-2xl p-4">
           <div className="flex items-center justify-between mb-3">
             <div>
               <p className="text-sm font-semibold text-green-900">Drawing lot boundary</p>
@@ -401,11 +554,21 @@ export default function PhaseMapCanvas({
         style={{ cursor: hoveredLot ? 'pointer' : 'default' }}
       >
         <Stage
+          ref={stageRef}
           width={dimensions.width}
           height={dimensions.height}
           onClick={handleStageClick}
           onDblClick={handleDoubleClick}
           onMouseMove={handleMouseMove}
+          onWheel={handleWheel}
+          scaleX={stageScale}
+          scaleY={stageScale}
+          x={stagePos.x}
+          y={stagePos.y}
+          draggable={!isDrawing && !isEditMode}
+          onDragEnd={(e) => {
+            setStagePos({ x: e.target.x(), y: e.target.y() });
+          }}
         >
           <Layer>
             {/* Background Image */}
@@ -426,52 +589,92 @@ export default function PhaseMapCanvas({
                 const isSelected = selectedLot?.id === lot.id;
                 const isHovered = hoveredLot?.id === lot.id;
                 const color = getLotColor(lot);
+                const centroid = getCentroid(lot.boundaryCoordinates);
 
                 return (
                   <React.Fragment key={lot.id}>
-                    {/* Polygon */}
-                    <Line
-                      name="lot-polygon"
+                    {/* Lot Dot/Circle */}
+                    <Circle
+                      name="lot-dot"
                       lotId={lot.id}
-                      points={getFlatPoints(lot.boundaryCoordinates)}
-                      closed
+                      x={centroid.x}
+                      y={centroid.y}
+                      radius={isSelected ? 16 : isHovered ? 14 : 10}
                       fill={color}
-                      opacity={isSelected ? 0.7 : isHovered ? 0.6 : 0.4}
-                      stroke={isHovered || isSelected ? '#ffffff' : color}
-                      strokeWidth={isSelected ? 5 : isHovered ? 4 : 2}
-                      dash={lot.status === 'reserved' ? [10, 5] : undefined}
-                      shadowColor={isHovered || isSelected ? '#000000' : color}
-                      shadowBlur={isHovered || isSelected ? 15 : 5}
-                      shadowOpacity={isHovered || isSelected ? 0.6 : 0.3}
-                      shadowOffsetX={isHovered || isSelected ? 0 : 2}
-                      shadowOffsetY={isHovered || isSelected ? 0 : 2}
+                      stroke={isHovered || isSelected ? '#ffffff' : '#1F2937'}
+                      strokeWidth={isSelected ? 4 : isHovered ? 3 : 2}
+                      shadowColor="#000000"
+                      shadowBlur={isHovered || isSelected ? 15 : 8}
+                      shadowOpacity={0.6}
                       onMouseEnter={() => setHoveredLot(lot)}
                       onMouseLeave={() => setHoveredLot(null)}
+                      onClick={() => onSelectLot(lot)}
                     />
 
                     {/* Lot Number Label */}
                     {(() => {
-                      const centroid = getCentroid(lot.boundaryCoordinates);
+                      const area = calculateLotArea(lot.boundaryCoordinates);
+                      const dimensions = getLotDimensions(lot.boundaryCoordinates);
+                      const showDetails = isHovered || isSelected;
+
                       return (
-                        <Text
-                          x={centroid.x}
-                          y={centroid.y}
-                          offsetX={0}
-                          offsetY={0}
-                          align="center"
-                          verticalAlign="middle"
-                          text={lot.lotNumber}
-                          fontSize={isHovered || isSelected ? 20 : 16}
-                          fontStyle="bold"
-                          fontFamily="Arial, sans-serif"
-                          fill={isHovered || isSelected ? '#ffffff' : '#1F2937'}
-                          stroke={isHovered || isSelected ? '#000000' : '#ffffff'}
-                          strokeWidth={isHovered || isSelected ? 3 : 2}
-                          shadowColor="#000000"
-                          shadowBlur={isHovered || isSelected ? 8 : 4}
-                          shadowOpacity={0.8}
-                          listening={false}
-                        />
+                        <>
+                          <Text
+                            x={centroid.x}
+                            y={centroid.y - (showDetails ? 30 : 20)}
+                            offsetX={0}
+                            offsetY={0}
+                            align="center"
+                            verticalAlign="middle"
+                            text={lot.lotNumber}
+                            fontSize={isHovered || isSelected ? 16 : 14}
+                            fontStyle="bold"
+                            fontFamily="Arial, sans-serif"
+                            fill={isHovered || isSelected ? '#1F2937' : '#4B5563'}
+                            stroke="#ffffff"
+                            strokeWidth={3}
+                            shadowColor="#000000"
+                            shadowBlur={4}
+                            shadowOpacity={0.5}
+                            listening={false}
+                          />
+                          {showDetails && lot.sqft && (
+                            <Text
+                              x={centroid.x}
+                              y={centroid.y - 10}
+                              align="center"
+                              text={`${lot.sqft.toLocaleString()} sqft`}
+                              fontSize={11}
+                              fontStyle="normal"
+                              fontFamily="Arial, sans-serif"
+                              fill="#1F2937"
+                              stroke="#ffffff"
+                              strokeWidth={3}
+                              shadowColor="#000000"
+                              shadowBlur={4}
+                              shadowOpacity={0.5}
+                              listening={false}
+                            />
+                          )}
+                          {showDetails && dimensions.width > 0 && (
+                            <Text
+                              x={centroid.x}
+                              y={centroid.y + 5}
+                              align="center"
+                              text={`${Math.round(dimensions.width)} × ${Math.round(dimensions.height)}`}
+                              fontSize={10}
+                              fontStyle="normal"
+                              fontFamily="Arial, sans-serif"
+                              fill="#6B7280"
+                              stroke="#ffffff"
+                              strokeWidth={3}
+                              shadowColor="#000000"
+                              shadowBlur={4}
+                              shadowOpacity={0.5}
+                              listening={false}
+                            />
+                          )}
+                        </>
                       );
                     })()}
                   </React.Fragment>
@@ -481,35 +684,7 @@ export default function PhaseMapCanvas({
             {/* Current Drawing */}
             {isDrawing && currentPoints.length > 0 && (
               <>
-                {/* Lines connecting the points */}
-                {currentPoints.length >= 2 && (
-                  <Line
-                    points={currentPoints.flatMap((p) => [p.x, p.y])}
-                    stroke="#D4B038"
-                    strokeWidth={3}
-                    dash={[5, 5]}
-                    listening={false}
-                  />
-                )}
-
-                {/* Preview line from last point to cursor */}
-                {currentPoints.length >= 1 && mousePos && (
-                  <Line
-                    points={[
-                      currentPoints[currentPoints.length - 1].x,
-                      currentPoints[currentPoints.length - 1].y,
-                      mousePos.x,
-                      mousePos.y,
-                    ]}
-                    stroke="#D4B038"
-                    strokeWidth={2}
-                    dash={[10, 5]}
-                    opacity={0.6}
-                    listening={false}
-                  />
-                )}
-
-                {/* Point markers */}
+                {/* Point markers only - no connecting lines */}
                 {currentPoints.map((point, index) => (
                   <Circle
                     key={index}
@@ -530,45 +705,6 @@ export default function PhaseMapCanvas({
             {/* Edit Mode - Draggable Vertices */}
             {isEditMode && editingLot && editingPoints.length > 0 && (
               <>
-                <Line
-                  points={getFlatPoints(editingPoints)}
-                  closed
-                  fill="#3B82F6"
-                  opacity={0.3}
-                  stroke="#2563EB"
-                  strokeWidth={3}
-                />
-
-                {editingPoints.map((point, index) => {
-                  const nextPoint = editingPoints[(index + 1) % editingPoints.length];
-                  return (
-                    <Line
-                      key={`segment-${index}`}
-                      points={[
-                        point.x * imageScale,
-                        point.y * imageScale,
-                        nextPoint.x * imageScale,
-                        nextPoint.y * imageScale,
-                      ]}
-                      stroke="#60A5FA"
-                      strokeWidth={8}
-                      opacity={0.3}
-                      onClick={(e) => handleLineSegmentClick(e, index)}
-                      onMouseEnter={(e) => {
-                        e.target.opacity(0.7);
-                        e.target.strokeWidth(12);
-                        const container = e.target.getStage()?.container();
-                        if (container) container.style.cursor = 'crosshair';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.target.opacity(0.3);
-                        e.target.strokeWidth(8);
-                        const container = e.target.getStage()?.container();
-                        if (container) container.style.cursor = 'default';
-                      }}
-                    />
-                  );
-                })}
 
                 {editingPoints.map((point, index) => {
                   const isHovered = hoveredVertexIndex === index;
@@ -619,42 +755,147 @@ export default function PhaseMapCanvas({
                 ))}
               </>
             )}
+
+            {/* Street Name Labels */}
+            {showStreetNames && streetNames.length > 0 && (
+              <>
+                {streetNames.map((street, index) => (
+                  <Group key={index} x={street.x * imageScale} y={street.y * imageScale}>
+                    {/* Background for street name */}
+                    <Text
+                      text={street.text}
+                      fontSize={14}
+                      fontStyle="bold"
+                      fontFamily="Arial, sans-serif"
+                      fill="#1E40AF"
+                      stroke="#ffffff"
+                      strokeWidth={4}
+                      shadowColor="#000000"
+                      shadowBlur={6}
+                      shadowOpacity={0.6}
+                      align="center"
+                      listening={false}
+                    />
+                  </Group>
+                ))}
+              </>
+            )}
+
+            {/* Compass/Direction Indicator */}
+            {showCompass && (
+              <Group x={dimensions.width - 60} y={60}>
+                {/* Compass background circle */}
+                <Circle
+                  radius={35}
+                  fill="white"
+                  opacity={0.9}
+                  shadowColor="black"
+                  shadowBlur={10}
+                  shadowOpacity={0.3}
+                />
+
+                {/* North arrow */}
+                <Arrow
+                  points={[0, 10, 0, -20]}
+                  pointerLength={8}
+                  pointerWidth={8}
+                  fill="#DC2626"
+                  stroke="#DC2626"
+                  strokeWidth={2}
+                  shadowColor="black"
+                  shadowBlur={2}
+                  shadowOpacity={0.5}
+                />
+
+                {/* South marker */}
+                <Line
+                  points={[0, 15, 0, 25]}
+                  stroke="#6B7280"
+                  strokeWidth={3}
+                />
+
+                {/* N label */}
+                <Text
+                  x={0}
+                  y={-30}
+                  text="N"
+                  fontSize={16}
+                  fontStyle="bold"
+                  fill="#DC2626"
+                  align="center"
+                  offsetX={6}
+                  listening={false}
+                />
+
+                {/* E, W, S labels */}
+                <Text x={20} y={-5} text="E" fontSize={12} fill="#6B7280" listening={false} />
+                <Text x={-25} y={-5} text="W" fontSize={12} fill="#6B7280" listening={false} />
+                <Text x={-3} y={25} text="S" fontSize={12} fill="#6B7280" listening={false} />
+              </Group>
+            )}
           </Layer>
         </Stage>
       </div>
 
-      {/* Legend */}
+      {/* Dynamic Legend */}
       <div className="mt-4 bg-gray-50 border border-gray-200 rounded-2xl p-4">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Legend</p>
-          <div className="flex items-center space-x-6">
-            <div className="flex items-center space-x-2">
-              <div className="w-5 h-5 bg-green-500 rounded shadow-sm border border-green-600"></div>
-              <span className="text-sm text-gray-700">Available</span>
+          <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">
+            Legend {currentColorMode === 'builder' ? '- Builders' : '- Status'}
+          </p>
+
+          {currentColorMode === 'status' ? (
+            <div className="flex items-center flex-wrap gap-4">
+              <div className="flex items-center space-x-2">
+                <div className="w-5 h-5 bg-green-500 rounded shadow-sm border border-green-600"></div>
+                <span className="text-sm text-gray-700">Available</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div
+                  className="w-5 h-5 bg-gold-mid rounded shadow-sm border border-gold-deep"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.4) 4px, rgba(255,255,255,0.4) 8px)',
+                  }}
+                ></div>
+                <span className="text-sm text-gray-700">Reserved</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div className="w-5 h-5 bg-gray-500 rounded shadow-sm border border-gray-600"></div>
+                <span className="text-sm text-gray-700">Sold</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div className="w-5 h-5 bg-red-600 rounded shadow-sm border border-red-700"></div>
+                <span className="text-sm text-gray-700">Unavailable</span>
+              </div>
+              <div className="flex items-center space-x-2">
+                <div className="w-5 h-5 bg-amber-500 rounded shadow-sm border border-amber-600"></div>
+                <span className="text-sm text-gray-700">On Hold</span>
+              </div>
             </div>
-            <div className="flex items-center space-x-2">
-              <div
-                className="w-5 h-5 bg-gold-mid rounded shadow-sm border border-gold-deep"
-                style={{
-                  backgroundImage:
-                    'repeating-linear-gradient(45deg, transparent, transparent 4px, rgba(255,255,255,0.4) 4px, rgba(255,255,255,0.4) 8px)',
-                }}
-              ></div>
-              <span className="text-sm text-gray-700">Reserved</span>
+          ) : (
+            <div className="flex items-center flex-wrap gap-4">
+              {getUniqueBuilders().length > 0 ? (
+                getUniqueBuilders().map((builder) => (
+                  <div key={builder.id} className="flex items-center space-x-2">
+                    <div
+                      className="w-5 h-5 rounded shadow-sm border-2"
+                      style={{
+                        backgroundColor: builder.color,
+                        borderColor: builder.color,
+                      }}
+                    ></div>
+                    <span className="text-sm text-gray-700">{builder.name}</span>
+                  </div>
+                ))
+              ) : (
+                <div className="flex items-center space-x-2">
+                  <div className="w-5 h-5 bg-gray-400 rounded shadow-sm border border-gray-500"></div>
+                  <span className="text-sm text-gray-500 italic">No builders assigned yet</span>
+                </div>
+              )}
             </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-5 h-5 bg-gray-500 rounded shadow-sm border border-gray-600"></div>
-              <span className="text-sm text-gray-700">Sold</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-5 h-5 bg-red-600 rounded shadow-sm border border-red-700"></div>
-              <span className="text-sm text-gray-700">Unavailable</span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <div className="w-5 h-5 bg-amber-500 rounded shadow-sm border border-amber-600"></div>
-              <span className="text-sm text-gray-700">On Hold</span>
-            </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

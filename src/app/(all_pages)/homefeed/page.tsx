@@ -14,19 +14,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { logger, createLogContext } from '@/utils/logger';
-import {
-  Home,
-  Search,
-  BarChart2,
-  Users,
-  Bell,
-  Settings,
-  Menu,
-  PlusCircle,
-  LayoutGrid,
-  ChevronsUpDown,
-} from 'lucide-react';
-import Link from 'next/link';
+import ArtitecSideNav from '@/components/ArtitecSideNav';
+import ArtitecHeader from '@/components/ArtitecHeader';
 
 // MARK: - Types
 interface FeedUser {
@@ -167,7 +156,7 @@ export default function HomePageView() {
   return (
     <div className="flex h-screen overflow-hidden bg-white">
       {/* Dark Sidebar */}
-      <Sidebar user={user} />
+      <ArtitecSideNav user={user} activePage="homefeed" />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA]">
@@ -230,8 +219,33 @@ export default function HomePageView() {
         </div>
 
         {/* Right Sidebar - Trending & Suggestions (Desktop only) */}
-        <aside className="hidden xl:block xl:w-80 flex-shrink-0 pr-6">
-          <div className="sticky top-24 space-y-6">
+        <aside className="hidden xl:block xl:w-96 flex-shrink-0 pr-8 pl-4">
+          <div className="space-y-6 mt-4">
+
+            {/* Suggested Builders */}
+            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+              <h3 className="text-base font-semibold text-gray-900 mb-4">Suggested Builders</h3>
+              <div className="space-y-4">
+                {suggestedBuilders.map((builder) => (
+                  <div key={builder.id} className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="h-10 w-10 rounded-full bg-gray-100 overflow-hidden">
+                        <img src={builder.avatar} alt="" className="h-full w-full object-cover" />
+                      </div>
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-gray-900">{builder.name}</span>
+                        <span className="text-xs text-gray-500">{builder.location}</span>
+                      </div>
+                    </div>
+                    <button className="text-amber-500 hover:bg-amber-50 p-1.5 rounded-full transition">
+                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
+                      </svg>
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
 
             {/* Trending Communities */}
             <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
@@ -285,31 +299,6 @@ export default function HomePageView() {
               </button>
             </div>
 
-            {/* Suggested Builders */}
-            <div className="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-              <h3 className="text-base font-semibold text-gray-900 mb-4">Suggested Builders</h3>
-              <div className="space-y-4">
-                {suggestedBuilders.map((builder) => (
-                  <div key={builder.id} className="flex items-center justify-between">
-                    <div className="flex items-center gap-3">
-                      <div className="h-10 w-10 rounded-full bg-gray-100 overflow-hidden">
-                        <img src={builder.avatar} alt="" className="h-full w-full object-cover" />
-                      </div>
-                      <div className="flex flex-col">
-                        <span className="text-sm font-medium text-gray-900">{builder.name}</span>
-                        <span className="text-xs text-gray-500">{builder.location}</span>
-                      </div>
-                    </div>
-                    <button className="text-amber-500 hover:bg-amber-50 p-1.5 rounded-full transition">
-                      <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" />
-                      </svg>
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-
             {/* Footer Links */}
             <div className="flex flex-wrap gap-x-3 gap-y-1 px-2">
               <a href="#" className="text-xs text-gray-400 hover:underline">Privacy</a>
@@ -334,169 +323,12 @@ export default function HomePageView() {
   );
 }
 
-// MARK: - Sidebar Component
-function Sidebar({ user }: { user: any }) {
-  return (
-    <aside className="w-64 bg-[#0F1117] text-gray-400 hidden lg:flex flex-col flex-shrink-0 z-20 border-r border-gray-800">
-      {/* Logo */}
-      <div className="h-16 flex items-center px-5 border-b border-gray-800/50">
-        <Link href="/homefeed" className="flex items-center gap-2.5 text-white">
-          <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-black shadow-lg shadow-amber-500/20">
-            <LayoutGrid size={18} />
-          </div>
-          <span className="text-lg font-bold tracking-tight">Artitec</span>
-        </Link>
-      </div>
-
-      {/* Navigation */}
-      <nav className="flex-1 px-3 py-6 space-y-0.5 overflow-y-auto custom-scrollbar">
-        <div className="mb-6 px-3">
-          <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest mb-3 pl-2">
-            Platform
-          </p>
-          <NavLink href="/homefeed" icon={<Home size={18} />} active>
-            Home Feed
-          </NavLink>
-          <NavLink href="/explore" icon={<Search size={18} />}>
-            Explore
-          </NavLink>
-          <NavLink href="/activity" icon={<BarChart2 size={18} />}>
-            Activity
-          </NavLink>
-        </div>
-
-        <div className="mb-6 px-3">
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest pl-2">
-              Communities
-            </p>
-            <button className="text-gray-500 hover:text-amber-500 transition-colors">
-              <PlusCircle size={14} />
-            </button>
-          </div>
-          <NavLink
-            href="/homefeed/profiles/community/CMY-1"
-            icon={<Users size={18} />}
-          >
-            The Highlands
-          </NavLink>
-          <NavLink
-            href="/homefeed/profiles/community/CMY-2"
-            icon={<Users size={18} />}
-          >
-            Oak Valley
-          </NavLink>
-          <button className="w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-gray-500 hover:text-white hover:bg-white/5 rounded-md transition-all group mt-2">
-            <span className="text-xs">View all communities</span>
-          </button>
-        </div>
-      </nav>
-
-      {/* Profile Section */}
-      <div className="p-4 border-t border-gray-800/50">
-        <button className="flex items-center gap-3 w-full p-2 rounded-md hover:bg-white/5 transition-colors text-left group">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-black font-semibold text-xs shadow-lg shadow-orange-500/20 group-hover:scale-105 transition-transform">
-            {user?.full_name
-              ? user.full_name
-                  .split(' ')
-                  .map((n: string) => n[0])
-                  .join('')
-                  .toUpperCase()
-                  .slice(0, 2)
-              : 'U'}
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-white truncate">
-              {user?.full_name || 'User'}
-            </p>
-            <p className="text-xs text-gray-500 truncate">{user?.email || 'user@artitec.io'}</p>
-          </div>
-          <ChevronsUpDown size={14} className="text-gray-500" />
-        </button>
-      </div>
-    </aside>
-  );
-}
-
 // MARK: - Header Component
 function Header() {
   return (
-    <header className="h-16 bg-white border-b border-gray-200 flex items-center justify-between px-6 sticky top-0 z-30 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
-      {/* Left */}
-      <div className="flex items-center gap-4 flex-1">
-        <h1 className="text-xl font-bold text-slate-900 hidden sm:block">Home Feed</h1>
-
-        {/* Mobile Menu Button */}
-        <button className="lg:hidden p-2 text-gray-500 hover:bg-gray-100 rounded-md">
-          <Menu size={20} />
-        </button>
-      </div>
-
-      {/* Header Actions */}
-      <div className="flex items-center gap-3">
-        {/* Search Bar */}
-        <div className="hidden sm:flex relative group">
-          <Search
-            size={15}
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-          />
-          <input
-            type="text"
-            placeholder="Search..."
-            className="pl-9 pr-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-slate-900/10 focus:border-slate-300 w-48 transition-all focus:w-64 placeholder:text-gray-400 text-slate-700"
-          />
-          <div className="absolute right-2 top-1/2 -translate-y-1/2">
-            <span className="text-[10px] text-gray-400 border border-gray-200 rounded px-1.5 py-0.5">
-              ⌘K
-            </span>
-          </div>
-        </div>
-
-        <div className="h-5 w-px bg-gray-200 mx-1 hidden sm:block" />
-
-        {/* Notifications */}
-        <button className="text-gray-400 hover:text-slate-900 transition-colors relative p-1.5 hover:bg-gray-100 rounded-md">
-          <Bell size={18} />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border-2 border-white" />
-        </button>
-
-        {/* Settings */}
-        <button className="text-gray-400 hover:text-slate-900 transition-colors p-1.5 hover:bg-gray-100 rounded-md">
-          <Settings size={18} />
-        </button>
-      </div>
-    </header>
-  );
-}
-
-// MARK: - NavLink Component
-function NavLink({
-  href,
-  icon,
-  children,
-  active = false,
-}: {
-  href: string;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-  active?: boolean;
-}) {
-  const isActive = active;
-
-  return (
-    <Link
-      href={href}
-      className={`flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-all group ${
-        isActive
-          ? 'text-white bg-white/10 shadow-sm border border-white/5'
-          : 'hover:text-white hover:bg-white/5'
-      }`}
-    >
-      <span className={isActive ? 'text-amber-500' : 'group-hover:text-white transition-colors'}>
-        {icon}
-      </span>
-      {children}
-    </Link>
+    <ArtitecHeader>
+      <h1 className="text-xl font-bold text-slate-900 hidden sm:block">Home Feed</h1>
+    </ArtitecHeader>
   );
 }
 
