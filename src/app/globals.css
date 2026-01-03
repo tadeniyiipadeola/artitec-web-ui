@@ -10,6 +10,7 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-franklin: var(--font-franklin);
 
   /* Artitec Brand Colors (EXACT match to Swift ArtitecColors) */
   --color-gold-light: #FFEFB5;  /* goldLight: rgb(255, 239, 181) - shimmer */
@@ -19,6 +20,17 @@
   --color-navy-deep: #0D1C29;   /* deepNavy: rgb(13, 28, 41) - dark BG */
   --color-off-white: #FAFAF5;   /* offWhite: rgb(250, 250, 245) - light BG */
 
+  /* Brand Color Palette (Extended for form components) */
+  --color-brand-50: #fffaeb;
+  --color-brand-100: #fff3c7;
+  --color-brand-200: #ffe58a;
+  --color-brand-300: #ffd04d;
+  --color-brand-400: #f5c430;  /* Gold Primary */
+  --color-brand-500: #d9a20b;
+  --color-brand-600: #b47d06;
+  --color-brand-900: #633c10;
+  --color-brand-950: #392005;
+
   /* Gradient definitions matching Swift gradients */
   --gradient-gold: linear-gradient(135deg, #FFEFB5 0%, #D4B038 50%, #B88A21 100%);
   --gradient-app-icon: linear-gradient(135deg, #0D1C29 0%, #B88A21 50%, #D4B038 100%);
@@ -27,12 +39,7 @@
   --animate-blob: blob 20s infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+/* Dark mode colors removed - light mode only */
 
 body {
   background: var(--background);
@@ -248,4 +255,44 @@ body {
 
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.2);
+}
+
+/* Story Ring Gradients */
+.story-ring {
+  background: linear-gradient(45deg, #f5c430, #fffaeb);
+  padding: 2px;
+  border-radius: 1rem;
+}
+
+.story-ring-gray {
+  background: #27272a;
+  padding: 2px;
+  border-radius: 1rem;
+}
+
+/* Glass Navigation Effect */
+.glass-nav {
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Hide scrollbar utility */
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Snap scroll for stories */
+.snap-x {
+  scroll-snap-type: x mandatory;
+}
+
+.snap-start {
+  scroll-snap-align: start;
 }

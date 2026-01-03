@@ -5,12 +5,13 @@
  * New design with dark sidebar, clean header, and modern layout
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { usersService, communitiesService } from '@/services/api';
 import { User } from '@/types/api';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   Camera,
   Upload,
@@ -59,7 +60,13 @@ import {
   Heart,
   MessageCircle,
   Send,
+  ChevronLeft,
+  ChevronRight,
+  Volume2,
+  VolumeX,
+  Pause,
 } from 'lucide-react';
+import CommunitySideNav from '@/components/CommunitySideNav';
 import CommunityHeader from './components/CommunityHeader';
 
 type Tab = 'feed' | 'about' | 'members' | 'events' | 'media' | 'phases';
@@ -181,6 +188,7 @@ export default function CommunityProfilePage() {
   const params = useParams();
   const router = useRouter();
   const { user, adminMode } = useAuth();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('feed');
   const [communityAdmins, setCommunityAdmins] = useState<User[]>([]);
   const [loadingAdmins, setLoadingAdmins] = useState(false);
@@ -189,6 +197,21 @@ export default function CommunityProfilePage() {
   const [memberSearch, setMemberSearch] = useState<string>('');
   const [eventFilter, setEventFilter] = useState<string>('upcoming');
   const [mediaFilter, setMediaFilter] = useState<string>('all');
+  const [coverSlideIndex, setCoverSlideIndex] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isVideoMuted, setIsVideoMuted] = useState(true);
+  const [showCarousel, setShowCarousel] = useState(false);
+  const [videoEnded, setVideoEnded] = useState(false);
+  const [videoPlayer, setVideoPlayer] = useState<any>(null);
+  const playerInitialized = useRef(false);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [coverImages, setCoverImages] = useState<string[]>([]);
+  const [selectedCoverFiles, setSelectedCoverFiles] = useState<File[]>([]);
+  const [coverVideo, setCoverVideo] = useState<string | null>(null);
+  const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
+  const profileInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
 
   // Mock community data - replace with actual API call
   const getCommunityData = (id: string) => {
@@ -213,10 +236,19 @@ We host weekly challenges, monthly meetups, and an annual showcase of our member
           followers: '874',
         },
         memberCount: 1248,
+        coverType: 'video', // 'images' | 'video' | 'both'
+        coverImages: [
+          'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=2564',
+          'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
+        ],
+        coverVideo: 'https://www.youtube.com/embed/V43L3yn_uUo?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&enablejsapi=1&hd=1&vq=hd1080&quality=highres',
+        coverVideoType: 'youtube', // 'youtube' | 'file'
         coverImage:
           'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564',
-        avatar:
-          'https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2670',
+        avatar: '/artitec-logo.png', // Temporary - replace with /images/highlands-logo.jpg when ready
         isActive: true,
         ownerId: user?.id,
       },
@@ -240,6 +272,13 @@ Join us in building a community that values quality, sustainability, and connect
           followers: '523',
         },
         memberCount: 856,
+        coverType: 'images',
+        coverImages: [
+          'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
+        ],
+        coverVideo: null,
         coverImage:
           'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2564',
         avatar:
@@ -255,6 +294,154 @@ Join us in building a community that values quality, sustainability, and connect
   const community = getCommunityData(params.id as string);
 
   const canEdit = user?.id === community.ownerId || (user?.role === 'community_admin' && adminMode);
+
+  // Handle profile image upload
+  const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfileImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle cover image upload
+  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      const filesArray = Array.from(files);
+      setSelectedCoverFiles(filesArray);
+      const newImages: string[] = [];
+      filesArray.forEach((file) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          newImages.push(reader.result as string);
+          if (newImages.length === files.length) {
+            setCoverImages(newImages);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  };
+
+  // Handle cover video upload
+  const handleCoverVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedVideoFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setCoverVideo(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Clear cover selections
+  const clearCoverSelections = () => {
+    setSelectedCoverFiles([]);
+    setCoverImages([]);
+    setSelectedVideoFile(null);
+    setCoverVideo(null);
+    if (coverInputRef.current) coverInputRef.current.value = '';
+    if (videoInputRef.current) videoInputRef.current.value = '';
+  };
+
+  // Load YouTube IFrame API
+  useEffect(() => {
+    if (community.coverType === 'video' && community.coverVideoType === 'youtube' && !playerInitialized.current) {
+      // Check if API is already loaded
+      if (!(window as any).YT) {
+        // Load YouTube IFrame API script
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
+      }
+
+      // Extract video ID from URL
+      const videoId = 'V43L3yn_uUo';
+
+      // Create player when API is ready
+      const initPlayer = () => {
+        const playerElement = document.getElementById('youtube-cover-player');
+        if (playerElement && (window as any).YT && (window as any).YT.Player && !playerInitialized.current) {
+          try {
+            const player = new (window as any).YT.Player('youtube-cover-player', {
+              videoId: videoId,
+              playerVars: {
+                autoplay: 1,
+                mute: 1,
+                controls: 0,
+                rel: 0,
+                modestbranding: 1,
+                enablejsapi: 1,
+                hd: 1,
+                vq: 'hd1080',
+                playsinline: 1,
+              },
+              events: {
+                onReady: (event: any) => {
+                  event.target.playVideo();
+                },
+                onStateChange: (event: any) => {
+                  // When video ends (state 0), show carousel
+                  if (event.data === 0) {
+                    setShowCarousel(true);
+                    setVideoEnded(true);
+                  }
+                },
+              },
+            });
+            setVideoPlayer(player);
+            playerInitialized.current = true;
+          } catch (error) {
+            console.error('Error creating YouTube player:', error);
+          }
+        }
+      };
+
+      const timer = setTimeout(() => {
+        if ((window as any).YT && (window as any).YT.Player) {
+          initPlayer();
+        } else {
+          (window as any).onYouTubeIframeAPIReady = initPlayer;
+        }
+      }, 100);
+
+      return () => {
+        clearTimeout(timer);
+      };
+    }
+  }, [community.coverType, community.coverVideoType]);
+
+  // Auto-carousel effect when showing carousel
+  useEffect(() => {
+    if (showCarousel && community.coverImages && community.coverImages.length > 1) {
+      const interval = setInterval(() => {
+        setCoverSlideIndex((prev) => {
+          const nextIndex = prev === community.coverImages.length - 1 ? 0 : prev + 1;
+          // After cycling through all images once, restart video
+          if (nextIndex === 0 && videoEnded) {
+            setTimeout(() => {
+              setShowCarousel(false);
+              setVideoEnded(false);
+              // Replay video if player exists
+              if (videoPlayer) {
+                videoPlayer.playVideo();
+              }
+            }, 3000); // Show first image for 3 seconds before restarting video
+          }
+          return nextIndex;
+        });
+      }, 4000); // Change image every 4 seconds
+
+      return () => clearInterval(interval);
+    }
+  }, [showCarousel, community.coverImages, videoEnded, videoPlayer]);
 
   // Mock community posts
   const communityPosts: FeedPost[] = [
@@ -977,32 +1164,136 @@ Join us in building a community that values quality, sustainability, and connect
   // Mock builders data
   const activeBuilders = [
     {
-      name: 'Sarah Jenks',
-      project: 'Phase 3',
-      tags: ['Builder', 'Active'],
-      image:
-        'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&h=100&fit=crop',
+      id: 'BLD-1',
+      name: 'Perry Homes',
+      logo: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=200&h=200&fit=crop',
+      homesBuilt: 42,
+      activeProjects: 3,
+      phases: ['Phase 1', 'Phase 3'],
+      specialties: ['Energy Efficient', 'Smart Homes'],
+      rating: 4.8,
+      lotsBuilding: 28,
     },
     {
-      name: 'Alex Morrison',
-      project: 'Phase 2',
-      tags: ['Builder', 'HOA'],
-      image:
-        'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=100&h=100&fit=crop',
+      id: 'BLD-2',
+      name: 'Highland Homes',
+      logo: 'https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=200&h=200&fit=crop',
+      homesBuilt: 35,
+      activeProjects: 2,
+      phases: ['Phase 2', 'Phase 4'],
+      specialties: ['Luxury Homes', 'Custom Design'],
+      rating: 4.9,
+      lotsBuilding: 22,
     },
     {
-      name: 'Michelle Wu',
-      project: 'Phase 1',
-      tags: ['Developer', 'Active'],
-      image:
-        'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop',
+      id: 'BLD-3',
+      name: 'David Weekley Homes',
+      logo: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=200&h=200&fit=crop',
+      homesBuilt: 38,
+      activeProjects: 2,
+      phases: ['Phase 1', 'Phase 2'],
+      specialties: ['First Time Buyers', 'Move-up Homes'],
+      rating: 4.7,
+      lotsBuilding: 25,
     },
     {
-      name: 'Davide Rossi',
-      project: 'Phase 4',
-      tags: ['Builder', 'New'],
-      image:
-        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop',
+      id: 'BLD-4',
+      name: 'Pulte Homes',
+      logo: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=200&h=200&fit=crop',
+      homesBuilt: 31,
+      activeProjects: 1,
+      phases: ['Phase 3'],
+      specialties: ['Family Homes', 'Green Building'],
+      rating: 4.6,
+      lotsBuilding: 18,
+    },
+    {
+      id: 'BLD-5',
+      name: 'Taylor Morrison',
+      logo: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=200&h=200&fit=crop',
+      homesBuilt: 29,
+      activeProjects: 2,
+      phases: ['Phase 2', 'Phase 3'],
+      specialties: ['Modern Design', 'Open Concepts'],
+      rating: 4.7,
+      lotsBuilding: 20,
+    },
+    {
+      id: 'BLD-6',
+      name: 'Lennar Homes',
+      logo: 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=200&h=200&fit=crop',
+      homesBuilt: 45,
+      activeProjects: 3,
+      phases: ['Phase 1', 'Phase 4'],
+      specialties: ['Everything Included', 'Tech Ready'],
+      rating: 4.8,
+      lotsBuilding: 32,
+    },
+    {
+      id: 'BLD-7',
+      name: 'KB Home',
+      logo: 'https://images.unsplash.com/photo-1600573472592-401b489a3cdc?w=200&h=200&fit=crop',
+      homesBuilt: 27,
+      activeProjects: 2,
+      phases: ['Phase 2'],
+      specialties: ['Affordable Homes', 'Customization'],
+      rating: 4.5,
+      lotsBuilding: 15,
+    },
+    {
+      id: 'BLD-8',
+      name: 'Meritage Homes',
+      logo: 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=200&h=200&fit=crop',
+      homesBuilt: 33,
+      activeProjects: 2,
+      phases: ['Phase 1', 'Phase 3'],
+      specialties: ['Energy Star', 'Green Building'],
+      rating: 4.7,
+      lotsBuilding: 24,
+    },
+    {
+      id: 'BLD-9',
+      name: 'Chesmar Homes',
+      logo: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=200&h=200&fit=crop',
+      homesBuilt: 26,
+      activeProjects: 1,
+      phases: ['Phase 4'],
+      specialties: ['Value Homes', 'Quality Build'],
+      rating: 4.6,
+      lotsBuilding: 16,
+    },
+    {
+      id: 'BLD-10',
+      name: 'Coventry Homes',
+      logo: 'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=200&h=200&fit=crop',
+      homesBuilt: 30,
+      activeProjects: 2,
+      phases: ['Phase 2', 'Phase 3'],
+      specialties: ['Custom Luxury', 'Premium Finishes'],
+      rating: 4.9,
+      lotsBuilding: 19,
+    },
+    {
+      id: 'BLD-11',
+      name: 'Trendmaker Homes',
+      logo: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=200&h=200&fit=crop',
+      homesBuilt: 34,
+      activeProjects: 2,
+      phases: ['Phase 1', 'Phase 2'],
+      specialties: ['Contemporary Style', 'Urban Living'],
+      rating: 4.8,
+      lotsBuilding: 21,
+    },
+    {
+      id: 'BLD-12',
+      name: 'Village Builders',
+      logo: 'https://images.unsplash.com/photo-1600047509358-9dc75507daeb?w=200&h=200&fit=crop',
+      homesBuilt: 40,
+      activeProjects: 3,
+      phases: ['Phase 3', 'Phase 4'],
+      specialties: ['Master Planned', 'Community Focus'],
+      rating: 4.7,
+      lotsBuilding: 27,
     },
   ];
 
@@ -1269,23 +1560,225 @@ Join us in building a community that values quality, sustainability, and connect
   };
 
   return (
-    <>
-      <CommunityHeader communityName={community.name} />
+    <div className="flex h-screen overflow-hidden bg-white">
+      <CommunitySideNav
+        user={user}
+        currentCommunity={{ id: community.id, name: community.name }}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
 
-      <main className="flex-1 overflow-y-auto">
-        {/* Banner Section */}
-        <div className="h-48 w-full bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 relative overflow-hidden group">
-          <div
-            className="absolute inset-0 bg-cover bg-center opacity-40 mix-blend-overlay group-hover:scale-105 transition-transform duration-700"
-            style={{ backgroundImage: `url('${community.coverImage}')` }}
-          />
-          {canEdit && (
-            <div className="absolute bottom-4 right-4 flex gap-2">
-              <button className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors">
-                <Camera size={14} />
-                Edit Cover
+      <div className="flex-1 flex flex-col min-w-0 bg-gray-50">
+        <CommunityHeader
+          communityName={community.name}
+          communityId={community.id}
+          sidebarCollapsed={sidebarCollapsed}
+        />
+
+        <main className="flex-1 overflow-y-auto">
+        {/* Enhanced Cover Section - Carousel/Video */}
+        <div className="h-96 w-full bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 relative overflow-hidden group border-b-2 border-brand-400">
+          {/* YouTube Video Player - Always in DOM, visibility toggled */}
+          {!coverVideo && community.coverType === 'video' && community.coverVideoType === 'youtube' && (
+            <div
+              id="youtube-cover-player"
+              className={`absolute inset-0 w-full h-full pointer-events-none opacity-85 transition-opacity duration-500 ${
+                showCarousel ? 'opacity-0 invisible' : 'opacity-85 visible'
+              }`}
+              style={{ backgroundColor: '#000' }}
+            />
+          )}
+
+          {/* Uploaded Video Player */}
+          {coverVideo && (
+            <div className={`absolute inset-0 transition-opacity duration-500 ${
+              showCarousel ? 'opacity-0 invisible' : 'opacity-85 visible'
+            }`}>
+              <video
+                src={coverVideo}
+                className="w-full h-full object-cover"
+                controls
+                autoPlay
+                muted
+                loop
+              />
+            </div>
+          )}
+
+          {/* Image Carousel - Always in DOM, visibility toggled */}
+          <div className={`absolute inset-0 transition-opacity duration-500 ${
+            showCarousel ? 'opacity-100 visible' : 'opacity-0 invisible'
+          }`}>
+            {(coverImages.length > 0 ? coverImages : community.coverImages)?.map((image: string, index: number) => (
+              <div
+                key={index}
+                className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ${
+                  index === coverSlideIndex ? 'opacity-60' : 'opacity-0'
+                }`}
+                style={{ backgroundImage: `url('${image}')` }}
+              />
+            ))}
+
+            {/* Carousel Navigation Arrows */}
+            {community.coverImages && community.coverImages.length > 1 && (
+              <>
+                <button
+                  onClick={() => setCoverSlideIndex((prev) =>
+                    prev === 0 ? community.coverImages.length - 1 : prev - 1
+                  )}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+                <button
+                  onClick={() => setCoverSlideIndex((prev) =>
+                    prev === community.coverImages.length - 1 ? 0 : prev + 1
+                  )}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
+
+            {/* Carousel Dots Indicator */}
+            {community.coverImages && community.coverImages.length > 1 && (
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-20">
+                {community.coverImages.map((_: any, index: number) => (
+                  <button
+                    key={index}
+                    onClick={() => setCoverSlideIndex(index)}
+                    className={`transition-all rounded-full pointer-events-auto ${
+                      index === coverSlideIndex
+                        ? 'w-8 h-2 bg-white'
+                        : 'w-2 h-2 bg-white/50 hover:bg-white/75'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Skip to Carousel Button */}
+          {!showCarousel && community.coverType === 'video' && (
+            <div className="absolute top-4 right-4 flex gap-2 z-20 pointer-events-auto">
+              <button
+                onClick={() => {
+                  setShowCarousel(true);
+                  setVideoEnded(true);
+                }}
+                className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 flex items-center gap-2 transition-colors"
+              >
+                <ImageIcon size={14} />
+                View Photos
               </button>
             </div>
+          )}
+
+          {/* Back to Video Button */}
+          {showCarousel && community.coverType === 'video' && videoEnded && (
+            <div className="absolute top-4 right-4 flex gap-2 z-20 pointer-events-auto">
+              <button
+                onClick={() => {
+                  setShowCarousel(false);
+                  setVideoEnded(false);
+                  // Replay video if player exists
+                  if (videoPlayer) {
+                    videoPlayer.playVideo();
+                  }
+                }}
+                className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 flex items-center gap-2 transition-colors"
+              >
+                <Play size={14} />
+                Play Video
+              </button>
+            </div>
+          )}
+
+          {/* Gradient Overlay */}
+          <div className="absolute inset-0 bg-gradient-to-br from-brand-400/5 via-transparent to-brand-500/5 pointer-events-none" />
+
+          {/* Edit Button */}
+          {canEdit && (
+            <>
+              {/* File Inputs */}
+              <input
+                ref={coverInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                onChange={handleCoverImageChange}
+                className="hidden"
+              />
+              <input
+                ref={videoInputRef}
+                type="file"
+                accept="video/*"
+                onChange={handleCoverVideoChange}
+                className="hidden"
+              />
+
+              {/* Edit Buttons */}
+              <div className="absolute bottom-4 right-4 flex gap-2 z-20 pointer-events-auto">
+                <button
+                  onClick={() => coverInputRef.current?.click()}
+                  className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors"
+                >
+                  <Camera size={14} />
+                  Add Photos
+                </button>
+                <button
+                  onClick={() => videoInputRef.current?.click()}
+                  className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors"
+                >
+                  <Film size={14} />
+                  Add Video
+                </button>
+              </div>
+
+              {/* Selected Files Preview */}
+              {(selectedCoverFiles.length > 0 || selectedVideoFile) && (
+                <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-md rounded-lg shadow-lg p-3 max-w-xs z-20 pointer-events-auto">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="text-xs font-semibold text-gray-900">Selected Files</h4>
+                    <button
+                      onClick={clearCoverSelections}
+                      className="text-gray-400 hover:text-gray-600 transition-colors"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+
+                  {selectedCoverFiles.length > 0 && (
+                    <div className="mb-2">
+                      <div className="flex items-center gap-2 text-xs text-gray-600 mb-1">
+                        <ImageIcon size={12} />
+                        <span className="font-medium">{selectedCoverFiles.length} Image{selectedCoverFiles.length > 1 ? 's' : ''}</span>
+                      </div>
+                      <div className="space-y-1 max-h-32 overflow-y-auto">
+                        {selectedCoverFiles.map((file, idx) => (
+                          <div key={idx} className="text-xs text-gray-500 truncate bg-gray-50 px-2 py-1 rounded">
+                            {file.name}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {selectedVideoFile && (
+                    <div>
+                      <div className="flex items-center gap-2 text-xs text-gray-600 mb-1">
+                        <Film size={12} />
+                        <span className="font-medium">Video</span>
+                      </div>
+                      <div className="text-xs text-gray-500 truncate bg-gray-50 px-2 py-1 rounded">
+                        {selectedVideoFile.name}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
 
@@ -1295,17 +1788,29 @@ Join us in building a community that values quality, sustainability, and connect
             {/* Avatar */}
             <div className="relative group">
               <div className="w-28 h-28 rounded-xl bg-white p-1 shadow-xl shadow-slate-200/50">
-                <div className="w-full h-full rounded-lg bg-slate-900 flex items-center justify-center text-white overflow-hidden relative">
+                <div className="w-full h-full rounded-lg bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
                   <Image
-                    src={community.avatar}
+                    src={profileImage || community.avatar}
                     alt={community.name}
                     fill
                     className="object-cover"
                   />
                   {canEdit && (
-                    <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
-                      <Upload size={20} />
-                    </div>
+                    <>
+                      <input
+                        ref={profileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleProfileImageChange}
+                        className="hidden"
+                      />
+                      <div
+                        onClick={() => profileInputRef.current?.click()}
+                        className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                      >
+                        <Upload size={20} />
+                      </div>
+                    </>
                   )}
                 </div>
               </div>
@@ -1323,10 +1828,10 @@ Join us in building a community that values quality, sustainability, and connect
             <div className="flex-1 pb-1">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-3xl font-bold text-slate-900 tracking-tight mb-1">
+                  <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-1">
                     {community.name}
                   </h1>
-                  <p className="text-slate-500 font-medium text-sm flex items-center gap-2">
+                  <p className="text-gray-500 font-medium text-sm flex items-center gap-2">
                     <Globe size={14} />
                     {community.tagline}
                     <span className="w-1 h-1 bg-slate-300 rounded-full" />
@@ -1337,7 +1842,7 @@ Join us in building a community that values quality, sustainability, and connect
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <button className="px-4 py-2 bg-white border border-gray-200 text-slate-700 hover:bg-gray-50 hover:text-slate-900 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2">
+                  <button className="px-4 py-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2">
                     <Share2 size={16} />
                     Share
                   </button>
@@ -1345,14 +1850,14 @@ Join us in building a community that values quality, sustainability, and connect
                     onClick={() => setIsFollowing(!isFollowing)}
                     className={`px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${
                       isFollowing
-                        ? 'bg-slate-900 text-white hover:bg-slate-800 shadow-slate-900/10'
-                        : 'bg-white border border-gray-200 text-slate-700 hover:bg-gray-50'
+                        ? 'bg-gray-900 text-white hover:bg-gray-800'
+                        : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
                     }`}
                   >
                     <CheckCircle size={16} />
                     {isFollowing ? 'Joined' : 'Join'}
                   </button>
-                  <button className="p-2 border border-gray-200 rounded-md hover:bg-gray-50 text-slate-500">
+                  <button className="p-2 border border-gray-200 rounded-md hover:bg-gray-50 text-gray-500">
                     <MoreHorizontal size={18} />
                   </button>
                 </div>
@@ -1361,7 +1866,7 @@ Join us in building a community that values quality, sustainability, and connect
           </div>
 
           {/* Tabs */}
-          <div className="border-b border-gray-200 mb-8 sticky top-0 bg-[#FAFAFA]/95 backdrop-blur z-20">
+          <div className="border-b border-gray-200 mb-8 sticky top-0 bg-gray-50/95 backdrop-blur z-20">
             <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
               <TabLink
                 active={activeTab === 'feed'}
@@ -1425,43 +1930,49 @@ Join us in building a community that values quality, sustainability, and connect
           {activeTab === 'members' && (
             <div className="max-w-6xl mx-auto pb-12">
               {/* Search and Filter Bar */}
-              <div className="bg-white rounded-lg border border-gray-200 p-4 mb-6 shadow-sm">
-                <div className="flex flex-col md:flex-row gap-4">
-                  <div className="flex-1 relative">
-                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
-                    <input
-                      type="text"
-                      placeholder="Search members by name or username..."
-                      value={memberSearch}
-                      onChange={(e) => setMemberSearch(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-sm"
-                    />
-                  </div>
-                  <div className="flex gap-2">
-                    <FilterButton
-                      active={memberFilter === 'all'}
-                      onClick={() => setMemberFilter('all')}
-                    >
-                      All Members
-                    </FilterButton>
-                    <FilterButton
-                      active={memberFilter === 'residents'}
-                      onClick={() => setMemberFilter('residents')}
-                    >
-                      Residents
-                    </FilterButton>
-                    <FilterButton
-                      active={memberFilter === 'hoa'}
-                      onClick={() => setMemberFilter('hoa')}
-                    >
-                      HOA Board
-                    </FilterButton>
-                    <FilterButton
-                      active={memberFilter === 'builders'}
-                      onClick={() => setMemberFilter('builders')}
-                    >
-                      Builders
-                    </FilterButton>
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6 overflow-hidden">
+                <div className="p-5 border-b border-gray-100">
+                  <h3 className="text-lg font-bold text-gray-900">Members</h3>
+                  <p className="text-sm text-gray-500 mt-0.5">Community members and roles</p>
+                </div>
+                <div className="p-5">
+                  <div className="flex flex-col md:flex-row gap-4">
+                    <div className="flex-1 relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+                      <input
+                        type="text"
+                        placeholder="Search members..."
+                        value={memberSearch}
+                        onChange={(e) => setMemberSearch(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2.5 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-300 text-sm transition-colors"
+                      />
+                    </div>
+                    <div className="flex gap-2 flex-wrap">
+                      <FilterButton
+                        active={memberFilter === 'all'}
+                        onClick={() => setMemberFilter('all')}
+                      >
+                        All
+                      </FilterButton>
+                      <FilterButton
+                        active={memberFilter === 'residents'}
+                        onClick={() => setMemberFilter('residents')}
+                      >
+                        Residents
+                      </FilterButton>
+                      <FilterButton
+                        active={memberFilter === 'hoa'}
+                        onClick={() => setMemberFilter('hoa')}
+                      >
+                        HOA
+                      </FilterButton>
+                      <FilterButton
+                        active={memberFilter === 'builders'}
+                        onClick={() => setMemberFilter('builders')}
+                      >
+                        Builders
+                      </FilterButton>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -1505,9 +2016,9 @@ Join us in building a community that values quality, sustainability, and connect
                 }
                 return true;
               }).length === 0 && (
-                <div className="text-center py-12">
-                  <Users size={48} className="mx-auto text-gray-300 mb-4" />
-                  <h3 className="text-lg font-semibold text-slate-900 mb-2">No members found</h3>
+                <div className="text-center py-16">
+                  <Users size={40} className="mx-auto text-gray-300 mb-3" />
+                  <h3 className="text-sm font-semibold text-gray-900 mb-1">No members found</h3>
                   <p className="text-sm text-gray-500">Try adjusting your filters or search terms</p>
                 </div>
               )}
@@ -1517,26 +2028,32 @@ Join us in building a community that values quality, sustainability, and connect
           {activeTab === 'events' && (
             <div className="max-w-6xl mx-auto pb-12">
               {/* Filter Bar */}
-              <div className="bg-white rounded-lg border border-gray-200 p-4 mb-6 shadow-sm">
-                <div className="flex gap-2">
-                  <FilterButton
-                    active={eventFilter === 'upcoming'}
-                    onClick={() => setEventFilter('upcoming')}
-                  >
-                    Upcoming Events
-                  </FilterButton>
-                  <FilterButton
-                    active={eventFilter === 'past'}
-                    onClick={() => setEventFilter('past')}
-                  >
-                    Past Events
-                  </FilterButton>
-                  <FilterButton
-                    active={eventFilter === 'all'}
-                    onClick={() => setEventFilter('all')}
-                  >
-                    All Events
-                  </FilterButton>
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6 overflow-hidden">
+                <div className="p-5 border-b border-gray-100">
+                  <h3 className="text-lg font-bold text-gray-900">Events</h3>
+                  <p className="text-sm text-gray-500 mt-0.5">Community events and activities</p>
+                </div>
+                <div className="p-5">
+                  <div className="flex gap-2">
+                    <FilterButton
+                      active={eventFilter === 'upcoming'}
+                      onClick={() => setEventFilter('upcoming')}
+                    >
+                      Upcoming
+                    </FilterButton>
+                    <FilterButton
+                      active={eventFilter === 'past'}
+                      onClick={() => setEventFilter('past')}
+                    >
+                      Past
+                    </FilterButton>
+                    <FilterButton
+                      active={eventFilter === 'all'}
+                      onClick={() => setEventFilter('all')}
+                    >
+                      All
+                    </FilterButton>
+                  </div>
                 </div>
               </div>
 
@@ -1580,7 +2097,7 @@ Join us in building a community that values quality, sustainability, and connect
               }).length === 0 && (
                 <div className="text-center py-12">
                   <Calendar size={48} className="mx-auto text-gray-300 mb-4" />
-                  <h3 className="text-lg font-semibold text-slate-900 mb-2">No events found</h3>
+                  <h3 className="text-lg font-bold text-gray-900 mb-2">No events found</h3>
                   <p className="text-sm text-gray-500">
                     {eventFilter === 'upcoming' ? 'No upcoming events scheduled' : 'No past events to display'}
                   </p>
@@ -1592,44 +2109,50 @@ Join us in building a community that values quality, sustainability, and connect
           {activeTab === 'media' && (
             <div className="max-w-6xl mx-auto pb-12">
               {/* Filter Bar */}
-              <div className="bg-white rounded-lg border border-gray-200 p-4 mb-6 shadow-sm">
-                <div className="flex gap-2 flex-wrap">
-                  <FilterButton
-                    active={mediaFilter === 'all'}
-                    onClick={() => setMediaFilter('all')}
-                  >
-                    All Media
-                  </FilterButton>
-                  <FilterButton
-                    active={mediaFilter === 'photos'}
-                    onClick={() => setMediaFilter('photos')}
-                  >
-                    Photos
-                  </FilterButton>
-                  <FilterButton
-                    active={mediaFilter === 'videos'}
-                    onClick={() => setMediaFilter('videos')}
-                  >
-                    Videos
-                  </FilterButton>
-                  <FilterButton
-                    active={mediaFilter === 'events'}
-                    onClick={() => setMediaFilter('events')}
-                  >
-                    Events
-                  </FilterButton>
-                  <FilterButton
-                    active={mediaFilter === 'amenities'}
-                    onClick={() => setMediaFilter('amenities')}
-                  >
-                    Amenities
-                  </FilterButton>
-                  <FilterButton
-                    active={mediaFilter === 'construction'}
-                    onClick={() => setMediaFilter('construction')}
-                  >
-                    Construction
-                  </FilterButton>
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-6 overflow-hidden">
+                <div className="p-5 border-b border-gray-100">
+                  <h3 className="text-lg font-bold text-gray-900">Media</h3>
+                  <p className="text-sm text-gray-500 mt-0.5">Photos and videos from the community</p>
+                </div>
+                <div className="p-5">
+                  <div className="flex gap-2 flex-wrap">
+                    <FilterButton
+                      active={mediaFilter === 'all'}
+                      onClick={() => setMediaFilter('all')}
+                    >
+                      All
+                    </FilterButton>
+                    <FilterButton
+                      active={mediaFilter === 'photos'}
+                      onClick={() => setMediaFilter('photos')}
+                    >
+                      Photos
+                    </FilterButton>
+                    <FilterButton
+                      active={mediaFilter === 'videos'}
+                      onClick={() => setMediaFilter('videos')}
+                    >
+                      Videos
+                    </FilterButton>
+                    <FilterButton
+                      active={mediaFilter === 'events'}
+                      onClick={() => setMediaFilter('events')}
+                    >
+                      Events
+                    </FilterButton>
+                    <FilterButton
+                      active={mediaFilter === 'amenities'}
+                      onClick={() => setMediaFilter('amenities')}
+                    >
+                      Amenities
+                    </FilterButton>
+                    <FilterButton
+                      active={mediaFilter === 'construction'}
+                      onClick={() => setMediaFilter('construction')}
+                    >
+                      Construction
+                    </FilterButton>
+                  </div>
                 </div>
               </div>
 
@@ -1664,7 +2187,7 @@ Join us in building a community that values quality, sustainability, and connect
               }).length === 0 && (
                 <div className="text-center py-12">
                   <ImageIcon size={48} className="mx-auto text-gray-300 mb-4" />
-                  <h3 className="text-lg font-semibold text-slate-900 mb-2">No media found</h3>
+                  <h3 className="text-lg font-bold text-gray-900 mb-2">No media found</h3>
                   <p className="text-sm text-gray-500">
                     {mediaFilter === 'videos'
                       ? 'No videos available'
@@ -1678,106 +2201,189 @@ Join us in building a community that values quality, sustainability, and connect
           {activeTab === 'about' && (
             <>
               {/* Community Gallery */}
-              <div className="bg-white rounded-lg border border-gray-200 p-8 shadow-sm mb-10">
-                <div className="flex items-center justify-between mb-6">
-                  <div>
-                    <h2 className="text-xl font-bold text-slate-900 tracking-tight">Community Gallery</h2>
-                    <p className="text-sm text-gray-500 mt-1">Explore photos from our community</p>
+              <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-8 overflow-hidden">
+                <div className="px-6 py-5 border-b border-gray-100">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-lg font-bold text-gray-900">Community Gallery</h2>
+                      <p className="text-sm text-gray-500 mt-0.5">Explore our community</p>
+                    </div>
+                    <button
+                      onClick={() => setActiveTab('media')}
+                      className="text-sm font-medium text-gray-900 hover:text-gray-700 flex items-center gap-1.5 transition-colors"
+                    >
+                      View All
+                      <ArrowRight size={14} />
+                    </button>
                   </div>
-                  <button
-                    onClick={() => setActiveTab('media')}
-                    className="text-sm font-medium text-amber-600 hover:text-amber-700 flex items-center gap-1 transition-colors"
-                  >
-                    View All
-                    <ArrowRight size={16} />
-                  </button>
                 </div>
 
                 {/* Gallery Grid */}
-                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
-                  {communityMedia
-                    .filter(media => media.type === 'photo')
-                    .slice(0, 8)
-                    .map((media) => (
-                      <div
-                        key={media.id}
-                        className="relative aspect-square rounded-lg overflow-hidden group cursor-pointer border border-gray-200 hover:border-amber-500 transition-all"
-                      >
-                        <Image
-                          src={media.url}
-                          alt={media.title}
-                          fill
-                          className="object-cover group-hover:scale-110 transition-transform duration-300"
-                        />
-                        <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/0 to-black/0 opacity-0 group-hover:opacity-100 transition-opacity">
-                          <div className="absolute bottom-0 left-0 right-0 p-3">
-                            <p className="text-white text-xs font-medium line-clamp-2">{media.title}</p>
-                            <div className="flex items-center gap-2 mt-1">
-                              <div className="flex items-center gap-1 text-white/80 text-[10px]">
-                                <Eye size={10} />
-                                <span>{media.views}</span>
-                              </div>
-                              <span className="text-white/60 text-[10px]">
-                                {media.uploadedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                              </span>
-                            </div>
-                          </div>
+                <div className="p-6">
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    {communityMedia
+                      .filter(media => media.type === 'photo')
+                      .slice(0, 8)
+                      .map((media) => (
+                        <div
+                          key={media.id}
+                          className="relative aspect-square rounded-lg overflow-hidden cursor-pointer bg-gray-100 border border-gray-200 hover:border-gray-300 transition-colors"
+                        >
+                          <Image
+                            src={media.url}
+                            alt={media.title}
+                            fill
+                            className="object-cover"
+                          />
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                  </div>
                 </div>
 
                 {/* Empty State */}
                 {communityMedia.filter(media => media.type === 'photo').length === 0 && (
-                  <div className="text-center py-12">
-                    <ImageIcon size={48} className="mx-auto text-gray-300 mb-4" />
-                    <h3 className="text-lg font-semibold text-slate-900 mb-2">No photos yet</h3>
+                  <div className="text-center py-16">
+                    <ImageIcon size={40} className="mx-auto text-gray-300 mb-3" />
+                    <h3 className="text-sm font-semibold text-gray-900 mb-1">No photos yet</h3>
                     <p className="text-sm text-gray-500">
-                      Photos shared by community members will appear here
+                      Photos shared by members will appear here
                     </p>
                   </div>
                 )}
               </div>
 
               {/* Content Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start mb-10">
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start mb-8">
                 {/* Left Column - Description */}
                 <div className="lg:col-span-2 space-y-6">
-                  <div className="bg-white rounded-lg border border-gray-200 p-8 shadow-sm h-full">
-                    <h2 className="text-xl font-bold text-slate-900 mb-4 tracking-tight">
-                      Welcome to {community.name}
-                    </h2>
-                    <div className="prose prose-slate prose-sm max-w-none text-slate-600 leading-7 space-y-4">
-                      {community.description.split('\n\n').map((paragraph, idx) => (
-                        <p key={idx}>{paragraph}</p>
-                      ))}
+                  <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                    <div className="px-6 py-5 border-b border-gray-100">
+                      <h2 className="text-lg font-bold text-gray-900">
+                        About {community.name}
+                      </h2>
                     </div>
+                    <div className="p-6">
+                      <div className="prose prose-sm max-w-none text-gray-600 leading-relaxed space-y-3">
+                        {community.description.split('\n\n').map((paragraph, idx) => (
+                          <p key={idx} className="text-sm">{paragraph}</p>
+                        ))}
+                      </div>
 
-                    {/* Key Stats Grid */}
-                    <div className="grid grid-cols-3 gap-4 mt-8 pt-8 border-t border-gray-100">
-                      <div>
-                        <p className="text-2xl font-bold text-slate-900 tracking-tight">
-                          {community.stats.members}
-                        </p>
-                        <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mt-1">
-                          Members
-                        </p>
+                      {/* Key Stats Grid */}
+                      <div className="grid grid-cols-3 gap-6 mt-8 pt-6 border-t border-gray-100">
+                        <div>
+                          <p className="text-2xl font-bold text-gray-900">
+                            {community.stats.members}
+                          </p>
+                          <p className="text-xs text-gray-500 font-medium mt-1">
+                            Members
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-2xl font-bold text-gray-900">
+                            {community.stats.dailyPosts}
+                          </p>
+                          <p className="text-xs text-gray-500 font-medium mt-1">
+                            Daily Posts
+                          </p>
+                        </div>
+                        <div>
+                          <p className="text-2xl font-bold text-gray-900">
+                            {community.stats.support}
+                          </p>
+                          <p className="text-xs text-gray-500 font-medium mt-1">
+                            Support
+                          </p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="text-2xl font-bold text-slate-900 tracking-tight">
-                          {community.stats.dailyPosts}
-                        </p>
-                        <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mt-1">
-                          Avg. Daily Posts
-                        </p>
-                      </div>
-                      <div>
-                        <p className="text-2xl font-bold text-slate-900 tracking-tight">
-                          {community.stats.support}
-                        </p>
-                        <p className="text-xs text-gray-500 font-medium uppercase tracking-wide mt-1">
-                          Active Support
-                        </p>
+
+                      {/* Community Details */}
+                      <div className="mt-8 pt-6 border-t border-gray-100 space-y-4">
+                        {/* Residents & Starting Price */}
+                        <div className="grid grid-cols-2 gap-4">
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
+                              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                              </svg>
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold text-gray-900">Residents</p>
+                              <p className="text-sm text-gray-600">~850 families</p>
+                            </div>
+                          </div>
+                          <div className="flex items-start gap-3">
+                            <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
+                              <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                              </svg>
+                            </div>
+                            <div>
+                              <p className="text-sm font-semibold text-gray-900">Starting Price</p>
+                              <p className="text-sm text-gray-600">From $425,000</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* HOA Dues */}
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
+                            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+                            </svg>
+                          </div>
+                          <div>
+                            <p className="text-sm font-semibold text-gray-900">HOA Dues</p>
+                            <p className="text-sm text-gray-600">$185/month</p>
+                          </div>
+                        </div>
+
+                        {/* Schools */}
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
+                            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                            </svg>
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-semibold text-gray-900 mb-2">Nearby Schools</p>
+                            <div className="space-y-1.5">
+                              <div className="flex justify-between items-center">
+                                <p className="text-sm text-gray-700">Riverdale Elementary</p>
+                                <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">9/10</span>
+                              </div>
+                              <div className="flex justify-between items-center">
+                                <p className="text-sm text-gray-700">Madison Middle School</p>
+                                <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">8/10</span>
+                              </div>
+                              <div className="flex justify-between items-center">
+                                <p className="text-sm text-gray-700">Lincoln High School</p>
+                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">7/10</span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Amenities */}
+                        <div className="flex items-start gap-3">
+                          <div className="w-10 h-10 rounded-lg bg-gray-100 flex items-center justify-center flex-shrink-0">
+                            <svg className="w-5 h-5 text-gray-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z" />
+                            </svg>
+                          </div>
+                          <div className="flex-1">
+                            <p className="text-sm font-semibold text-gray-900 mb-2">Community Amenities</p>
+                            <div className="flex flex-wrap gap-2">
+                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Pool</span>
+                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Fitness Center</span>
+                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Playground</span>
+                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Tennis Courts</span>
+                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Clubhouse</span>
+                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Walking Trails</span>
+                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Dog Park</span>
+                            </div>
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -1803,17 +2409,17 @@ Join us in building a community that values quality, sustainability, and connect
               <div className="space-y-8">
                 <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
                   <div className="space-y-2">
-                    <h1 className="text-3xl font-semibold tracking-tight text-slate-900">Development Phases</h1>
-                    <p className="text-sm text-slate-500 max-w-xl leading-relaxed">
+                    <h1 className="text-3xl font-bold tracking-tight text-gray-900">Development Phases</h1>
+                    <p className="text-sm text-gray-500 max-w-xl leading-relaxed">
                       Track the community's growth from inception to completion. Monitor sales velocity, active builders, and upcoming lot releases.
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <button className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-slate-600 bg-white border border-gray-200 rounded-full shadow-sm hover:bg-gray-50 transition-colors">
+                    <button className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-gray-600 bg-white border border-gray-200 rounded-full shadow-sm hover:bg-gray-50 transition-colors">
                       <Download size={14} />
                       Export Report
                     </button>
-                    <button className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-white bg-slate-900 rounded-full shadow-sm hover:bg-slate-800 transition-colors">
+                    <button className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-white bg-gray-900 rounded-full shadow-sm hover:bg-gray-800 transition-colors">
                       <PlusCircle size={14} />
                       New Phase
                     </button>
@@ -1823,24 +2429,24 @@ Join us in building a community that values quality, sustainability, and connect
                 {/* Global Stats Dashboard */}
                 <div className="bg-white rounded-2xl border border-gray-200/60 shadow-[0_2px_10px_-4px_rgba(0,0,0,0.05)] p-6 md:p-8">
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-sm font-semibold text-slate-900 flex items-center gap-2">
-                      <Layers className="text-amber-500" size={16} />
+                    <h2 className="text-sm font-semibold text-gray-900 flex items-center gap-2">
+                      <Layers className="text-gray-600" size={16} />
                       Master Plan Progress
                     </h2>
-                    <span className="text-xs font-medium text-slate-500">Last updated: Today, 9:00 AM</span>
+                    <span className="text-xs font-medium text-gray-500">Last updated: Today, 9:00 AM</span>
                   </div>
 
                   {/* Progress Bar */}
                   <div className="mb-8">
                     <div className="flex justify-between text-xs font-medium mb-2">
-                      <span className="text-slate-900">
+                      <span className="text-gray-900">
                         {Math.round(((developmentPhases.reduce((acc, p) => acc + p.stats.soldLots, 0)) / (developmentPhases.reduce((acc, p) => acc + p.stats.totalLots, 0))) * 100)}% Sold
                       </span>
-                      <span className="text-slate-400">Total Capacity: {developmentPhases.reduce((acc, p) => acc + p.stats.totalLots, 0)} Lots</span>
+                      <span className="text-gray-500">Total Capacity: {developmentPhases.reduce((acc, p) => acc + p.stats.totalLots, 0)} Lots</span>
                     </div>
                     <div className="h-2 w-full bg-gray-100 rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-slate-900 rounded-full relative"
+                        className="h-full bg-gray-900 rounded-full relative"
                         style={{ width: `${((developmentPhases.reduce((acc, p) => acc + p.stats.soldLots, 0)) / (developmentPhases.reduce((acc, p) => acc + p.stats.totalLots, 0))) * 100}%` }}
                       >
                         <div className="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-white/20 to-transparent"></div>
@@ -1851,8 +2457,8 @@ Join us in building a community that values quality, sustainability, and connect
                   {/* Metrics Grid */}
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
                     <div className="space-y-1">
-                      <p className="text-xs font-medium text-slate-400 uppercase tracking-wider">Total Lots</p>
-                      <p className="text-2xl font-semibold text-slate-900 tracking-tight">
+                      <p className="text-xs font-medium text-gray-500 uppercase tracking-wider">Total Lots</p>
+                      <p className="text-2xl font-bold text-gray-900 tracking-tight">
                         {developmentPhases.reduce((acc, p) => acc + p.stats.totalLots, 0)}
                       </p>
                     </div>
@@ -1861,21 +2467,21 @@ Join us in building a community that values quality, sustainability, and connect
                       <p className="text-xs font-medium text-emerald-600 uppercase tracking-wider flex items-center gap-1">
                         Sold <span className="bg-emerald-100 text-emerald-700 px-1 rounded text-[10px]">+12%</span>
                       </p>
-                      <p className="text-2xl font-semibold text-slate-900 tracking-tight">
+                      <p className="text-2xl font-bold text-gray-900 tracking-tight">
                         {developmentPhases.reduce((acc, p) => acc + p.stats.soldLots, 0)}
                       </p>
                     </div>
                     <div className="space-y-1 relative">
                       <div className="hidden md:block absolute -left-4 top-1 bottom-1 w-px bg-gray-100"></div>
-                      <p className="text-xs font-medium text-blue-600 uppercase tracking-wider">Available</p>
-                      <p className="text-2xl font-semibold text-slate-900 tracking-tight">
+                      <p className="text-xs font-medium text-gray-600 uppercase tracking-wider">Available</p>
+                      <p className="text-2xl font-bold text-gray-900 tracking-tight">
                         {developmentPhases.reduce((acc, p) => acc + p.stats.availableLots, 0)}
                       </p>
                     </div>
                     <div className="space-y-1 relative">
                       <div className="hidden md:block absolute -left-4 top-1 bottom-1 w-px bg-gray-100"></div>
-                      <p className="text-xs font-medium text-amber-600 uppercase tracking-wider">Reserved</p>
-                      <p className="text-2xl font-semibold text-slate-900 tracking-tight">
+                      <p className="text-xs font-medium text-gray-600 uppercase tracking-wider">Reserved</p>
+                      <p className="text-2xl font-bold text-gray-900 tracking-tight">
                         {developmentPhases.reduce((acc, p) => acc + p.stats.reservedLots, 0)}
                       </p>
                     </div>
@@ -1890,8 +2496,8 @@ Join us in building a community that values quality, sustainability, and connect
                     {/* Timeline Dot */}
                     <div className={`absolute -left-[39px] md:-left-[57px] top-6 h-6 w-6 rounded-full border-4 border-white shadow-md ring-1 ring-gray-100 flex items-center justify-center ${
                       phase.status === 'completed' ? 'bg-emerald-500' :
-                      phase.status === 'current' ? 'bg-amber-500' :
-                      'bg-slate-200'
+                      phase.status === 'current' ? 'bg-gray-900' :
+                      'bg-gray-200'
                     }`}>
                       {phase.status === 'completed' ? (
                         <CheckCircle2 size={12} className="text-white" strokeWidth={3} />
@@ -1912,16 +2518,16 @@ Join us in building a community that values quality, sustainability, and connect
                         <div className="px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                           <div>
                             <div className="flex items-center gap-2 mb-1">
-                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-600 text-[11px] font-semibold uppercase tracking-wide">
+                              <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-gray-100 border border-gray-200 text-gray-600 text-[11px] font-semibold uppercase tracking-wide">
                                 Coming Soon
                               </span>
-                              <span className="text-xs text-slate-400 font-medium">
+                              <span className="text-xs text-gray-500 font-medium">
                                 Est. {phase.timeline.start.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                               </span>
                             </div>
-                            <h3 className="text-lg font-semibold text-slate-900">{phase.name}</h3>
+                            <h3 className="text-lg font-bold text-gray-900">{phase.name}</h3>
                           </div>
-                          <button className="px-4 py-2 border border-gray-200 text-slate-600 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors flex items-center gap-2">
+                          <button className="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors flex items-center gap-2">
                             <AlertCircle size={16} />
                             Join Waitlist
                           </button>
@@ -1934,51 +2540,51 @@ Join us in building a community that values quality, sustainability, and connect
                                 <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-emerald-100/50 border border-emerald-200 text-emerald-700 text-[11px] font-semibold uppercase tracking-wide">
                                   Completed
                                 </span>
-                                <span className="text-xs text-slate-400 font-medium">
+                                <span className="text-xs text-gray-500 font-medium">
                                   Sold Out {phase.timeline.end?.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                                 </span>
                               </div>
-                              <h3 className="text-lg font-semibold text-slate-900">{phase.name}</h3>
+                              <h3 className="text-lg font-bold text-gray-900">{phase.name}</h3>
                             </div>
                             <div className="text-right">
-                              <div className="text-2xl font-semibold text-emerald-600 tracking-tight">100%</div>
-                              <div className="text-xs text-slate-500 font-medium">Sold</div>
+                              <div className="text-2xl font-bold text-emerald-600 tracking-tight">100%</div>
+                              <div className="text-xs text-gray-500 font-medium">Sold</div>
                             </div>
                           </div>
                           <div className="px-6 py-5 flex items-center justify-between">
                             <div className="grid grid-cols-3 gap-8">
                               <div>
-                                <div className="text-lg font-semibold text-slate-900">{phase.stats.totalLots}</div>
-                                <div className="text-xs text-slate-500 uppercase tracking-wide">Total Homes</div>
+                                <div className="text-lg font-bold text-gray-900">{phase.stats.totalLots}</div>
+                                <div className="text-xs text-gray-500 uppercase tracking-wide">Total Homes</div>
                               </div>
                               <div>
-                                <div className="text-lg font-semibold text-slate-900">12 mo</div>
-                                <div className="text-xs text-slate-500 uppercase tracking-wide">Build Time</div>
+                                <div className="text-lg font-bold text-gray-900">12 mo</div>
+                                <div className="text-xs text-gray-500 uppercase tracking-wide">Build Time</div>
                               </div>
                             </div>
-                            <button className="text-sm font-medium text-slate-600 hover:text-slate-900 flex items-center gap-1">
+                            <button className="text-sm font-medium text-gray-600 hover:text-gray-900 flex items-center gap-1">
                               View Historical Data <ArrowRight size={16} />
                             </button>
                           </div>
                         </>
                       ) : (
                         <>
-                          <div className="px-6 py-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-amber-50/30 to-transparent">
+                          <div className="px-6 py-5 border-b border-gray-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-gradient-to-r from-gray-50/30 to-transparent">
                             <div>
                               <div className="flex items-center gap-2 mb-1">
-                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-amber-100/50 border border-amber-200 text-amber-700 text-[11px] font-semibold uppercase tracking-wide">
-                                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
+                                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-gray-100/50 border border-gray-200 text-gray-700 text-[11px] font-semibold uppercase tracking-wide">
+                                  <span className="w-1.5 h-1.5 rounded-full bg-gray-900"></span>
                                   Selling Now
                                 </span>
-                                <span className="text-xs text-slate-400 font-medium">
+                                <span className="text-xs text-gray-500 font-medium">
                                   Started {phase.timeline.start.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
                                 </span>
                               </div>
-                              <h3 className="text-lg font-semibold text-slate-900">{phase.name}</h3>
+                              <h3 className="text-lg font-bold text-gray-900">{phase.name}</h3>
                             </div>
                             <div className="text-right">
-                              <div className="text-2xl font-semibold text-slate-900 tracking-tight">{phase.timeline.completionPercentage}%</div>
-                              <div className="text-xs text-slate-500 font-medium">Completion</div>
+                              <div className="text-2xl font-bold text-gray-900 tracking-tight">{phase.timeline.completionPercentage}%</div>
+                              <div className="text-xs text-gray-500 font-medium">Completion</div>
                             </div>
                           </div>
 
@@ -1988,8 +2594,8 @@ Join us in building a community that values quality, sustainability, and connect
                               <div className="space-y-6">
                                 <div>
                                   <div className="flex items-center justify-between mb-3">
-                                    <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Site Plan</h4>
-                                    <button className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1">
+                                    <h4 className="text-xs font-semibold text-gray-900 uppercase tracking-wider">Site Plan</h4>
+                                    <button className="text-xs text-gray-600 hover:text-gray-900 font-medium flex items-center gap-1">
                                       Expand <Maximize2 size={12} />
                                     </button>
                                   </div>
@@ -2001,7 +2607,7 @@ Join us in building a community that values quality, sustainability, and connect
                                       className="object-cover opacity-90 group-hover:scale-105 transition-transform duration-500"
                                     />
                                     <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors flex items-center justify-center">
-                                      <div className="px-3 py-1.5 bg-white/90 backdrop-blur rounded-lg text-xs font-semibold text-slate-900 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0 duration-300">
+                                      <div className="px-3 py-1.5 bg-white/90 backdrop-blur rounded-lg text-xs font-semibold text-gray-900 shadow-sm opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0 duration-300">
                                         View Interactive Map
                                       </div>
                                     </div>
@@ -2010,12 +2616,12 @@ Join us in building a community that values quality, sustainability, and connect
 
                                 <div className="grid grid-cols-2 gap-3">
                                   <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
-                                    <div className="text-xs text-slate-400 mb-1">Lot Size Avg</div>
-                                    <div className="text-sm font-semibold text-slate-900">0.25 - 0.5 Ac</div>
+                                    <div className="text-xs text-gray-500 mb-1">Lot Size Avg</div>
+                                    <div className="text-sm font-semibold text-gray-900">0.25 - 0.5 Ac</div>
                                   </div>
                                   <div className="bg-white p-3 rounded-lg border border-gray-200 shadow-sm">
-                                    <div className="text-xs text-slate-400 mb-1">Starting At</div>
-                                    <div className="text-sm font-semibold text-slate-900">$145,000</div>
+                                    <div className="text-xs text-gray-500 mb-1">Starting At</div>
+                                    <div className="text-sm font-semibold text-gray-900">$145,000</div>
                                   </div>
                                 </div>
                               </div>
@@ -2025,19 +2631,19 @@ Join us in building a community that values quality, sustainability, and connect
                             <div className="lg:col-span-7 p-6 space-y-8">
                               {/* Builders Section */}
                               <div>
-                                <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                <h4 className="text-xs font-semibold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
                                   <Building size={14} />
                                   Featured Builders
                                 </h4>
                                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                                   {phase.builders.map((builder, idx) => (
-                                    <div key={idx} className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 hover:border-slate-300 hover:bg-gray-50 transition-all cursor-pointer group/builder">
+                                    <div key={idx} className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all cursor-pointer group/builder">
                                       <div className="relative w-10 h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
                                         <Image src={builder.logo} alt={builder.name} fill className="object-cover" />
                                       </div>
                                       <div>
-                                        <div className="text-sm font-semibold text-slate-900 group-hover/builder:text-blue-600 transition-colors">{builder.name}</div>
-                                        <div className="text-xs text-slate-500 mt-0.5">{builder.lotsBuilding} Lots Available</div>
+                                        <div className="text-sm font-semibold text-gray-900 group-hover/builder:text-gray-700 transition-colors">{builder.name}</div>
+                                        <div className="text-xs text-gray-500 mt-0.5">{builder.lotsBuilding} Lots Available</div>
                                       </div>
                                     </div>
                                   ))}
@@ -2046,7 +2652,7 @@ Join us in building a community that values quality, sustainability, and connect
 
                               {/* Floor Plans Slider/Grid */}
                               <div>
-                                <h4 className="text-xs font-semibold text-slate-900 uppercase tracking-wider mb-4 flex items-center gap-2">
+                                <h4 className="text-xs font-semibold text-gray-900 uppercase tracking-wider mb-4 flex items-center gap-2">
                                   <FileText size={14} />
                                   Popular Models
                                 </h4>
@@ -2066,10 +2672,10 @@ Join us in building a community that values quality, sustainability, and connect
                                       </div>
                                       <div className="flex justify-between items-start">
                                         <div>
-                                          <div className="text-sm font-semibold text-slate-900">{plan.name}</div>
-                                          <div className="text-xs text-slate-500">{plan.beds} Bed • {plan.baths} Bath</div>
+                                          <div className="text-sm font-semibold text-gray-900">{plan.name}</div>
+                                          <div className="text-xs text-gray-500">{plan.beds} Bed • {plan.baths} Bath</div>
                                         </div>
-                                        <div className="text-sm font-medium text-slate-900">{plan.startingPrice}+</div>
+                                        <div className="text-sm font-medium text-gray-900">{plan.startingPrice}+</div>
                                       </div>
                                     </div>
                                   ))}
@@ -2078,11 +2684,11 @@ Join us in building a community that values quality, sustainability, and connect
 
                               {/* Actions */}
                               <div className="pt-4 border-t border-gray-100 flex gap-3">
-                                <button className="flex-1 bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium py-2.5 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2">
+                                <button className="flex-1 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium py-2.5 rounded-lg shadow-sm transition-colors flex items-center justify-center gap-2">
                                   <Mail size={16} />
                                   Contact Sales
                                 </button>
-                                <button className="px-4 py-2.5 border border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-slate-700 rounded-lg text-sm font-medium transition-all">
+                                <button className="px-4 py-2.5 border border-gray-200 hover:border-gray-300 hover:bg-gray-50 text-gray-700 rounded-lg text-sm font-medium transition-all">
                                   View Brochure
                                 </button>
                               </div>
@@ -2104,7 +2710,8 @@ Join us in building a community that values quality, sustainability, and connect
         {/* Footer Spacer */}
         <div className="h-12" />
       </main>
-    </>
+      </div>
+    </div>
   );
 }
 
@@ -2125,8 +2732,8 @@ function TabLink({
       onClick={onClick}
       className={`py-3 border-b-2 text-sm font-medium whitespace-nowrap transition-all flex items-center gap-2 ${
         active
-          ? 'border-slate-900 text-slate-900'
-          : 'border-transparent text-gray-500 hover:text-slate-700 hover:border-gray-300'
+          ? 'border-gray-900 text-gray-900'
+          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
       }`}
     >
       {children}
@@ -2145,7 +2752,7 @@ function CommunityInfoSidebar({ community }: { community: any }) {
     <div className="space-y-6">
       {/* Info Card */}
       <div className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm">
-        <h3 className="font-semibold text-slate-900 text-sm mb-4">Info</h3>
+        <h3 className="font-semibold text-gray-900 text-sm mb-4">Info</h3>
 
         <div className="space-y-4">
           <InfoItem icon={<MapPin size={16} />} label="Location" value={community.location} />
@@ -2171,7 +2778,7 @@ function CommunityInfoSidebar({ community }: { community: any }) {
             </a>
             <a
               href="#"
-              className="flex-1 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-md text-xs font-medium flex items-center justify-center gap-2 transition-colors"
+              className="flex-1 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-md text-xs font-medium flex items-center justify-center gap-2 transition-colors"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="currentColor">
                 <path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z" />
@@ -2212,7 +2819,7 @@ function InfoItem({
             {value}
           </a>
         ) : (
-          <p className="text-sm text-slate-900">{value}</p>
+          <p className="text-sm text-gray-900">{value}</p>
         )}
       </div>
     </div>
@@ -2239,7 +2846,7 @@ function LeadershipTeam() {
 
   return (
     <div className="bg-white rounded-lg border border-gray-200 p-5 shadow-sm">
-      <h3 className="font-semibold text-slate-900 text-sm mb-4">Leadership Team</h3>
+      <h3 className="font-semibold text-gray-900 text-sm mb-4">Leadership Team</h3>
       <div className="space-y-4">
         {leaders.map((leader, idx) => (
           <div key={idx} className="flex items-center gap-3 group cursor-pointer">
@@ -2252,7 +2859,7 @@ function LeadershipTeam() {
             />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1">
-                <p className="text-sm font-medium text-slate-900 truncate">{leader.name}</p>
+                <p className="text-sm font-medium text-gray-900 truncate">{leader.name}</p>
                 {leader.verified ? (
                   <ShieldCheck size={12} className="text-amber-500" />
                 ) : (
@@ -2264,7 +2871,7 @@ function LeadershipTeam() {
           </div>
         ))}
       </div>
-      <button className="w-full mt-4 py-2 text-xs text-gray-500 hover:text-slate-900 border border-gray-200 hover:bg-gray-50 rounded-md transition-all font-medium">
+      <button className="w-full mt-4 py-2 text-xs text-gray-500 hover:text-gray-900 border border-gray-200 hover:bg-gray-50 rounded-md transition-all font-medium">
         View all 8 moderators
       </button>
     </div>
@@ -2273,58 +2880,107 @@ function LeadershipTeam() {
 
 function ActiveBuildersSection({ builders }: { builders: any[] }) {
   return (
-    <div className="mb-10">
-      <div className="flex items-center justify-between mb-4 px-1">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded bg-amber-500/10 flex items-center justify-center text-amber-600">
-            <Hammer size={16} />
-          </div>
-          <div>
-            <h3 className="font-bold text-slate-900 text-lg">Active Builders</h3>
-            <p className="text-xs text-gray-500">Members currently shipping projects</p>
-          </div>
-        </div>
-        <a
-          href="#"
-          className="text-xs font-medium text-slate-500 hover:text-slate-900 flex items-center gap-1 transition-colors px-3 py-1.5 hover:bg-white rounded-md border border-transparent hover:border-gray-200"
-        >
-          View all
-          <ArrowRight size={12} />
-        </a>
-      </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {builders.map((builder, idx) => (
-          <div
-            key={idx}
-            className="bg-white p-5 rounded-lg border border-gray-200 hover:shadow-md hover:border-amber-200 transition-all group cursor-pointer flex flex-col items-center text-center relative"
-          >
-            <button className="absolute top-3 right-3 text-gray-300 hover:text-amber-500 transition-colors">
-              <Star size={14} />
-            </button>
-            <Image
-              src={builder.image}
-              alt={builder.name}
-              width={64}
-              height={64}
-              className="rounded-full bg-gray-200 object-cover ring-4 ring-gray-50 group-hover:ring-amber-50 transition-all mb-3"
-            />
-            <h4 className="text-sm font-bold text-slate-900">{builder.name}</h4>
-            <p className="text-xs text-gray-500 mb-3">
-              Building <span className="text-slate-700 font-semibold">{builder.project}</span>
-            </p>
-            <div className="flex gap-1.5 flex-wrap justify-center mt-auto">
-              {builder.tags.map((tag: string, tidx: number) => (
-                <span
-                  key={tidx}
-                  className="px-2 py-0.5 rounded text-[10px] font-medium bg-gray-50 border border-gray-100 text-gray-600"
-                >
-                  {tag}
-                </span>
-              ))}
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-8 overflow-hidden">
+      <div className="px-6 py-5 border-b border-gray-100">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center">
+              <Hammer size={20} className="text-white" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-gray-900">Active Builders</h3>
+              <p className="text-sm text-gray-500 mt-0.5">{builders.length} builders creating your community</p>
             </div>
           </div>
-        ))}
+        </div>
+      </div>
+
+      <div className="p-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {builders.map((builder) => (
+            <Link
+              key={builder.id}
+              href={`/homefeed/profiles/builder/${builder.id}`}
+              className="group bg-white rounded-xl border border-gray-200 hover:border-brand-400/30 hover:shadow-md transition-all duration-200 overflow-hidden"
+            >
+              {/* Builder Logo with Gold Ring */}
+              <div className="p-5 border-b border-gray-100">
+                <div className="flex flex-col items-center text-center">
+                  <div className="w-20 h-20 rounded-xl bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] mb-3">
+                    <div className="w-full h-full rounded-xl overflow-hidden bg-white">
+                      <Image
+                        src={builder.logo}
+                        alt={builder.name}
+                        width={80}
+                        height={80}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                  <h4 className="text-sm font-bold text-gray-900 group-hover:text-brand-500 transition-colors">
+                    {builder.name}
+                  </h4>
+                  <div className="flex items-center gap-1 mt-1">
+                    <Star size={12} className="text-yellow-500 fill-yellow-500" />
+                    <span className="text-xs font-semibold text-gray-700">{builder.rating}</span>
+                  </div>
+                </div>
+              </div>
+
+              {/* Builder Stats */}
+              <div className="p-4 bg-gray-50">
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-gray-900">{builder.homesBuilt}</p>
+                    <p className="text-[10px] text-gray-500 font-medium">Homes Built</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-gray-900">{builder.lotsBuilding}</p>
+                    <p className="text-[10px] text-gray-500 font-medium">Active Lots</p>
+                  </div>
+                </div>
+
+                {/* Phases */}
+                <div className="mb-3">
+                  <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Active in</p>
+                  <div className="flex flex-wrap gap-1">
+                    {builder.phases.map((phase: string, idx: number) => (
+                      <span
+                        key={idx}
+                        className="text-[10px] bg-white text-gray-700 px-2 py-0.5 rounded border border-gray-200 font-medium"
+                      >
+                        {phase}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Specialties */}
+                <div>
+                  <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Specialties</p>
+                  <div className="flex flex-wrap gap-1">
+                    {builder.specialties.slice(0, 2).map((specialty: string, idx: number) => (
+                      <span
+                        key={idx}
+                        className="text-[10px] bg-brand-50 text-brand-700 px-2 py-0.5 rounded font-medium"
+                      >
+                        {specialty}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* View Profile Button */}
+              <div className="p-4">
+                <div className="flex items-center justify-center gap-2 bg-gray-900 hover:bg-gray-800 text-white py-2.5 px-4 rounded-lg text-xs font-medium transition-colors">
+                  <span>View Profile</span>
+                  <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </div>
+            </Link>
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -2332,23 +2988,21 @@ function ActiveBuildersSection({ builders }: { builders: any[] }) {
 
 function CommunityGuidelines({ guidelines }: { guidelines: any[] }) {
   return (
-    <div className="bg-white rounded-lg border border-gray-200 shadow-sm overflow-hidden">
-      <div className="p-4 border-b border-gray-100 bg-gray-50/50 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Scale size={16} className="text-slate-400" />
-          <h3 className="font-semibold text-slate-900 text-sm">Community Guidelines</h3>
-        </div>
+    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="px-6 py-5 border-b border-gray-100">
+        <h3 className="text-lg font-bold text-gray-900">Community Guidelines</h3>
+        <p className="text-sm text-gray-500 mt-0.5">Rules and expectations for members</p>
       </div>
       <div className="p-6">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {guidelines.map((guideline, idx) => (
             <div key={idx} className="flex items-start gap-3">
-              <div className="w-6 h-6 rounded-full bg-amber-50 text-amber-600 flex items-center justify-center text-xs font-bold mt-0.5 flex-shrink-0 border border-amber-100">
+              <div className="w-6 h-6 rounded bg-gray-100 text-gray-700 flex items-center justify-center text-xs font-semibold flex-shrink-0 mt-0.5">
                 {idx + 1}
               </div>
               <div>
-                <h4 className="text-sm font-semibold text-slate-900">{guideline.title}</h4>
-                <p className="text-sm text-gray-500 mt-0.5">{guideline.description}</p>
+                <h4 className="text-sm font-semibold text-gray-900">{guideline.title}</h4>
+                <p className="text-sm text-gray-500 mt-1 leading-relaxed">{guideline.description}</p>
               </div>
             </div>
           ))}
@@ -2374,18 +3028,22 @@ function CommunityPostCard({ post }: { post: FeedPost }) {
       {/* Post Header */}
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <Image
-            src={post.user.avatar}
-            alt={post.user.name}
-            width={40}
-            height={40}
-            className="rounded-full"
-          />
+          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px]">
+            <Image
+              src={post.user.avatar}
+              alt={post.user.name}
+              width={40}
+              height={40}
+              className="w-full h-full rounded-full object-cover border-2 border-white"
+            />
+          </div>
           <div>
             <div className="flex items-center gap-1">
-              <p className="font-semibold text-slate-900 text-sm">{post.user.name}</p>
+              <p className="font-semibold text-gray-900 text-sm">{post.user.name}</p>
               {post.user.verified && (
-                <CheckCircle size={14} className="text-amber-500" fill="currentColor" />
+                <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
               )}
             </div>
             <p className="text-xs text-gray-500">
@@ -2393,7 +3051,7 @@ function CommunityPostCard({ post }: { post: FeedPost }) {
             </p>
           </div>
         </div>
-        <button className="text-gray-400 hover:text-slate-900 p-1">
+        <button className="text-gray-400 hover:text-gray-600 transition-colors p-1">
           <MoreHorizontal size={20} />
         </button>
       </div>
@@ -2452,7 +3110,7 @@ function CommunityPostCard({ post }: { post: FeedPost }) {
 
         {/* Caption */}
         <div className="text-sm">
-          <span className="font-semibold text-slate-900">{post.user.username}</span>{' '}
+          <span className="font-semibold text-gray-900">{post.user.username}</span>{' '}
           <span className="text-gray-700">{post.caption}</span>
         </div>
       </div>
@@ -2475,7 +3133,7 @@ function FilterButton({
       onClick={onClick}
       className={`px-4 py-2 rounded-lg text-sm font-medium transition-all whitespace-nowrap ${
         active
-          ? 'bg-slate-900 text-white shadow-sm'
+          ? 'bg-gray-900 text-white shadow-sm'
           : 'bg-gray-50 text-gray-600 hover:bg-gray-100 border border-gray-200'
       }`}
     >
@@ -2573,7 +3231,7 @@ function PhaseEngagement({ phaseId, phaseName }: { phaseId: string; phaseName: s
           </button>
         </div>
 
-        <button className="text-xs font-medium text-slate-500 hover:text-slate-900 transition-colors">
+        <button className="text-xs font-medium text-gray-500 hover:text-gray-900 transition-colors">
           Share Phase
         </button>
       </div>
@@ -2598,7 +3256,7 @@ function PhaseEngagement({ phaseId, phaseName }: { phaseId: string; phaseName: s
               <button
                 onClick={handleAddComment}
                 disabled={!newComment.trim()}
-                className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-lg text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
               >
                 <Send size={16} />
               </button>
@@ -2618,15 +3276,15 @@ function PhaseEngagement({ phaseId, phaseName }: { phaseId: string; phaseName: s
                 />
                 <div className="flex-1">
                   <div className="bg-white rounded-lg px-4 py-2.5 border border-gray-200">
-                    <p className="text-sm font-semibold text-slate-900">{comment.user.name}</p>
+                    <p className="text-sm font-semibold text-gray-900">{comment.user.name}</p>
                     <p className="text-sm text-gray-700 mt-0.5">{comment.text}</p>
                   </div>
                   <div className="flex items-center gap-4 mt-1 px-2">
                     <span className="text-xs text-gray-500">{formatTimestamp(comment.timestamp)}</span>
-                    <button className="text-xs font-medium text-gray-500 hover:text-slate-900">
+                    <button className="text-xs font-medium text-gray-500 hover:text-gray-900">
                       Like
                     </button>
-                    <button className="text-xs font-medium text-gray-500 hover:text-slate-900">
+                    <button className="text-xs font-medium text-gray-500 hover:text-gray-900">
                       Reply
                     </button>
                   </div>
@@ -2636,7 +3294,7 @@ function PhaseEngagement({ phaseId, phaseName }: { phaseId: string; phaseName: s
           </div>
 
           {comments.length > 2 && (
-            <button className="text-sm font-medium text-slate-600 hover:text-slate-900 transition-colors">
+            <button className="text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors">
               View all {comments.length} comments
             </button>
           )}
@@ -2648,70 +3306,65 @@ function PhaseEngagement({ phaseId, phaseName }: { phaseId: string; phaseName: s
 
 // Member Card Component
 function MemberCard({ member }: { member: CommunityMember }) {
-  const getRoleBadgeColor = (role: string) => {
-    switch (role) {
-      case 'Admin':
-        return 'bg-red-50 text-red-700 border-red-200';
-      case 'HOA Board':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'Builder':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'Property Manager':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      default:
-        return 'bg-gray-50 text-gray-700 border-gray-200';
-    }
-  };
-
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-5 hover:shadow-md hover:border-amber-200 transition-all group cursor-pointer">
-      <div className="flex flex-col items-center text-center">
-        {/* Avatar */}
-        <div className="relative mb-3">
-          <Image
-            src={member.avatar}
-            alt={member.name}
-            width={64}
-            height={64}
-            className="rounded-full ring-4 ring-gray-50 group-hover:ring-amber-50 transition-all"
-          />
+    <div className="bg-white rounded-lg border border-gray-200 p-4 hover:border-gray-300 hover:shadow-sm transition-all cursor-pointer">
+      <div className="flex items-start gap-3">
+        {/* Avatar with brand ring */}
+        <div className="relative flex-shrink-0">
+          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px]">
+            <Image
+              src={member.avatar}
+              alt={member.name}
+              width={48}
+              height={48}
+              className="w-full h-full rounded-full object-cover border-2 border-white"
+            />
+          </div>
           {member.verified && (
-            <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-amber-500 rounded-full flex items-center justify-center border-2 border-white">
-              <CheckCircle size={14} className="text-white" fill="currentColor" />
+            <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-600 rounded-full flex items-center justify-center border-2 border-white">
+              <svg className="w-2.5 h-2.5 text-white" fill="currentColor" viewBox="0 0 20 20">
+                <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
+              </svg>
             </div>
           )}
         </div>
 
-        {/* Name */}
-        <h3 className="font-semibold text-slate-900 text-sm mb-0.5">{member.name}</h3>
-        <p className="text-xs text-gray-500 mb-3">@{member.username}</p>
-
-        {/* Role Badge */}
-        <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium border ${getRoleBadgeColor(member.role)} mb-3`}>
-          {member.role}
-        </span>
-
-        {/* Stats */}
-        <div className="w-full pt-3 border-t border-gray-100 grid grid-cols-2 gap-3">
-          <div>
-            <p className="text-xs text-gray-500 mb-0.5">Posts</p>
-            <p className="text-sm font-semibold text-slate-900">{member.postCount}</p>
+        {/* Info */}
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold text-gray-900 text-sm truncate">{member.name}</h3>
+              <p className="text-xs text-gray-500 truncate">@{member.username}</p>
+            </div>
+            <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-gray-100 text-gray-700 border border-gray-200 whitespace-nowrap">
+              {member.role}
+            </span>
           </div>
-          <div>
-            <p className="text-xs text-gray-500 mb-0.5">Joined</p>
-            <p className="text-sm font-semibold text-slate-900">
-              {member.joinedDate.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
-            </p>
+
+          {/* Stats */}
+          <div className="flex items-center gap-4 mt-3 pt-3 border-t border-gray-100">
+            <div>
+              <p className="text-xs text-gray-500">Posts</p>
+              <p className="text-sm font-semibold text-gray-900 mt-0.5">{member.postCount}</p>
+            </div>
+            <div>
+              <p className="text-xs text-gray-500">Joined</p>
+              <p className="text-sm font-semibold text-gray-900 mt-0.5">
+                {member.joinedDate.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })}
+              </p>
+            </div>
           </div>
+
+          {/* Address (if available) */}
+          {member.address && (
+            <div className="mt-2 pt-2 border-t border-gray-100">
+              <p className="text-xs text-gray-500">
+                <MapPin size={10} className="inline mr-1" />
+                {member.address}
+              </p>
+            </div>
+          )}
         </div>
-
-        {/* Address (if available) */}
-        {member.address && (
-          <div className="w-full mt-3 pt-3 border-t border-gray-100">
-            <p className="text-[10px] text-gray-500 uppercase tracking-wide mb-1">Address</p>
-            <p className="text-xs text-slate-700 font-medium">{member.address}</p>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -2727,28 +3380,11 @@ function EventCard({ event }: { event: CommunityEvent }) {
     setAttendeeCount(isRSVPd ? attendeeCount - 1 : attendeeCount + 1);
   };
 
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'Social':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      case 'Maintenance':
-        return 'bg-orange-50 text-orange-700 border-orange-200';
-      case 'Meeting':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'Holiday':
-        return 'bg-red-50 text-red-700 border-red-200';
-      case 'Sports':
-        return 'bg-green-50 text-green-700 border-green-200';
-      default:
-        return 'bg-gray-50 text-gray-700 border-gray-200';
-    }
-  };
-
   const isUpcoming = event.date >= new Date();
   const isPast = event.date < new Date();
 
   return (
-    <div className={`bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-lg transition-all ${isPast ? 'opacity-75' : ''}`}>
+    <div className={`bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-gray-300 hover:shadow-sm transition-all cursor-pointer ${isPast ? 'opacity-75' : ''}`}>
       {/* Event Image */}
       {event.imageURL && (
         <div className="relative h-48 bg-gray-100">
@@ -2769,12 +3405,12 @@ function EventCard({ event }: { event: CommunityEvent }) {
       {/* Event Content */}
       <div className="p-5">
         {/* Category Badge */}
-        <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium border ${getCategoryColor(event.category)} inline-block mb-3`}>
+        <span className="px-2.5 py-1 rounded-full text-[10px] font-medium border bg-gray-100 text-gray-700 border-gray-200 inline-block mb-3">
           {event.category}
         </span>
 
         {/* Event Title */}
-        <h3 className="font-bold text-slate-900 text-lg mb-2 line-clamp-2">{event.title}</h3>
+        <h3 className="font-bold text-gray-900 text-lg mb-2 line-clamp-2">{event.title}</h3>
 
         {/* Event Description */}
         <p className="text-sm text-gray-600 mb-4 line-clamp-2">{event.description}</p>
@@ -2800,13 +3436,15 @@ function EventCard({ event }: { event: CommunityEvent }) {
         {/* Organizer & Attendees */}
         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
           <div className="flex items-center gap-2">
-            <Image
-              src={event.organizer.avatar}
-              alt={event.organizer.name}
-              width={24}
-              height={24}
-              className="rounded-full"
-            />
+            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+              <Image
+                src={event.organizer.avatar}
+                alt={event.organizer.name}
+                width={24}
+                height={24}
+                className="w-full h-full rounded-full object-cover border border-white"
+              />
+            </div>
             <span className="text-xs text-gray-500">by {event.organizer.name}</span>
           </div>
           <div className="flex items-center gap-1 text-sm text-gray-600">
@@ -2822,8 +3460,8 @@ function EventCard({ event }: { event: CommunityEvent }) {
             onClick={handleRSVP}
             className={`w-full mt-4 py-2.5 rounded-lg text-sm font-medium transition-all ${
               isRSVPd
-                ? 'bg-slate-900 text-white hover:bg-slate-800'
-                : 'bg-gray-100 text-slate-700 hover:bg-gray-200 border border-gray-200'
+                ? 'bg-gray-900 text-white hover:bg-gray-800'
+                : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-gray-200'
             }`}
           >
             {isRSVPd ? 'You\'re Going!' : 'RSVP'}
@@ -2845,23 +3483,6 @@ function MediaCard({ media }: { media: CommunityMedia }) {
   const [showTagInput, setShowTagInput] = useState(false);
   const [newTagText, setNewTagText] = useState('');
 
-  const getCategoryColor = (category: string) => {
-    switch (category) {
-      case 'Events':
-        return 'bg-purple-50 text-purple-700 border-purple-200';
-      case 'Amenities':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
-      case 'Construction':
-        return 'bg-amber-50 text-amber-700 border-amber-200';
-      case 'Landscape':
-        return 'bg-green-50 text-green-700 border-green-200';
-      case 'Community':
-        return 'bg-pink-50 text-pink-700 border-pink-200';
-      default:
-        return 'bg-gray-50 text-gray-700 border-gray-200';
-    }
-  };
-
   const handleAddTag = () => {
     if (newTagText.trim()) {
       // In a real app, this would call an API to add the tag
@@ -2877,21 +3498,21 @@ function MediaCard({ media }: { media: CommunityMedia }) {
   };
 
   return (
-    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden hover:shadow-lg transition-all group cursor-pointer">
+    <div className="bg-white rounded-lg border border-gray-200 overflow-hidden hover:border-gray-300 hover:shadow-sm transition-all group cursor-pointer">
       {/* Media Thumbnail */}
       <div className="relative h-52 bg-gray-100">
         <Image
           src={media.type === 'video' && media.thumbnail ? media.thumbnail : media.url}
           alt={media.title}
           fill
-          className="object-cover group-hover:scale-105 transition-transform duration-300"
+          className="object-cover"
         />
 
         {/* Video Play Overlay */}
         {media.type === 'video' && (
           <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-            <div className="w-16 h-16 bg-white/90 rounded-full flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform">
-              <Play size={24} className="text-slate-900 ml-1" fill="currentColor" />
+            <div className="w-16 h-16 bg-white/90 rounded-full flex items-center justify-center shadow-lg">
+              <Play size={24} className="text-gray-900 ml-1" fill="currentColor" />
             </div>
           </div>
         )}
@@ -2915,7 +3536,7 @@ function MediaCard({ media }: { media: CommunityMedia }) {
 
         {/* Category Badge */}
         <div className="absolute top-3 right-3">
-          <span className={`px-2.5 py-1 rounded-full text-[10px] font-medium border backdrop-blur-sm ${getCategoryColor(media.category)}`}>
+          <span className="px-2.5 py-1 rounded-full text-[10px] font-medium border backdrop-blur-sm bg-gray-100 text-gray-700 border-gray-200">
             {media.category}
           </span>
         </div>
@@ -2924,7 +3545,7 @@ function MediaCard({ media }: { media: CommunityMedia }) {
       {/* Media Info */}
       <div className="p-4">
         {/* Title */}
-        <h3 className="font-bold text-slate-900 text-sm mb-3 line-clamp-2 group-hover:text-amber-600 transition-colors">
+        <h3 className="font-bold text-gray-900 text-sm mb-3 line-clamp-2">
           {media.title}
         </h3>
 
@@ -2932,7 +3553,7 @@ function MediaCard({ media }: { media: CommunityMedia }) {
         <div className="flex items-center justify-between text-xs text-gray-500 mb-3">
           <div className="flex items-center gap-1">
             <Eye size={14} className="text-gray-400" />
-            <span className="font-medium text-slate-700">{media.views.toLocaleString()}</span>
+            <span className="font-medium text-gray-700">{media.views.toLocaleString()}</span>
             <span>views</span>
           </div>
           <span>
@@ -2943,16 +3564,18 @@ function MediaCard({ media }: { media: CommunityMedia }) {
         {/* Uploader Info */}
         <div className="flex items-center justify-between pt-3 border-t border-gray-100 mb-3">
           <div className="flex items-center gap-2 min-w-0">
-            <Image
-              src={media.uploadedBy.avatar}
-              alt={media.uploadedBy.name}
-              width={24}
-              height={24}
-              className="rounded-full flex-shrink-0"
-            />
+            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+              <Image
+                src={media.uploadedBy.avatar}
+                alt={media.uploadedBy.name}
+                width={24}
+                height={24}
+                className="w-full h-full rounded-full object-cover border border-white"
+              />
+            </div>
             <span className="text-xs text-gray-500 truncate">by {media.uploadedBy.name}</span>
           </div>
-          <button className="text-gray-400 hover:text-amber-600 transition-colors flex-shrink-0">
+          <button className="text-gray-400 hover:text-gray-700 transition-colors flex-shrink-0">
             <Download size={16} />
           </button>
         </div>
@@ -2966,7 +3589,7 @@ function MediaCard({ media }: { media: CommunityMedia }) {
                 e.stopPropagation();
                 setShowTagInput(!showTagInput);
               }}
-              className="text-[10px] text-amber-600 hover:text-amber-700 font-medium flex items-center gap-1"
+              className="text-[10px] text-gray-600 hover:text-gray-900 font-medium flex items-center gap-1"
             >
               <Tag size={10} />
               Add Tag
@@ -2979,7 +3602,7 @@ function MediaCard({ media }: { media: CommunityMedia }) {
               {media.tags.map((tag) => (
                 <span
                   key={tag.id}
-                  className="group/tag px-2 py-1 bg-amber-50 text-amber-700 rounded text-[10px] font-medium border border-amber-200 flex items-center gap-1 hover:bg-amber-100 transition-colors"
+                  className="group/tag px-2 py-1 bg-gray-100 text-gray-700 rounded text-[10px] font-medium border border-gray-200 flex items-center gap-1 hover:bg-gray-200 transition-colors"
                   title={`Added by ${tag.addedBy.name} on ${tag.addedDate.toLocaleDateString()}`}
                 >
                   <Tag size={10} />
@@ -2989,7 +3612,7 @@ function MediaCard({ media }: { media: CommunityMedia }) {
                       e.stopPropagation();
                       handleRemoveTag(tag.id);
                     }}
-                    className="ml-0.5 opacity-0 group-hover/tag:opacity-100 text-amber-600 hover:text-red-600 transition-all"
+                    className="ml-0.5 opacity-0 group-hover/tag:opacity-100 text-gray-600 hover:text-red-600 transition-all"
                   >
                     <X size={10} />
                   </button>
@@ -3016,7 +3639,7 @@ function MediaCard({ media }: { media: CommunityMedia }) {
                 }}
                 onClick={(e) => e.stopPropagation()}
                 placeholder="Enter tag name..."
-                className="flex-1 px-2 py-1 text-[10px] border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-amber-500 focus:border-amber-500"
+                className="flex-1 px-2 py-1 text-[10px] border border-gray-300 rounded focus:outline-none focus:ring-2 focus:ring-gray-900/10 focus:border-gray-300"
                 autoFocus
               />
               <button
@@ -3024,7 +3647,7 @@ function MediaCard({ media }: { media: CommunityMedia }) {
                   e.stopPropagation();
                   handleAddTag();
                 }}
-                className="px-2 py-1 bg-amber-500 text-white rounded text-[10px] font-medium hover:bg-amber-600 transition-colors"
+                className="px-2 py-1 bg-gray-900 text-white rounded text-[10px] font-medium hover:bg-gray-800 transition-colors"
               >
                 Add
               </button>

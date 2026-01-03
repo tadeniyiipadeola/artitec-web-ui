@@ -65,15 +65,6 @@ interface Property {
   priceChange?: number;
 }
 
-function Header() {
-  return (
-    <ArtitecHeader
-      largeSearch={true}
-      searchPlaceholder="Search properties by location, price, or features..."
-    />
-  );
-}
-
 export default function ExplorePage() {
   const { user } = useAuth();
   const router = useRouter();
@@ -84,6 +75,7 @@ export default function ExplorePage() {
   const [selectedCategory, setSelectedCategory] = useState<Category>('For Sale');
   const [isLoading, setIsLoading] = useState(true);
   const [properties, setProperties] = useState<Property[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // View state
   const [showMapOnMobile, setShowMapOnMobile] = useState(false);
@@ -568,12 +560,56 @@ export default function ExplorePage() {
   return (
     <div className="flex h-screen overflow-hidden bg-white">
       {/* Dark Sidebar */}
-      <ArtitecSideNav user={user} activePage="explore" />
+      <ArtitecSideNav
+        user={user}
+        activePage="explore"
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA]">
         {/* Top Header */}
-        <Header />
+        <ArtitecHeader showSearch={false}>
+          <div className="flex items-center gap-6 flex-1">
+            {/* Animated Title */}
+            <div className="flex flex-col gap-0.5 overflow-hidden flex-shrink-0">
+              {/* Artitec text - shown when sidebar collapsed */}
+              <div
+                className={`font-serif font-bold text-gray-900 leading-tight transition-all duration-300 ease-in-out ${
+                  sidebarCollapsed
+                    ? 'text-lg opacity-100 max-h-6'
+                    : 'text-[0px] opacity-0 max-h-0'
+                }`}
+              >
+                Artitec
+              </div>
+
+              {/* Explore text - grows when sidebar expands */}
+              <div
+                className={`font-franklin leading-tight transition-all duration-300 ease-in-out ${
+                  sidebarCollapsed
+                    ? 'text-xs text-gray-500 font-medium'
+                    : 'text-xl font-bold text-black tracking-tight'
+                }`}
+              >
+                Explore
+              </div>
+            </div>
+
+            {/* Large Search Bar */}
+            <div className="relative flex-1 max-w-2xl hidden sm:block">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+              <input
+                type="text"
+                placeholder="Search properties by location, price, or features..."
+                className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-sm placeholder:text-gray-400"
+              />
+            </div>
+          </div>
+        </ArtitecHeader>
 
         {/* Explore Content Area */}
         <div className="flex-1 flex relative overflow-hidden">

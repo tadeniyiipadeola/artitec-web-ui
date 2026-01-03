@@ -6,6 +6,11 @@ class APIClient {
   private client: AxiosInstance;
 
   constructor() {
+    // Log API URL for debugging
+    if (typeof window !== 'undefined') {
+      console.log('[APIClient] Using API URL:', API_BASE_URL);
+    }
+
     this.client = axios.create({
       baseURL: API_BASE_URL,
       headers: {
@@ -15,6 +20,11 @@ class APIClient {
 
     this.client.interceptors.request.use(
       (config) => {
+        // Log all requests for debugging
+        if (typeof window !== 'undefined') {
+          console.log(`[APIClient] ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`);
+        }
+
         const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;

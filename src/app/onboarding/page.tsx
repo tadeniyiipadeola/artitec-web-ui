@@ -8,6 +8,8 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { onboardingService } from '@/services/api';
+import { UserRole } from '@/types/api';
 import Image from 'next/image';
 import {
   User,
@@ -22,10 +24,12 @@ import {
   ArrowRight,
   ArrowUpRight,
   ChevronRight,
+  Home,
+  TrendingUp,
 } from 'lucide-react';
 
 type RoleType = 'user' | 'builder' | 'community';
-type PlanType = 'User Free' | 'Builder Pro' | 'Builder Enterprise' | 'Sales Rep' | 'Community Admin' | 'Community Enterprise';
+type PlanType = 'User Free' | 'User Buyer' | 'Builder Pro' | 'Builder Enterprise' | 'Sales Rep' | 'Community Admin' | 'Community Enterprise';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -35,6 +39,8 @@ export default function OnboardingPage() {
   const [showSalesInput, setShowSalesInput] = useState(false);
   const [showCommunityInput, setShowCommunityInput] = useState(false);
   const [orgId, setOrgId] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const switchRole = (role: RoleType) => {
     setActiveRole(role);
@@ -56,42 +62,75 @@ export default function OnboardingPage() {
   };
 
   const handleContinue = async () => {
+    setIsLoading(true);
+    setError(null);
+
     try {
-      // Map selected role to backend role key
-      let roleKey: string;
+      // Map selected role to backend role key and form-selection parameters
+      let roleKey: UserRole;
+      let category: string;
+      let subRole: string;
+
       if (activeRole === 'user') {
-        roleKey = 'buyer';
+        category = 'user';
+        if (selectedPlan === 'User Buyer') {
+          roleKey = 'buyer';
+          subRole = 'buyer';
+        } else {
+          roleKey = 'buyer'; // Explorer also maps to buyer role
+          subRole = 'buyer';
+        }
       } else if (activeRole === 'builder') {
+        category = 'builder';
         if (selectedPlan === 'Sales Rep') {
-          roleKey = 'salesrep';
+          roleKey = 'sales_rep';
+          subRole = 'builder-rep';
         } else {
           roleKey = 'builder';
+          subRole = selectedPlan === 'Builder Enterprise' ? 'builder-corp' : 'builder-small';
         }
       } else if (activeRole === 'community') {
+        category = 'community';
         if (selectedPlan === 'Community Admin') {
           roleKey = 'community_admin';
+          subRole = 'comm-admin';
         } else {
           roleKey = 'community';
+          subRole = 'comm-org';
         }
       } else {
-        roleKey = 'buyer'; // Default fallback
+        roleKey = 'buyer';
+        category = 'user';
+        subRole = 'buyer';
       }
 
-      // TODO: Call API to update user role and mark onboarding complete
-      console.log('Saving role:', roleKey);
-      console.log('Selected plan:', selectedPlan);
-      console.log('Org ID:', orgId);
+      // Map plan to backend format
+      const backendPlan = onboardingService.mapPlanName(selectedPlan);
+      const backendRole = onboardingService.mapRole(roleKey);
 
-      // For now, just navigate to homefeed
-      // In a complete implementation, you would:
-      // 1. Call API to update user.role = roleKey
-      // 2. Call API to update user.onboarding_completed = true
-      // 3. Update local user state
-      // 4. Then navigate to homefeed
+      // Save role selection to backend
+      await onboardingService.commitRoleSelection({
+        user_public_id: user?.id || '',
+        role: backendRole as any,
+        selected_plan: backendPlan,
+        org_id: orgId || undefined,
+      });
 
-      router.push('/homefeed');
-    } catch (error) {
-      console.error('Failed to save onboarding:', error);
+      console.log('Role saved successfully:', roleKey, selectedPlan, backendPlan);
+
+      // Navigate to form-selection with role parameters
+      const params = new URLSearchParams({
+        category,
+        subRole,
+        plan: selectedPlan,
+      });
+
+      router.push(`/onboarding/form-selection?${params.toString()}`);
+    } catch (err: any) {
+      console.error('Failed to save onboarding:', err);
+      setError(err.response?.data?.message || 'Failed to save role selection. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -142,8 +181,8 @@ export default function OnboardingPage() {
                 {/* Features */}
                 <div className="space-y-4">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-1">
-                      <Check size={16} className="text-amber-500" />
+                    <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Check size={16} className="text-brand-400" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-white mb-1">Personalized Experience</h3>
@@ -152,8 +191,8 @@ export default function OnboardingPage() {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-1">
-                      <Check size={16} className="text-amber-500" />
+                    <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Check size={16} className="text-brand-400" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-white mb-1">Flexible Plans</h3>
@@ -162,8 +201,8 @@ export default function OnboardingPage() {
                   </div>
 
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0 mt-1">
-                      <Check size={16} className="text-amber-500" />
+                    <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Check size={16} className="text-brand-400" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-white mb-1">24/7 Support</h3>
@@ -175,7 +214,7 @@ export default function OnboardingPage() {
             </div>
 
             {/* Footer Quote */}
-            <div className="border-l-2 border-amber-500 pl-4">
+            <div className="border-l-2 border-brand-400 pl-4">
               <p className="text-zinc-400 italic mb-2">
                 "Artitec transformed how we manage our community. The platform is intuitive and powerful."
               </p>
@@ -193,7 +232,7 @@ export default function OnboardingPage() {
           <div className="flex items-center justify-between mb-8">
             {/* Logo - Mobile Only */}
             <div className="flex items-center gap-2.5 lg:hidden">
-              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-amber-200 to-amber-500 flex items-center justify-center shadow-lg shadow-amber-500/20">
+              <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-brand-200 to-brand-400 flex items-center justify-center shadow-lg shadow-brand-400/20">
                 <span className="font-serif font-bold text-black text-sm">A</span>
               </div>
               <span className="font-serif text-lg font-bold tracking-tight text-white">Artitec</span>
@@ -203,8 +242,8 @@ export default function OnboardingPage() {
             <div className="flex flex-col items-end lg:items-start lg:w-full">
               <span className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-2">Step 2 of 4</span>
               <div className="flex gap-2">
-                <div className="w-8 h-1 bg-amber-500 rounded-full"></div>
-                <div className="w-8 h-1 bg-amber-500 rounded-full shadow-[0_0_10px_rgba(245,196,48,0.5)]"></div>
+                <div className="w-8 h-1 bg-brand-400 rounded-full"></div>
+                <div className="w-8 h-1 bg-brand-400 rounded-full shadow-[0_0_10px_rgba(245,196,48,0.5)]"></div>
                 <div className="w-8 h-1 bg-zinc-800 rounded-full"></div>
                 <div className="w-8 h-1 bg-zinc-800 rounded-full"></div>
               </div>
@@ -256,41 +295,85 @@ export default function OnboardingPage() {
                   <span className="text-[10px] text-zinc-600 bg-zinc-900 border border-zinc-800 px-2 py-1 rounded-md">Personal</span>
                 </div>
 
-                {/* Free Card */}
-                <div
-                  onClick={() => selectPlan('User Free')}
-                  className={`plan-card group relative overflow-hidden bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
-                    selectedPlan === 'User Free' ? 'border-amber-500 bg-zinc-900/80 shadow-[0_0_0_1px_rgb(245,196,48),0_10px_40px_-10px_rgba(245,196,48,0.15)]' : 'border-zinc-800'
-                  }`}
-                >
-                  <div className="p-5">
-                    <div className="flex justify-between items-start mb-4">
-                      <div className="w-10 h-10 rounded-xl bg-zinc-800/50 flex items-center justify-center text-zinc-200 ring-1 ring-white/5">
-                        <Coffee size={20} />
+                <div className="space-y-3">
+                  {/* Explorer Card */}
+                  <div
+                    onClick={() => selectPlan('User Free')}
+                    className={`plan-card group relative overflow-hidden bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                      selectedPlan === 'User Free' ? 'border-brand-400 bg-zinc-900/80 shadow-[0_0_0_1px_rgb(245,196,48),0_10px_40px_-10px_rgba(245,196,48,0.15)]' : 'border-zinc-800'
+                    }`}
+                  >
+                    <div className="p-5">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-zinc-800/50 flex items-center justify-center text-zinc-200 ring-1 ring-white/5">
+                          <Coffee size={20} />
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-lg font-bold text-white tracking-tight">$0</span>
+                          <span className="text-xs text-zinc-500 font-medium">/forever</span>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-1">
-                        <span className="text-lg font-bold text-white tracking-tight">$0</span>
-                        <span className="text-xs text-zinc-500 font-medium">/forever</span>
-                      </div>
+
+                      <h3 className="text-base font-semibold text-white mb-1">Explorer</h3>
+                      <p className="text-xs text-zinc-400 leading-relaxed mb-5">Perfect for browsing designs and saving your favorite inspirations.</p>
+
+                      <ul className="space-y-3 border-t border-dashed border-zinc-800 pt-4">
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Browse infinite catalog
+                        </li>
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Create 3 moodboards
+                        </li>
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Contact builders directly
+                        </li>
+                      </ul>
                     </div>
+                  </div>
 
-                    <h3 className="text-base font-semibold text-white mb-1">Explorer</h3>
-                    <p className="text-xs text-zinc-400 leading-relaxed mb-5">Perfect for browsing designs and saving your favorite inspirations.</p>
+                  {/* Buyer Card */}
+                  <div
+                    onClick={() => selectPlan('User Buyer')}
+                    className={`plan-card group relative overflow-hidden bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                      selectedPlan === 'User Buyer' ? 'border-brand-400 bg-zinc-900/80 shadow-[0_0_0_1px_rgb(245,196,48),0_10px_40px_-10px_rgba(245,196,48,0.15)]' : 'border-zinc-800'
+                    }`}
+                  >
+                    <div className="p-5">
+                      <div className="flex justify-between items-start mb-4">
+                        <div className="w-10 h-10 rounded-xl bg-zinc-800/50 flex items-center justify-center text-zinc-200 ring-1 ring-white/5">
+                          <Home size={20} />
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <span className="text-lg font-bold text-white tracking-tight">$0</span>
+                          <span className="text-xs text-zinc-500 font-medium">/forever</span>
+                        </div>
+                      </div>
 
-                    <ul className="space-y-3 border-t border-dashed border-zinc-800 pt-4">
-                      <li className="flex items-center gap-3 text-xs text-zinc-300">
-                        <Check size={14} className="text-amber-500" />
-                        Browse infinite catalog
-                      </li>
-                      <li className="flex items-center gap-3 text-xs text-zinc-300">
-                        <Check size={14} className="text-amber-500" />
-                        Create 3 moodboards
-                      </li>
-                      <li className="flex items-center gap-3 text-xs text-zinc-300">
-                        <Check size={14} className="text-amber-500" />
-                        Contact builders directly
-                      </li>
-                    </ul>
+                      <h3 className="text-base font-semibold text-white mb-1">Buyer</h3>
+                      <p className="text-xs text-zinc-400 leading-relaxed mb-5">Actively searching for a new community to make home.</p>
+
+                      <ul className="space-y-3 border-t border-dashed border-zinc-800 pt-4">
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Search available communities
+                        </li>
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Save and compare properties
+                        </li>
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Direct contact with builders
+                        </li>
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Virtual tour scheduling
+                        </li>
+                      </ul>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -312,16 +395,16 @@ export default function OnboardingPage() {
                       setShowCommunityInput(false);
                     }}
                     className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
-                      selectedPlan === 'Sales Rep' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                      selectedPlan === 'Sales Rep' ? 'border-brand-400 bg-zinc-900/80' : 'border-zinc-800'
                     }`}
                   >
                     <div className="p-5">
                       <div className="flex justify-between items-start mb-2">
                         <div className="flex items-center gap-2">
-                          <ShieldCheck size={16} className="text-amber-500" />
+                          <ShieldCheck size={16} className="text-brand-400" />
                           <h3 className="text-sm font-semibold text-white">Sales Representative</h3>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">VERIFY</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-brand-400/10 text-brand-400 border border-brand-400/20">VERIFY</span>
                       </div>
                       <p className="text-xs text-zinc-400 mb-0 group-hover:text-zinc-300 transition-colors">Join an existing Builder Organization.</p>
 
@@ -334,7 +417,7 @@ export default function OnboardingPage() {
                               placeholder="ORG-XXXX-XXXX"
                               value={orgId}
                               onChange={(e) => setOrgId(e.target.value.toUpperCase())}
-                              className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 placeholder-zinc-700 transition-all uppercase font-mono"
+                              className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400 placeholder-zinc-700 transition-all uppercase font-mono"
                               onClick={(e) => e.stopPropagation()}
                             />
                             <button
@@ -342,7 +425,7 @@ export default function OnboardingPage() {
                                 e.stopPropagation();
                                 console.log('Verifying org:', orgId);
                               }}
-                              className="bg-amber-500 hover:bg-amber-600 text-black p-2 rounded-lg transition-colors flex items-center justify-center"
+                              className="bg-brand-400 hover:bg-brand-500 text-black p-2 rounded-lg transition-colors flex items-center justify-center"
                             >
                               <ArrowRight size={16} />
                             </button>
@@ -356,20 +439,23 @@ export default function OnboardingPage() {
                   <div
                     onClick={() => selectPlan('Builder Pro')}
                     className={`plan-card group relative bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
-                      selectedPlan === 'Builder Pro' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                      selectedPlan === 'Builder Pro' ? 'border-brand-400 bg-zinc-900/80' : 'border-zinc-800'
                     }`}
                   >
                     {/* Popular Tag */}
                     <div className="absolute top-4 right-4">
                       <span className="flex h-2 w-2">
-                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-500 opacity-75"></span>
-                        <span className="relative inline-flex rounded-full h-2 w-2 bg-amber-600"></span>
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-brand-400 opacity-75"></span>
+                        <span className="relative inline-flex rounded-full h-2 w-2 bg-brand-500"></span>
                       </span>
                     </div>
 
                     <div className="p-5">
-                      <div className="flex justify-between items-start mb-3">
-                        <h3 className="text-sm font-semibold text-white">Solo Builder</h3>
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center text-brand-400 ring-1 ring-brand-400/20">
+                          <TrendingUp size={16} />
+                        </div>
+                        <h3 className="text-sm font-semibold text-white">Growing Builders</h3>
                       </div>
                       <div className="flex items-baseline gap-1 mb-4">
                         <span className="text-xl font-bold text-white tracking-tight">$49</span>
@@ -392,7 +478,7 @@ export default function OnboardingPage() {
                   <div
                     onClick={() => selectPlan('Builder Enterprise')}
                     className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
-                      selectedPlan === 'Builder Enterprise' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                      selectedPlan === 'Builder Enterprise' ? 'border-brand-400 bg-zinc-900/80' : 'border-zinc-800'
                     }`}
                   >
                     <div className="p-5">
@@ -408,11 +494,11 @@ export default function OnboardingPage() {
 
                       <ul className="space-y-2 mb-4">
                         <li className="flex items-center gap-2 text-xs text-zinc-400">
-                          <Check size={14} className="text-amber-500" />
+                          <Check size={14} className="text-brand-400" />
                           Unlimited Listings & Teams
                         </li>
                         <li className="flex items-center gap-2 text-xs text-zinc-400">
-                          <Check size={14} className="text-amber-500" />
+                          <Check size={14} className="text-brand-400" />
                           API Access & Dedicated Support
                         </li>
                       </ul>
@@ -443,16 +529,16 @@ export default function OnboardingPage() {
                       setShowSalesInput(false);
                     }}
                     className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
-                      selectedPlan === 'Community Admin' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                      selectedPlan === 'Community Admin' ? 'border-brand-400 bg-zinc-900/80' : 'border-zinc-800'
                     }`}
                   >
                     <div className="p-5">
                       <div className="flex justify-between items-start mb-2">
                         <div className="flex items-center gap-2">
-                          <UserCog size={16} className="text-amber-500" />
+                          <UserCog size={16} className="text-brand-400" />
                           <h3 className="text-sm font-semibold text-white">Community Administrator</h3>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-amber-500/10 text-amber-500 border border-amber-500/20">JOIN</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-brand-400/10 text-brand-400 border border-brand-400/20">JOIN</span>
                       </div>
                       <p className="text-xs text-zinc-400 mb-0 group-hover:text-zinc-300 transition-colors">Manage a community by entering your credentials.</p>
 
@@ -465,7 +551,7 @@ export default function OnboardingPage() {
                               placeholder="COM-XXXX-XXXX"
                               value={orgId}
                               onChange={(e) => setOrgId(e.target.value.toUpperCase())}
-                              className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-amber-500 focus:ring-1 focus:ring-amber-500 placeholder-zinc-700 transition-all uppercase font-mono"
+                              className="flex-1 bg-zinc-950 border border-zinc-800 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400 placeholder-zinc-700 transition-all uppercase font-mono"
                               onClick={(e) => e.stopPropagation()}
                             />
                             <button
@@ -473,7 +559,7 @@ export default function OnboardingPage() {
                                 e.stopPropagation();
                                 console.log('Verifying community:', orgId);
                               }}
-                              className="bg-amber-500 hover:bg-amber-600 text-black p-2 rounded-lg transition-colors flex items-center justify-center"
+                              className="bg-brand-400 hover:bg-brand-500 text-black p-2 rounded-lg transition-colors flex items-center justify-center"
                             >
                               <ArrowRight size={16} />
                             </button>
@@ -487,7 +573,7 @@ export default function OnboardingPage() {
                   <div
                     onClick={() => selectPlan('Community Enterprise')}
                     className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
-                      selectedPlan === 'Community Enterprise' ? 'border-amber-500 bg-zinc-900/80' : 'border-zinc-800'
+                      selectedPlan === 'Community Enterprise' ? 'border-brand-400 bg-zinc-900/80' : 'border-zinc-800'
                     }`}
                   >
                     <div className="p-5">
@@ -521,12 +607,20 @@ export default function OnboardingPage() {
         {/* Footer */}
         <footer className="flex-none mt-8 pt-6 border-t border-zinc-900">
           <div className="flex flex-col gap-4">
+            {/* Error Message */}
+            {error && (
+              <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20">
+                <p className="text-xs text-red-400">{error}</p>
+              </div>
+            )}
+
             <div className="flex justify-between items-center text-sm">
               <span className="text-zinc-500">Selected plan:</span>
               <span className="font-semibold text-white bg-zinc-800/80 px-3 py-1.5 rounded-lg border border-zinc-700/50">
-                {activeRole === 'user' && 'User • Explorer'}
+                {activeRole === 'user' && selectedPlan === 'User Free' && 'User • Explorer'}
+                {activeRole === 'user' && selectedPlan === 'User Buyer' && 'User • Buyer'}
                 {activeRole === 'builder' && selectedPlan === 'Sales Rep' && 'Builder • Sales Rep'}
-                {activeRole === 'builder' && selectedPlan === 'Builder Pro' && 'Builder • Solo'}
+                {activeRole === 'builder' && selectedPlan === 'Builder Pro' && 'Builder • Growing'}
                 {activeRole === 'builder' && selectedPlan === 'Builder Enterprise' && 'Builder • Enterprise'}
                 {activeRole === 'community' && selectedPlan === 'Community Admin' && 'Community • Admin'}
                 {activeRole === 'community' && selectedPlan === 'Community Enterprise' && 'Community • HOA'}
@@ -534,10 +628,20 @@ export default function OnboardingPage() {
             </div>
             <button
               onClick={handleContinue}
-              className="w-full bg-white hover:bg-zinc-100 text-black font-semibold h-14 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg active:scale-[0.98]"
+              disabled={isLoading}
+              className="w-full bg-white hover:bg-zinc-100 text-black font-semibold h-14 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              Continue to Profile Setup
-              <ArrowRight size={20} />
+              {isLoading ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+                  Saving...
+                </>
+              ) : (
+                <>
+                  Continue to Profile Setup
+                  <ArrowRight size={20} />
+                </>
+              )}
             </button>
           </div>
         </footer>
@@ -574,7 +678,7 @@ function TabButton({
       <div
         className={`absolute inset-0 rounded-lg -z-10 transition-all duration-200 ${
           active
-            ? 'bg-amber-500 opacity-100 scale-100 shadow-lg shadow-amber-500/20'
+            ? 'bg-brand-400 opacity-100 scale-100 shadow-lg shadow-brand-400/20'
             : 'bg-zinc-800 opacity-0 scale-95'
         }`}
       />

@@ -1,389 +1,390 @@
 'use client';
 
-import { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import type { UserRole } from '@/types';
+import { onboardingService } from '@/services/api';
+import { UserRole } from '@/types/api';
+import Image from 'next/image';
+import {
+  ChevronLeft,
+  Check,
+  User,
+  Home,
+  Mail,
+  Phone,
+  Briefcase,
+  Building2,
+  MapPin,
+  Calendar,
+  Users,
+  Shield,
+  ArrowRight,
+  Edit2,
+} from 'lucide-react';
 
-interface RoleOption {
-  key: UserRole;
-  name: string;
-  description: string;
-  icon: string;
-  popular?: boolean;
-}
-
-interface TierOption {
-  key: string;
-  name: string;
-  price: string;
-  description: string;
-  features: string[];
-  recommended?: boolean;
-}
-
-export default function TierSelectionPage() {
-  const [selectedRole, setSelectedRole] = useState<UserRole | null>(null);
-  const [selectedTier, setSelectedTier] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
+export default function VerificationPage() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { user } = useAuth();
+  const [isLoading, setIsLoading] = useState(false);
 
-  const roles: RoleOption[] = [
-    {
-      key: 'buyer',
-      name: 'Home Buyer',
-      description: 'Looking to purchase your dream home',
-      icon: '🏠',
-      popular: true,
-    },
-    {
-      key: 'builder',
-      name: 'Builder',
-      description: 'Construction company building new homes',
-      icon: '🏗️',
-    },
-    {
-      key: 'community',
-      name: 'Community',
-      description: 'Manage a residential community',
-      icon: '🏘️',
-    },
-    {
-      key: 'sales_rep',
-      name: 'Sales Representative',
-      description: 'Sell homes for builders or communities',
-      icon: '💼',
-    },
-  ];
+  // Get data from URL parameters (in a real app, this would come from API/state)
+  const category = searchParams.get('category') || 'user';
+  const subRole = searchParams.get('subRole') || 'buyer';
+  const plan = searchParams.get('plan') || 'User Free';
 
-  const tiers: Record<UserRole, TierOption[]> = {
-    buyer: [
-      {
-        key: 'free',
-        name: 'Free',
-        price: '$0',
-        description: 'Perfect for getting started',
-        features: [
-          'Browse properties',
-          'Save favorites',
-          'Schedule tours',
-          'Basic search filters',
-        ],
-      },
-      {
-        key: 'premium',
-        name: 'Premium',
-        price: '$9.99/mo',
-        description: 'Advanced features for serious buyers',
-        features: [
-          'Everything in Free',
-          'Advanced search filters',
-          'Property alerts',
-          'Priority tour scheduling',
-          'Market insights',
-        ],
-        recommended: true,
-      },
-    ],
-    builder: [
-      {
-        key: 'starter',
-        name: 'Starter',
-        price: '$49/mo',
-        description: 'For small builders',
-        features: [
-          'Up to 25 property listings',
-          'Basic analytics',
-          'Community profiles',
-          'Lead management',
-        ],
-      },
-      {
-        key: 'professional',
-        name: 'Professional',
-        price: '$149/mo',
-        description: 'For growing builders',
-        features: [
-          'Unlimited property listings',
-          'Advanced analytics',
-          'Multiple communities',
-          'CRM integration',
-          'Priority support',
-        ],
-        recommended: true,
-      },
-      {
-        key: 'enterprise',
-        name: 'Enterprise',
-        price: 'Custom',
-        description: 'For large builders',
-        features: [
-          'Everything in Professional',
-          'Custom branding',
-          'API access',
-          'Dedicated account manager',
-          'White-label options',
-        ],
-      },
-    ],
-    community: [
-      {
-        key: 'basic',
-        name: 'Basic',
-        price: '$29/mo',
-        description: 'Essential community management',
-        features: [
-          'Community profile',
-          'Event management',
-          'Amenity listings',
-          'Basic analytics',
-        ],
-      },
-      {
-        key: 'plus',
-        name: 'Plus',
-        price: '$79/mo',
-        description: 'Enhanced community features',
-        features: [
-          'Everything in Basic',
-          'Discussion forums',
-          'Resident directory',
-          'Advanced analytics',
-          'Custom branding',
-        ],
-        recommended: true,
-      },
-    ],
-    sales_rep: [
-      {
-        key: 'individual',
-        name: 'Individual',
-        price: '$19/mo',
-        description: 'For independent sales reps',
-        features: [
-          'Lead management',
-          'Property assignments',
-          'Performance tracking',
-          'Client communication',
-        ],
-      },
-      {
-        key: 'team',
-        name: 'Team',
-        price: '$49/mo',
-        description: 'For sales teams',
-        features: [
-          'Everything in Individual',
-          'Team collaboration',
-          'Advanced reporting',
-          'Territory management',
-          'Priority support',
-        ],
-        recommended: true,
-      },
-    ],
-    admin: [],
-    community_admin: [],
+  // Mock form data - in production, this would come from previous form submission
+  const [formData, setFormData] = useState<Record<string, any>>({});
+
+  useEffect(() => {
+    // In production, fetch the form data from API or session storage
+    // For now, using mock data
+    setFormData({
+      firstName: 'John',
+      lastName: 'Smith',
+      email: 'john.smith@example.com',
+      phone: '(555) 123-4567',
+      // Add more fields based on role
+    });
+  }, []);
+
+  const getRoleDisplay = () => {
+    if (category === 'user') {
+      return {
+        title: subRole === 'buyer' ? 'Home Buyer' : 'Community Explorer',
+        icon: <Home size={24} className="text-brand-400" />,
+        description: subRole === 'buyer'
+          ? 'Actively searching for a new community to make home'
+          : 'Browsing designs and saving inspirations',
+      };
+    } else if (category === 'builder') {
+      if (subRole === 'builder-corp') {
+        return {
+          title: 'Enterprise Developer',
+          icon: <Building2 size={24} className="text-brand-400" />,
+          description: 'Large scale development operations',
+        };
+      } else if (subRole === 'builder-small') {
+        return {
+          title: 'Growing Builder',
+          icon: <Building2 size={24} className="text-brand-400" />,
+          description: 'Building and expanding your business',
+        };
+      } else {
+        return {
+          title: 'Sales Representative',
+          icon: <Briefcase size={24} className="text-brand-400" />,
+          description: 'Representing builder organizations',
+        };
+      }
+    } else {
+      return {
+        title: subRole === 'comm-admin' ? 'Community Administrator' : 'Community Manager',
+        icon: <Users size={24} className="text-brand-400" />,
+        description: 'Managing community operations',
+      };
+    }
   };
 
-  const handleSubmit = async () => {
-    if (!selectedRole || !selectedTier) {
-      setError('Please select both a role and a plan');
-      return;
-    }
-
+  const handleConfirm = async () => {
     setIsLoading(true);
-    setError('');
 
     try {
-      // TODO: Implement actual API call
-      const response = await fetch('/api/auth/onboarding/tier-selection', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          role: selectedRole,
-          plan_tier: selectedTier,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error('Failed to save selections');
+      // Map category to role
+      let role: 'buyer' | 'builder' | 'community' | 'community_admin' | 'salesrep';
+      if (category === 'user') {
+        role = 'buyer';
+      } else if (category === 'builder') {
+        role = subRole === 'builder-rep' ? 'salesrep' : 'builder';
+      } else {
+        role = subRole === 'comm-admin' ? 'community_admin' : 'community';
       }
 
-      // Redirect to profile form
-      router.push('/onboarding/profile-form');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save selections');
+      // Prepare form data based on role
+      const formPayload: any = {
+        user_public_id: user?.id || '',
+        role: role,
+        first_name: formData.firstName,
+        last_name: formData.lastName,
+        email: formData.email,
+        phone: formData.phone,
+      };
+
+      // Complete onboarding by committing form
+      const result = await onboardingService.commitForm(formPayload);
+
+      console.log('Onboarding completed successfully:', result);
+
+      // Navigate to homefeed after successful onboarding
+      router.push('/homefeed');
+    } catch (error: any) {
+      console.error('Failed to complete onboarding:', error);
+      // TODO: Show error message to user
     } finally {
       setIsLoading(false);
     }
   };
 
-  const currentTiers = selectedRole ? tiers[selectedRole] : [];
+  const handleEdit = () => {
+    // Navigate back to form-selection to edit
+    router.push(`/onboarding/form-selection?category=${category}&subRole=${subRole}&plan=${plan}`);
+  };
+
+  const roleDisplay = getRoleDisplay();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gold-mid/5 to-gold-mid/10 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6">
-            <span className="text-3xl font-bold text-white">A</span>
-          </div>
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">
-            Welcome to Artitec
-          </h1>
-          <p className="text-lg text-gray-600 max-w-2xl mx-auto">
-            Let's set up your account. First, tell us about yourself and choose a plan that fits your needs.
-          </p>
-        </div>
+    <div className="min-h-screen bg-zinc-950 text-zinc-200 font-sans antialiased">
+      {/* Two Column Layout */}
+      <div className="flex min-h-screen">
 
-        {/* Progress Steps */}
-        <div className="flex items-center justify-center mb-12">
-          <div className="flex items-center">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gold-mid text-white font-semibold">
-              1
-            </div>
-            <span className="ml-3 text-sm font-medium text-gray-900">Choose Role & Plan</span>
+        {/* Left Side - Visual */}
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-zinc-900 via-zinc-900 to-black relative overflow-hidden">
+          {/* Background Pattern */}
+          <div className="absolute inset-0 opacity-10">
+            <div className="absolute inset-0" style={{
+              backgroundImage: `radial-gradient(circle at 1px 1px, rgb(245, 196, 48) 1px, transparent 0)`,
+              backgroundSize: '40px 40px'
+            }}></div>
           </div>
-          <div className="mx-4 w-16 h-1 bg-gray-300"></div>
-          <div className="flex items-center">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gray-300 text-gray-600 font-semibold">
-              2
-            </div>
-            <span className="ml-3 text-sm font-medium text-gray-500">Complete Profile</span>
-          </div>
-        </div>
 
-        {/* Error Message */}
-        {error && (
-          <div className="max-w-2xl mx-auto mb-8 rounded-lg bg-red-50 border border-red-200 p-4">
-            <div className="flex">
-              <div className="flex-shrink-0">
-                <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
-                </svg>
+          {/* Content */}
+          <div className="relative z-10 flex flex-col justify-between p-12 w-full">
+            {/* Logo */}
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 flex-shrink-0 relative">
+                <Image
+                  src="/artitec_logo.png"
+                  alt="Artitec Logo"
+                  width={40}
+                  height={40}
+                  className="w-full h-full object-contain"
+                  priority
+                />
               </div>
-              <div className="ml-3">
-                <p className="text-sm font-medium text-red-800">{error}</p>
-              </div>
+              <span className="font-serif text-2xl font-bold tracking-tight text-white">Artitec</span>
             </div>
-          </div>
-        )}
 
-        {/* Role Selection */}
-        <div className="mb-12">
-          <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">
-            What describes you best?
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {roles.map((role) => (
-              <button
-                key={role.key}
-                onClick={() => {
-                  setSelectedRole(role.key);
-                  setSelectedTier(null);
-                }}
-                className={`relative p-6 rounded-2xl border-2 transition-all ${
-                  selectedRole === role.key
-                    ? 'border-gold-mid bg-white shadow-lg'
-                    : 'border-gray-200 bg-white hover:border-gold-light hover:shadow-md'
-                }`}
-              >
-                {role.popular && (
-                  <span className="absolute top-3 right-3 bg-gold-mid text-white text-xs font-semibold px-2 py-1 rounded-full">
-                    Popular
-                  </span>
-                )}
-                <div className="text-4xl mb-4">{role.icon}</div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{role.name}</h3>
-                <p className="text-sm text-gray-600">{role.description}</p>
-                {selectedRole === role.key && (
-                  <div className="absolute top-3 left-3">
-                    <svg className="w-6 h-6 text-gold-mid" fill="currentColor" viewBox="0 0 20 20">
-                      <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                    </svg>
+            {/* Main Visual Content */}
+            <div className="flex-1 flex items-center justify-center">
+              <div className="max-w-md space-y-8">
+                <div className="space-y-4">
+                  <h2 className="text-4xl font-bold text-white leading-tight">
+                    Almost there!
+                  </h2>
+                  <p className="text-lg text-zinc-400 leading-relaxed">
+                    Review your information and confirm to complete your onboarding journey.
+                  </p>
+                </div>
+
+                {/* Success Indicator */}
+                <div className="space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Check size={16} className="text-brand-400" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white mb-1">Profile Complete</h3>
+                      <p className="text-sm text-zinc-400">All required information has been provided</p>
+                    </div>
                   </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Check size={16} className="text-brand-400" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white mb-1">Role Selected</h3>
+                      <p className="text-sm text-zinc-400">Your account type has been configured</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center flex-shrink-0 mt-1">
+                      <Shield size={16} className="text-brand-400" />
+                    </div>
+                    <div>
+                      <h3 className="font-semibold text-white mb-1">Secure & Ready</h3>
+                      <p className="text-sm text-zinc-400">Your account is secure and ready to use</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer Quote */}
+            <div className="border-l-2 border-brand-400 pl-4">
+              <p className="text-zinc-400 italic mb-2">
+                "The onboarding process was seamless and intuitive."
+              </p>
+              <p className="text-sm text-zinc-500">— Alex Rivera, Builder</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Right Side - Verification Content */}
+        <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12 bg-black">
+          <div className="w-full max-w-xl">
+
+            {/* Header */}
+            <header className="mb-8">
+              <div className="flex items-center justify-between mb-8">
+                {/* Logo - Mobile Only */}
+                <div className="flex items-center gap-2.5 lg:hidden">
+                  <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-brand-200 to-brand-400 flex items-center justify-center shadow-lg shadow-brand-400/20">
+                    <span className="font-serif font-bold text-black text-sm">A</span>
+                  </div>
+                  <span className="font-serif text-lg font-bold tracking-tight text-white">Artitec</span>
+                </div>
+
+                {/* Steps */}
+                <div className="flex flex-col items-end lg:items-start lg:w-full">
+                  <span className="text-[10px] font-medium text-zinc-500 uppercase tracking-wider mb-2">Step 4 of 4</span>
+                  <div className="flex gap-2">
+                    <div className="w-8 h-1 bg-brand-400 rounded-full"></div>
+                    <div className="w-8 h-1 bg-brand-400 rounded-full"></div>
+                    <div className="w-8 h-1 bg-brand-400 rounded-full"></div>
+                    <div className="w-8 h-1 bg-brand-400 rounded-full shadow-[0_0_10px_rgba(245,196,48,0.5)]"></div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Title */}
+              <div>
+                <h1 className="text-3xl lg:text-4xl font-bold text-white tracking-tight mb-2">Review & Confirm</h1>
+                <p className="text-sm lg:text-base text-zinc-400">Please verify your information before completing setup.</p>
+              </div>
+            </header>
+
+            {/* Main Content */}
+            <main className="space-y-6">
+
+              {/* Role & Plan Summary */}
+              <div className="p-6 rounded-2xl bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 relative overflow-hidden">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-brand-500/5 blur-[50px] rounded-full pointer-events-none" />
+
+                <div className="relative">
+                  <div className="flex items-center justify-between mb-4">
+                    <span className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">Selected Role</span>
+                    <button
+                      onClick={handleEdit}
+                      className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 transition-colors"
+                    >
+                      <Edit2 size={12} />
+                      Edit
+                    </button>
+                  </div>
+
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-xl bg-zinc-800/50 flex items-center justify-center ring-1 ring-white/5">
+                      {roleDisplay.icon}
+                    </div>
+                    <div className="flex-1">
+                      <h3 className="text-lg font-semibold text-white mb-1">{roleDisplay.title}</h3>
+                      <p className="text-sm text-zinc-400 mb-3">{roleDisplay.description}</p>
+                      <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-800/80 border border-zinc-700/50">
+                        <span className="text-xs font-medium text-zinc-300">Plan:</span>
+                        <span className="text-xs font-semibold text-brand-400">{plan}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Contact Information */}
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Contact Information</span>
+                  <button
+                    onClick={handleEdit}
+                    className="text-xs text-brand-400 hover:text-brand-300 flex items-center gap-1 transition-colors"
+                  >
+                    <Edit2 size={12} />
+                    Edit
+                  </button>
+                </div>
+
+                <div className="p-5 rounded-xl bg-zinc-900/40 border border-zinc-800 space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-zinc-800/50 flex items-center justify-center flex-shrink-0">
+                      <User size={14} className="text-zinc-400" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-[10px] uppercase font-semibold text-zinc-500 tracking-wider mb-1">Full Name</p>
+                      <p className="text-sm text-white font-medium">{formData.firstName} {formData.lastName}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-zinc-800/50 flex items-center justify-center flex-shrink-0">
+                      <Mail size={14} className="text-zinc-400" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-[10px] uppercase font-semibold text-zinc-500 tracking-wider mb-1">Email Address</p>
+                      <p className="text-sm text-white font-medium">{formData.email}</p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-start gap-3">
+                    <div className="w-8 h-8 rounded-lg bg-zinc-800/50 flex items-center justify-center flex-shrink-0">
+                      <Phone size={14} className="text-zinc-400" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-[10px] uppercase font-semibold text-zinc-500 tracking-wider mb-1">Phone Number</p>
+                      <p className="text-sm text-white font-medium">{formData.phone}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Terms & Privacy */}
+              <div className="p-4 rounded-xl bg-zinc-900/60 border border-zinc-800/50">
+                <div className="flex items-start gap-3">
+                  <div className="w-5 h-5 rounded bg-brand-400/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Check size={12} className="text-brand-400" />
+                  </div>
+                  <p className="text-xs text-zinc-400 leading-relaxed">
+                    By confirming, you agree to our{' '}
+                    <a href="/terms" className="text-brand-400 hover:text-brand-300 underline">Terms of Service</a>
+                    {' '}and{' '}
+                    <a href="/privacy" className="text-brand-400 hover:text-brand-300 underline">Privacy Policy</a>.
+                  </p>
+                </div>
+              </div>
+
+            </main>
+
+            {/* Footer */}
+            <footer className="mt-8 pt-6 border-t border-zinc-900 space-y-4">
+              <button
+                onClick={handleConfirm}
+                disabled={isLoading}
+                className="w-full bg-white hover:bg-zinc-100 text-black font-semibold h-14 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-black/20 border-t-black rounded-full animate-spin" />
+                    Completing Setup...
+                  </>
+                ) : (
+                  <>
+                    Confirm & Complete Setup
+                    <ArrowRight size={20} />
+                  </>
                 )}
               </button>
-            ))}
+
+              <button
+                onClick={handleEdit}
+                className="w-full text-zinc-400 hover:text-zinc-300 text-sm font-medium py-2 transition-colors"
+              >
+                Go back to edit information
+              </button>
+            </footer>
+
           </div>
         </div>
 
-        {/* Tier Selection */}
-        {selectedRole && currentTiers.length > 0 && (
-          <div className="mb-12">
-            <h2 className="text-2xl font-bold text-gray-900 mb-6 text-center">
-              Choose your plan
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto">
-              {currentTiers.map((tier) => (
-                <button
-                  key={tier.key}
-                  onClick={() => setSelectedTier(tier.key)}
-                  className={`relative p-8 rounded-2xl border-2 transition-all text-left ${
-                    selectedTier === tier.key
-                      ? 'border-gold-mid bg-white shadow-xl scale-105'
-                      : 'border-gray-200 bg-white hover:border-gold-light hover:shadow-lg'
-                  } ${tier.recommended ? 'ring-2 ring-gold-light' : ''}`}
-                >
-                  {tier.recommended && (
-                    <span className="absolute top-4 right-4 bg-gradient-to-r from-gold-mid to-gold-deep text-white text-xs font-semibold px-3 py-1 rounded-full">
-                      Recommended
-                    </span>
-                  )}
-                  <div className="mb-4">
-                    <h3 className="text-xl font-bold text-gray-900">{tier.name}</h3>
-                    <p className="text-3xl font-bold text-gold-mid mt-2">{tier.price}</p>
-                    {tier.price !== 'Custom' && tier.price !== '$0' && (
-                      <p className="text-sm text-gray-500">per month</p>
-                    )}
-                  </div>
-                  <p className="text-sm text-gray-600 mb-6">{tier.description}</p>
-                  <ul className="space-y-3">
-                    {tier.features.map((feature, idx) => (
-                      <li key={idx} className="flex items-start">
-                        <svg className="w-5 h-5 text-green-500 mr-2 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 20 20">
-                          <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                        </svg>
-                        <span className="text-sm text-gray-700">{feature}</span>
-                      </li>
-                    ))}
-                  </ul>
-                  {selectedTier === tier.key && (
-                    <div className="absolute top-4 left-4">
-                      <svg className="w-6 h-6 text-gold-mid" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Continue Button */}
-        <div className="flex justify-center">
-          <button
-            onClick={handleSubmit}
-            disabled={!selectedRole || !selectedTier || isLoading}
-            className="px-8 py-4 bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep text-white font-semibold rounded-xl shadow-lg disabled:opacity-50 disabled:cursor-not-allowed transition-all"
-          >
-            {isLoading ? (
-              <div className="flex items-center">
-                <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Saving...
-              </div>
-            ) : (
-              'Continue to Profile Setup →'
-            )}
-          </button>
-        </div>
       </div>
     </div>
   );

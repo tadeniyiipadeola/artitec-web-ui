@@ -12,13 +12,13 @@
 
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   Home,
   Search,
   BarChart2,
   Users,
   PlusCircle,
-  LayoutGrid,
   ChevronsUpDown,
   UserCircle,
   Shield,
@@ -36,16 +36,28 @@ interface ArtitecSideNavProps {
   activePage?: ActivePage;
   currentCommunity?: Community;
   profileActive?: boolean;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
 }
 
-export default function ArtitecSideNav({ user, activePage, currentCommunity, profileActive }: ArtitecSideNavProps) {
+export default function ArtitecSideNav({
+  user,
+  activePage,
+  currentCommunity,
+  profileActive,
+  collapsed = false,
+  onToggleCollapse
+}: ArtitecSideNavProps) {
   const [showCommunitySwitcher, setShowCommunitySwitcher] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
 
+  const sidebarCollapsed = collapsed;
+
   const toggleSidebar = () => {
-    setSidebarCollapsed(!sidebarCollapsed);
+    if (onToggleCollapse) {
+      onToggleCollapse();
+    }
     // Close menus when collapsing
     if (!sidebarCollapsed) {
       setShowCommunitySwitcher(false);
@@ -94,11 +106,18 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity, pro
 
       {/* Logo */}
       <div className="h-16 flex items-center px-5 border-b border-gray-800/50 flex-shrink-0">
-        <Link href="/homefeed" className="flex items-center gap-2.5 text-white overflow-hidden">
-          <div className="w-8 h-8 bg-amber-500 rounded-lg flex items-center justify-center text-black shadow-lg shadow-amber-500/20 flex-shrink-0">
-            <LayoutGrid size={18} />
+        <Link href="/homefeed" className="flex items-center gap-3 text-white overflow-hidden">
+          <div className="w-8 h-8 flex-shrink-0 relative">
+            <Image
+              src="/artitec_logo.png"
+              alt="Artitec Logo"
+              width={32}
+              height={32}
+              className="w-full h-full object-contain"
+              priority
+            />
           </div>
-          {!sidebarCollapsed && <span className="text-lg font-bold tracking-tight">Artitec</span>}
+          {!sidebarCollapsed && <span className="font-serif text-xl font-bold tracking-tight">Artitec</span>}
         </Link>
       </div>
 
@@ -131,14 +150,14 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity, pro
                 title={sidebarCollapsed ? currentCommunity.name : undefined}
               >
                 {sidebarCollapsed ? (
-                  <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center">
-                    <Users size={16} className="text-amber-500" />
+                  <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center">
+                    <Users size={16} className="text-brand-400" />
                   </div>
                 ) : (
                   <>
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center flex-shrink-0">
-                        <Users size={16} className="text-amber-500" />
+                      <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center flex-shrink-0">
+                        <Users size={16} className="text-brand-400" />
                       </div>
                       <div className="text-left min-w-0">
                         <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Community</p>
@@ -164,7 +183,7 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity, pro
                         onClick={() => setShowCommunitySwitcher(false)}
                         className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
                           currentCommunity.id === community.id
-                            ? 'bg-amber-500/10 text-amber-500'
+                            ? 'bg-brand-400/10 text-brand-400'
                             : 'text-gray-300 hover:bg-white/5 hover:text-white'
                         }`}
                       >
@@ -195,7 +214,7 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity, pro
                 <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest pl-2">
                   Communities
                 </p>
-                <button className="text-gray-500 hover:text-amber-500 transition-colors">
+                <button className="text-gray-500 hover:text-brand-400 transition-colors">
                   <PlusCircle size={14} />
                 </button>
               </div>
@@ -221,7 +240,7 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity, pro
           }`}
           title={sidebarCollapsed ? (user?.name || user?.firstName || 'User') : undefined}
         >
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-black font-semibold text-sm shadow-lg flex-shrink-0">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center text-black font-semibold text-sm shadow-lg flex-shrink-0">
             {user?.name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) ||
              user?.firstName?.[0]?.toUpperCase() + (user?.lastName?.[0]?.toUpperCase() || '') ||
              'U'}
@@ -268,7 +287,7 @@ export default function ArtitecSideNav({ user, activePage, currentCommunity, pro
                   }}
                   className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors"
                 >
-                  <Shield size={18} className="text-amber-500" />
+                  <Shield size={18} className="text-brand-400" />
                   <span>Admin Dashboard</span>
                 </Link>
               )}
@@ -311,7 +330,7 @@ function NavLink({ href, icon, children, active = false, collapsed = false }: {
       }`}
       title={collapsed ? children?.toString() : undefined}
     >
-      <span className={active ? 'text-amber-500' : 'group-hover:text-white transition-colors'}>
+      <span className={active ? 'text-brand-400' : 'group-hover:text-white transition-colors'}>
         {icon}
       </span>
       {!collapsed && children}

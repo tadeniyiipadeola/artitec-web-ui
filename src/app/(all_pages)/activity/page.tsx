@@ -51,6 +51,7 @@ export default function ActivityPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [filter, setFilter] = useState<FilterType>('all');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   // Mock activity data - replace with API call
   const mockActivities: Activity[] = [
@@ -246,12 +247,41 @@ export default function ActivityPage() {
   return (
     <div className="flex h-screen overflow-hidden bg-white">
       {/* Dark Sidebar */}
-      <ArtitecSideNav user={user} activePage="activity" />
+      <ArtitecSideNav
+        user={user}
+        activePage="activity"
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA]">
         {/* Top Header */}
-        <Header />
+        <ArtitecHeader showSearch={false}>
+          <div className="flex flex-col gap-0.5 overflow-hidden">
+            {/* Artitec text - shown when sidebar collapsed */}
+            <div
+              className={`font-serif font-bold text-gray-900 leading-tight transition-all duration-300 ease-in-out ${
+                sidebarCollapsed
+                  ? 'text-lg opacity-100 max-h-6'
+                  : 'text-[0px] opacity-0 max-h-0'
+              }`}
+            >
+              Artitec
+            </div>
+
+            {/* Activity text - grows when sidebar expands */}
+            <div
+              className={`font-franklin leading-tight transition-all duration-300 ease-in-out ${
+                sidebarCollapsed
+                  ? 'text-xs text-gray-500 font-medium'
+                  : 'text-xl font-bold text-black tracking-tight'
+              }`}
+            >
+              Activity
+            </div>
+          </div>
+        </ArtitecHeader>
 
         {/* Activity Content Area */}
         <main className="flex-1 overflow-y-auto">
@@ -705,11 +735,4 @@ export default function ActivityPage() {
 }
 
 // MARK: - Header Component
-function Header() {
-  return (
-    <ArtitecHeader showSearch={false}>
-      <h1 className="text-xl font-bold text-slate-900">Activity</h1>
-    </ArtitecHeader>
-  );
-}
 

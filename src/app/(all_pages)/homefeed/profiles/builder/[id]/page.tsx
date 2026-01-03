@@ -73,7 +73,7 @@ import {
   Grid,
   List,
 } from 'lucide-react';
-import ArtitecSideNav from '@/components/ArtitecSideNav';
+import BuilderSideNav from './components/BuilderSideNav';
 import BuilderHeader from './components/BuilderHeader';
 
 type Tab = 'feed' | 'home-plans' | 'available-homes' | 'communities' | 'about';
@@ -303,6 +303,31 @@ At Perry Homes, we don't just build houses—we create homes where families make
   const builder = getBuilderData(params.id as string);
 
   const canEdit = user?.id === builder.ownerId || (user?.role === 'community_admin' && adminMode);
+
+  // Authorization check - only allow builder role to access builder profiles
+  useEffect(() => {
+    if (user && user.role !== 'builder' && user.role !== 'community_admin') {
+      // Redirect non-builder users to home feed
+      router.push('/homefeed');
+    }
+  }, [user, router]);
+
+  // Return loading state while checking authorization
+  if (!user) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-brand-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Return unauthorized message if user is not a builder
+  if (user.role !== 'builder' && user.role !== 'community_admin') {
+    return null; // Will redirect in useEffect
+  }
 
   // Handle profile image upload
   const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1052,9 +1077,14 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
   return (
     <div className="flex h-screen overflow-hidden bg-white">
-      <ArtitecSideNav
+      <BuilderSideNav
         user={user}
-        currentCommunity={null}
+        currentBuilder={{
+          id: builder.id,
+          name: builder.name,
+          location: builder.location,
+          avatar: builder.avatar,
+        }}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
       />

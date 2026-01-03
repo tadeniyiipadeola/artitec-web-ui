@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   transpilePackages: ['react-map-gl', 'mapbox-gl'],
   images: {
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: 'https',

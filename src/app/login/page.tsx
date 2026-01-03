@@ -73,7 +73,8 @@ function LabeledField({
           required={required}
           autoComplete={autoComplete}
           placeholder={placeholder}
-          className="block w-full pl-10 pr-10 py-3 rounded-lg bg-zinc-900 border border-zinc-800 text-white placeholder-zinc-600 focus:border-amber-500 focus:outline-none focus:ring-1 focus:ring-amber-500 transition-all"
+          className="block w-full pl-10 pr-10 py-3 rounded-lg bg-zinc-900 border border-zinc-800 text-white placeholder-zinc-600 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-400 transition-all"
+          suppressHydrationWarning
         />
 
         {/* Show/Hide toggle for password */}
@@ -317,7 +318,7 @@ export default function LoginPage() {
             </div>
 
             {/* Footer Quote */}
-            <div className="border-l-2 border-amber-500 pl-4">
+            <div className="border-l-2 border-brand-400 pl-4">
               <p className="text-zinc-400 italic mb-2">
                 "Artitec made finding our new home effortless. The platform is beautiful and so easy to use."
               </p>
@@ -436,7 +437,7 @@ export default function LoginPage() {
                       id="remember-me"
                       name="remember-me"
                       type="checkbox"
-                      className="h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-amber-500 focus:ring-amber-500"
+                      className="h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-brand-400 focus:ring-brand-400"
                     />
                     <label htmlFor="remember-me" className="ml-2 text-zinc-400">
                       Remember me
@@ -444,7 +445,7 @@ export default function LoginPage() {
                   </div>
                   <Link
                     href="/forgot-password"
-                    className="font-medium text-amber-500 hover:text-amber-400 transition-colors"
+                    className="font-medium text-brand-400 hover:text-brand-300 transition-colors"
                   >
                     Forgot password?
                   </Link>
@@ -454,7 +455,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-amber-500 hover:bg-amber-600 text-black font-semibold h-12 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg shadow-amber-500/20 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+                  className="w-full bg-brand-400 hover:bg-brand-500 text-black font-semibold h-12 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg shadow-brand-400/20 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6"
                 >
                   {isLoading ? (
                     <>
@@ -608,7 +609,7 @@ export default function LoginPage() {
                     <div
                       className={`w-5 h-5 rounded-md border transition-all flex items-center justify-center ${
                         agreeToTerms
-                          ? 'bg-amber-500 border-amber-500'
+                          ? 'bg-brand-400 border-brand-400'
                           : 'bg-zinc-900 border-zinc-700'
                       }`}
                     >
@@ -619,11 +620,11 @@ export default function LoginPage() {
                   </button>
                   <p className="text-sm text-zinc-400">
                     I agree to the{' '}
-                    <Link href="/terms" className="text-amber-500 hover:text-amber-400">
+                    <Link href="/terms" className="text-brand-400 hover:text-brand-300">
                       Terms
                     </Link>
                     {' '}and{' '}
-                    <Link href="/privacy" className="text-amber-500 hover:text-amber-400">
+                    <Link href="/privacy" className="text-brand-400 hover:text-brand-300">
                       Privacy Policy
                     </Link>
                     .
@@ -634,7 +635,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading || !agreeToTerms || password !== confirmPassword}
-                  className="w-full bg-amber-500 hover:bg-amber-600 text-black font-semibold h-12 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg shadow-amber-500/20 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+                  className="w-full bg-brand-400 hover:bg-brand-500 text-black font-semibold h-12 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg shadow-brand-400/20 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6"
                 >
                   {isLoading ? (
                     <>
@@ -695,7 +696,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => handleModeChange('create')}
-                    className="font-semibold text-amber-500 hover:text-amber-400 transition-colors"
+                    className="font-semibold text-brand-400 hover:text-brand-300 transition-colors"
                   >
                     Sign up for free
                   </button>
@@ -706,7 +707,7 @@ export default function LoginPage() {
                   <button
                     type="button"
                     onClick={() => handleModeChange('signin')}
-                    className="font-semibold text-amber-500 hover:text-amber-400 transition-colors"
+                    className="font-semibold text-brand-400 hover:text-brand-300 transition-colors"
                   >
                     Sign in
                   </button>

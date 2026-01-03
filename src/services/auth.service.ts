@@ -5,6 +5,7 @@ import { LoginCredentials, RegisterData, AuthTokens, User, APILoginResponse, API
 function transformUserResponse(apiUser: APIUserResponse): User {
   return {
     id: apiUser.public_id,
+    public_id: apiUser.public_id,
     email: apiUser.email,
     firstName: apiUser.first_name,
     lastName: apiUser.last_name,
@@ -24,20 +25,28 @@ class AuthService {
   private readonly USER_KEY = 'user';
 
   async login(credentials: LoginCredentials): Promise<{ user: User; tokens: AuthTokens }> {
-    const response = await apiClient.post<APILoginResponse>('/auth/login', credentials);
+    console.log('[AuthService] Login attempt for:', credentials.email);
 
-    this.setTokens(response.access_token, response.refresh_token);
+    try {
+      const response = await apiClient.post<APILoginResponse>('/auth/login', credentials);
+      console.log('[AuthService] Login successful:', response.user.email);
 
-    // Transform API user response to frontend format
-    const user = transformUserResponse(response.user);
-    this.setUser(user);
+      this.setTokens(response.access_token, response.refresh_token);
 
-    const tokens: AuthTokens = {
-      access_token: response.access_token,
-      refresh_token: response.refresh_token,
-    };
+      // Transform API user response to frontend format
+      const user = transformUserResponse(response.user);
+      this.setUser(user);
 
-    return { user, tokens };
+      const tokens: AuthTokens = {
+        access_token: response.access_token,
+        refresh_token: response.refresh_token,
+      };
+
+      return { user, tokens };
+    } catch (error: any) {
+      console.error('[AuthService] Login failed:', error.response?.data || error.message);
+      throw error;
+    }
   }
 
   async register(data: RegisterData): Promise<{ user: User; tokens: AuthTokens }> {
@@ -68,7 +77,8 @@ class AuthService {
   }
 
   async getCurrentUser(): Promise<User> {
-    const user = await apiClient.get<User>('/auth/me');
+    const apiUser = await apiClient.get<APIUserResponse>('/me');
+    const user = transformUserResponse(apiUser);
     this.setUser(user);
     return user;
   }
