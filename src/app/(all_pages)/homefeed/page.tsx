@@ -189,12 +189,12 @@ export default function ModernHomeFeed() {
 
   if (loading || !user) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-screen bg-white">
+      <div className="flex-1 flex items-center justify-center min-h-screen bg-white dark:bg-black">
         <div className="text-center">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-xl bg-gradient-to-br from-brand-400 to-brand-500 mb-4 animate-pulse">
             <span className="text-2xl font-bold text-brand-950">A</span>
           </div>
-          <h2 className="text-xl font-semibold text-gray-900">Loading...</h2>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white">Loading...</h2>
         </div>
       </div>
     );
@@ -203,7 +203,7 @@ export default function ModernHomeFeed() {
   return (
     <>
       {/* DESKTOP LAYOUT (lg and above) */}
-      <div className="hidden lg:flex h-screen overflow-hidden bg-white">
+      <div className="hidden lg:flex h-screen overflow-hidden bg-white dark:bg-black">
         {/* Sidebar */}
         <ArtitecSideNav
           user={user}
@@ -213,13 +213,13 @@ export default function ModernHomeFeed() {
         />
 
         {/* Main Content */}
-        <div className="flex-1 flex flex-col min-w-0 bg-gray-50">
+        <div className="flex-1 flex flex-col min-w-0 bg-gray-50 dark:bg-zinc-950">
           {/* Header */}
-          <ArtitecHeader>
+          <ArtitecHeader settingsHref="/settings/account" showSearch={false}>
             <div className="flex flex-col gap-0.5 overflow-hidden">
               {/* Artitec text - shown when sidebar collapsed */}
               <div
-                className={`font-serif font-bold text-gray-900 leading-tight transition-all duration-300 ease-in-out ${
+                className={`font-serif font-bold text-gray-900 dark:text-white leading-tight transition-all duration-300 ease-in-out ${
                   sidebarCollapsed
                     ? 'text-lg opacity-100 max-h-6'
                     : 'text-[0px] opacity-0 max-h-0'
@@ -232,8 +232,8 @@ export default function ModernHomeFeed() {
               <div
                 className={`font-franklin leading-tight transition-all duration-300 ease-in-out ${
                   sidebarCollapsed
-                    ? 'text-xs text-gray-500 font-medium'
-                    : 'text-xl font-bold text-black tracking-tight'
+                    ? 'text-xs text-gray-500 dark:text-zinc-400 font-medium'
+                    : 'text-xl font-bold text-black dark:text-white tracking-tight'
                 }`}
               >
                 Home Feed
@@ -242,7 +242,7 @@ export default function ModernHomeFeed() {
           </ArtitecHeader>
 
           {/* Feed Content */}
-          <main className="flex-1 overflow-y-auto bg-gray-50">
+          <main className="flex-1 overflow-y-auto bg-gray-50 dark:bg-zinc-950">
             <div className="flex max-w-7xl mx-auto justify-center">
               {/* Main Feed */}
               <div className="w-full px-4 py-6 max-w-2xl">
@@ -311,13 +311,13 @@ export default function ModernHomeFeed() {
             <aside className="hidden xl:block w-96 pl-6 pr-6 py-6 flex-shrink-0">
               <div className="sticky top-6 space-y-6 overflow-y-auto max-h-[calc(100vh-6rem)] custom-scrollbar pr-2">
                 {/* Featured Builders */}
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                  <div className="p-5 border-b border-gray-100">
+                <div className="bg-white dark:bg-zinc-900/50 rounded-xl border border-gray-200 dark:border-zinc-800 overflow-hidden">
+                  <div className="p-5 border-b border-gray-100 dark:border-zinc-800">
                     <div className="flex items-center justify-between mb-1">
-                      <h3 className="text-sm font-bold text-gray-900">Featured Builders</h3>
-                      <span className="text-[10px] text-gray-400 font-medium">Artitec Sponsored</span>
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white">Featured Builders</h3>
+                      <span className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium">Artitec Sponsored</span>
                     </div>
-                    <p className="text-xs text-gray-500">Top-rated professionals</p>
+                    <p className="text-xs text-gray-500 dark:text-zinc-400">Top-rated professionals</p>
                   </div>
 
                   <div className="p-5 space-y-5">
@@ -331,18 +331,18 @@ export default function ModernHomeFeed() {
                           </div>
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 mb-0.5">
-                              <h4 className="text-sm font-semibold text-gray-900 truncate">{builder.name}</h4>
+                              <h4 className="text-sm font-semibold text-gray-900 dark:text-white truncate">{builder.name}</h4>
                               {builder.verified && (
                                 <svg className="w-3.5 h-3.5 text-green-600 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                   <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                                 </svg>
                               )}
                             </div>
-                            <p className="text-xs text-gray-500 mb-1">{builder.location}</p>
-                            <p className="text-xs text-gray-400">{builder.projectCount} projects completed</p>
+                            <p className="text-xs text-gray-500 dark:text-zinc-400 mb-1">{builder.location}</p>
+                            <p className="text-xs text-gray-400 dark:text-zinc-500">{builder.projectCount} projects completed</p>
                           </div>
                         </div>
-                        <button className="px-3 py-1.5 text-xs font-medium bg-gray-900 text-white rounded-md hover:bg-gray-800 transition-colors flex-shrink-0 ml-3">
+                        <button className="px-3 py-1.5 text-xs font-medium bg-gray-900 dark:bg-white text-white dark:text-black rounded-md hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors flex-shrink-0 ml-3">
                           Follow
                         </button>
                       </div>
@@ -351,33 +351,33 @@ export default function ModernHomeFeed() {
                 </div>
 
                 {/* Trending Communities */}
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                  <div className="p-5 border-b border-gray-100">
+                <div className="bg-white dark:bg-zinc-900/50 rounded-xl border border-gray-200 dark:border-zinc-800 overflow-hidden">
+                  <div className="p-5 border-b border-gray-100 dark:border-zinc-800">
                     <div className="flex items-center justify-between mb-1">
-                      <h3 className="text-sm font-bold text-gray-900">Trending Communities</h3>
-                      <span className="text-[10px] text-gray-400 font-medium">Artitec Sponsored</span>
+                      <h3 className="text-sm font-bold text-gray-900 dark:text-white">Trending Communities</h3>
+                      <span className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium">Artitec Sponsored</span>
                     </div>
-                    <p className="text-xs text-gray-500">Active this week</p>
+                    <p className="text-xs text-gray-500 dark:text-zinc-400">Active this week</p>
                   </div>
 
                   <div className="p-5 space-y-4">
                     {trendingCommunities.map((community) => (
                       <div key={community.id} className="group cursor-pointer">
                         <div className="flex items-center gap-3">
-                          <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100">
+                          <div className="w-12 h-12 rounded-lg overflow-hidden flex-shrink-0 bg-gray-100 dark:bg-zinc-800">
                             <Image src={community.image} alt={community.name} width={48} height={48} className="w-full h-full object-cover" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 mb-0.5">
-                              <h4 className="text-sm font-semibold text-gray-900 truncate group-hover:text-gray-700 transition-colors">{community.name}</h4>
+                              <h4 className="text-sm font-semibold text-gray-900 dark:text-white truncate group-hover:text-gray-700 dark:group-hover:text-zinc-200 transition-colors">{community.name}</h4>
                               {community.trending && (
-                                <span className="px-1.5 py-0.5 bg-gray-900 text-white text-[9px] font-bold rounded uppercase tracking-wide flex-shrink-0">
+                                <span className="px-1.5 py-0.5 bg-gray-900 dark:bg-white text-white dark:text-black text-[9px] font-bold rounded uppercase tracking-wide flex-shrink-0">
                                   Hot
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-gray-500">{community.location}</p>
-                            <p className="text-xs text-gray-400">{community.members.toLocaleString()} members</p>
+                            <p className="text-xs text-gray-500 dark:text-zinc-400">{community.location}</p>
+                            <p className="text-xs text-gray-400 dark:text-zinc-500">{community.members.toLocaleString()} members</p>
                           </div>
                         </div>
                       </div>
@@ -386,10 +386,10 @@ export default function ModernHomeFeed() {
                 </div>
 
                 {/* Recommended People */}
-                <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-                  <div className="p-5 border-b border-gray-100">
-                    <h3 className="text-sm font-bold text-gray-900 mb-1">People to Follow</h3>
-                    <p className="text-xs text-gray-500">Suggested for you</p>
+                <div className="bg-white dark:bg-zinc-900/50 rounded-xl border border-gray-200 dark:border-zinc-800 overflow-hidden">
+                  <div className="p-5 border-b border-gray-100 dark:border-zinc-800">
+                    <h3 className="text-sm font-bold text-gray-900 dark:text-white mb-1">People to Follow</h3>
+                    <p className="text-xs text-gray-500 dark:text-zinc-400">Suggested for you</p>
                   </div>
 
                   <div className="p-5 space-y-4">
@@ -403,23 +403,23 @@ export default function ModernHomeFeed() {
                           </div>
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5 mb-0.5">
-                              <h4 className="text-sm font-semibold text-gray-900 truncate">{person.name}</h4>
+                              <h4 className="text-sm font-semibold text-gray-900 dark:text-white truncate">{person.name}</h4>
                               {person.isHomeowner && (
                                 <span className="px-1.5 py-0.5 bg-slate-100 text-slate-700 text-[9px] font-semibold rounded uppercase tracking-wide flex-shrink-0">
                                   Homeowner
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-gray-500 truncate">{person.role}</p>
+                            <p className="text-xs text-gray-500 dark:text-zinc-400 truncate">{person.role}</p>
                             {person.community && (
-                              <p className="text-xs text-gray-400 truncate">Lives in {person.community}</p>
+                              <p className="text-xs text-gray-400 dark:text-zinc-500 truncate">Lives in {person.community}</p>
                             )}
                             {person.mutualConnections > 0 && (
-                              <p className="text-xs text-gray-400">{person.mutualConnections} mutual</p>
+                              <p className="text-xs text-gray-400 dark:text-zinc-500">{person.mutualConnections} mutual</p>
                             )}
                           </div>
                         </div>
-                        <button className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors flex-shrink-0 ml-3">
+                        <button className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-black bg-gray-100 dark:bg-white rounded-md hover:bg-gray-200 dark:hover:bg-gray-100 transition-colors flex-shrink-0 ml-3">
                           Follow
                         </button>
                       </div>
@@ -428,14 +428,14 @@ export default function ModernHomeFeed() {
                 </div>
 
                 {/* Footer Links */}
-                <div className="text-xs text-gray-400 space-y-2">
+                <div className="text-xs text-gray-400 dark:text-zinc-500 space-y-2">
                   <div className="flex flex-wrap gap-x-3 gap-y-1">
-                    <a href="#" className="hover:text-gray-600">About</a>
-                    <a href="#" className="hover:text-gray-600">Help</a>
-                    <a href="#" className="hover:text-gray-600">Privacy</a>
-                    <a href="#" className="hover:text-gray-600">Terms</a>
+                    <a href="#" className="hover:text-gray-600 dark:hover:text-zinc-300">About</a>
+                    <a href="#" className="hover:text-gray-600 dark:hover:text-zinc-300">Help</a>
+                    <a href="#" className="hover:text-gray-600 dark:hover:text-zinc-300">Privacy</a>
+                    <a href="#" className="hover:text-gray-600 dark:hover:text-zinc-300">Terms</a>
                   </div>
-                  <p className="text-gray-400">© 2024 Artitec. All rights reserved.</p>
+                  <p className="text-gray-400 dark:text-zinc-500">© 2024 Artitec. All rights reserved.</p>
                 </div>
               </div>
             </aside>
@@ -569,7 +569,7 @@ function FeedCard({ post, idx, onLike, onSave }: {
 }) {
   return (
     <article
-      className="bg-white border border-gray-200 rounded-3xl overflow-hidden animate-slide-up shadow-sm hover:shadow-md transition-shadow"
+      className="bg-white dark:bg-zinc-900/50 border border-gray-200 dark:border-zinc-800 rounded-3xl overflow-hidden animate-slide-up shadow-sm hover:shadow-md transition-shadow"
       style={{ animationDelay: `${idx * 0.1}s` }}
     >
       {/* Post Header */}
@@ -582,35 +582,35 @@ function FeedCard({ post, idx, onLike, onSave }: {
                 alt={post.user.name}
                 width={40}
                 height={40}
-                className="w-full h-full rounded-full object-cover border-2 border-white"
+                className="w-full h-full rounded-full object-cover border-2 border-white dark:border-zinc-900"
               />
             ) : (
-              <div className="w-full h-full rounded-full bg-gray-100 flex items-center justify-center text-gray-700 text-sm font-semibold border-2 border-white">
+              <div className="w-full h-full rounded-full bg-gray-100 dark:bg-zinc-800 flex items-center justify-center text-gray-700 dark:text-zinc-200 text-sm font-semibold border-2 border-white dark:border-zinc-900">
                 {post.user.name[0]}
               </div>
             )}
           </div>
           <div>
             <div className="flex items-center gap-1">
-              <h3 className="text-sm font-semibold text-gray-900">{post.user.name}</h3>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{post.user.name}</h3>
               {post.user.verified && (
                 <svg className="w-4 h-4 text-green-600" fill="currentColor" viewBox="0 0 20 20">
                   <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                 </svg>
               )}
             </div>
-            <p className="text-[11px] text-gray-500 flex items-center gap-1">
-              <span>{post.user.subtitle}</span> • <span className="text-gray-400">{formatRelativeTime(post.timestamp)}</span>
+            <p className="text-[11px] text-gray-500 dark:text-zinc-400 flex items-center gap-1">
+              <span>{post.user.subtitle}</span> • <span className="text-gray-400 dark:text-zinc-500">{formatRelativeTime(post.timestamp)}</span>
             </p>
           </div>
         </div>
-        <button className="text-gray-400 hover:text-gray-600 transition-colors">
+        <button className="text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors">
           <MoreHorizontal size={20} />
         </button>
       </div>
 
       {/* Post Image */}
-      <div className="relative w-full aspect-[4/3] bg-gray-100">
+      <div className="relative w-full aspect-[4/3] bg-gray-100 dark:bg-zinc-900">
         {post.imageURL && (
           <Image
             src={post.imageURL}
@@ -662,11 +662,11 @@ function FeedCard({ post, idx, onLike, onSave }: {
 
         {/* Label Badge for other post types */}
         {post.label && post.type !== 'home-plan' && (
-          <div className="absolute bottom-4 left-4 flex items-center gap-2 bg-white/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-gray-200 shadow-lg">
+          <div className="absolute bottom-4 left-4 flex items-center gap-2 bg-white/90 dark:bg-zinc-900/90 backdrop-blur-md px-3 py-1.5 rounded-full border border-gray-200 dark:border-zinc-800 shadow-lg">
             <div className="w-4 h-4 rounded-full bg-brand-400 flex items-center justify-center">
               <span className="text-[8px] font-bold text-brand-950">A</span>
             </div>
-            <span className="text-[10px] font-medium text-gray-900 tracking-wide">{post.label}</span>
+            <span className="text-[10px] font-medium text-gray-900 dark:text-white tracking-wide">{post.label}</span>
           </div>
         )}
       </div>
@@ -674,7 +674,7 @@ function FeedCard({ post, idx, onLike, onSave }: {
       {/* Caption */}
       {post.caption && (
         <div className="px-4 py-2">
-          <p className="text-sm text-gray-800">
+          <p className="text-sm text-gray-800 dark:text-zinc-200">
             <span className="font-semibold">{post.user.name}</span>{' '}
             {post.caption}
           </p>
@@ -684,12 +684,12 @@ function FeedCard({ post, idx, onLike, onSave }: {
       {/* First Comment */}
       {post.comments && post.comments.length > 0 && (
         <div className="px-4 pb-2">
-          <p className="text-sm text-gray-700">
+          <p className="text-sm text-gray-700 dark:text-zinc-300">
             <span className="font-semibold">{post.comments[0].user.name}</span>{' '}
             {post.comments[0].text}
           </p>
           {post.commentCount > 1 && (
-            <button className="text-sm text-gray-400 mt-1 hover:text-gray-600">
+            <button className="text-sm text-gray-400 dark:text-zinc-500 mt-1 hover:text-gray-600 dark:hover:text-zinc-300">
               View all {post.commentCount} comments
             </button>
           )}
@@ -706,21 +706,21 @@ function FeedCard({ post, idx, onLike, onSave }: {
             <Heart
               size={24}
               strokeWidth={1.5}
-              className={`transition-colors ${post.liked ? 'text-red-500 fill-red-500' : 'text-gray-600 group-hover:text-red-500'}`}
+              className={`transition-colors ${post.liked ? 'text-red-500 fill-red-500' : 'text-gray-600 dark:text-zinc-400 group-hover:text-red-500'}`}
             />
-            <span className="text-xs font-medium text-gray-600 group-hover:text-gray-900">{post.likeCount}</span>
+            <span className="text-xs font-medium text-gray-600 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-white">{post.likeCount}</span>
           </button>
           <button className="flex items-center gap-1.5 group">
-            <MessageCircle size={24} strokeWidth={1.5} className="text-gray-600 group-hover:text-brand-400 transition-colors" />
-            <span className="text-xs font-medium text-gray-600 group-hover:text-gray-900">{post.commentCount}</span>
+            <MessageCircle size={24} strokeWidth={1.5} className="text-gray-600 dark:text-zinc-400 group-hover:text-brand-400 transition-colors" />
+            <span className="text-xs font-medium text-gray-600 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-white">{post.commentCount}</span>
           </button>
           <button className="flex items-center gap-1.5 group">
-            <Send size={24} strokeWidth={1.5} className="text-gray-600 group-hover:text-gray-900 transition-colors" />
+            <Send size={24} strokeWidth={1.5} className="text-gray-600 dark:text-zinc-400 group-hover:text-gray-900 dark:group-hover:text-white transition-colors" />
           </button>
         </div>
         <button
           onClick={onSave}
-          className="text-gray-600 hover:text-brand-400 transition-colors"
+          className="text-gray-600 dark:text-zinc-400 hover:text-brand-400 transition-colors"
         >
           <Bookmark
             size={24}

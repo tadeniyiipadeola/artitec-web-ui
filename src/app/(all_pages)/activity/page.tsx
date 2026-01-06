@@ -245,7 +245,7 @@ export default function ActivityPage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
+    <div className="flex h-screen overflow-hidden bg-white dark:bg-black">
       {/* Dark Sidebar */}
       <ArtitecSideNav
         user={user}
@@ -255,13 +255,13 @@ export default function ActivityPage() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA]">
+      <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA] dark:bg-zinc-950">
         {/* Top Header */}
         <ArtitecHeader showSearch={false}>
           <div className="flex flex-col gap-0.5 overflow-hidden">
             {/* Artitec text - shown when sidebar collapsed */}
             <div
-              className={`font-serif font-bold text-gray-900 leading-tight transition-all duration-300 ease-in-out ${
+              className={`font-serif font-bold text-gray-900 dark:text-white leading-tight transition-all duration-300 ease-in-out ${
                 sidebarCollapsed
                   ? 'text-lg opacity-100 max-h-6'
                   : 'text-[0px] opacity-0 max-h-0'
@@ -274,8 +274,8 @@ export default function ActivityPage() {
             <div
               className={`font-franklin leading-tight transition-all duration-300 ease-in-out ${
                 sidebarCollapsed
-                  ? 'text-xs text-gray-500 font-medium'
-                  : 'text-xl font-bold text-black tracking-tight'
+                  ? 'text-xs text-gray-500 dark:text-zinc-400 font-medium'
+                  : 'text-xl font-bold text-black dark:text-white tracking-tight'
               }`}
             >
               Activity
@@ -288,13 +288,13 @@ export default function ActivityPage() {
           <div className="flex max-w-7xl mx-auto">
             {/* Center Feed */}
             <div className="flex-1 px-4 lg:px-0 lg:max-w-2xl lg:mx-auto py-6">
-              <div className="bg-white/80 backdrop-blur-sm shadow-sm border border-gray-100 rounded-2xl flex flex-col relative overflow-hidden">
+              <div className="bg-white/80 dark:bg-zinc-900/50 backdrop-blur-sm shadow-sm border border-gray-100 dark:border-zinc-800 rounded-2xl flex flex-col relative overflow-hidden">
           {/* Header */}
-          <div className="sticky top-0 bg-white/95 backdrop-blur-xl z-10 border-b border-gray-100">
+          <div className="sticky top-0 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-xl z-10 border-b border-gray-100 dark:border-zinc-800">
             <div className="px-6 py-5">
               <div className="flex items-center justify-between mb-4">
-                <h1 className="text-xl font-semibold tracking-tight text-gray-900">Activity</h1>
-                <button className="text-[11px] font-medium text-gray-500 hover:text-gray-900 flex items-center gap-1.5 transition-colors group">
+                <h1 className="text-xl font-semibold tracking-tight text-gray-900 dark:text-white">Activity</h1>
+                <button className="text-[11px] font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white flex items-center gap-1.5 transition-colors group">
                   <svg className="h-3.5 w-3.5 group-hover:text-blue-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="12" cy="12" r="10" />
                     <path d="m9 12 2 2 4-4" />
@@ -309,8 +309,8 @@ export default function ActivityPage() {
                   onClick={() => setFilter('all')}
                   className={`px-4 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
                     filter === 'all'
-                      ? 'bg-gray-900 text-white shadow-sm'
-                      : 'bg-white text-gray-600 border border-gray-200 shadow-sm hover:border-gray-300 hover:text-gray-900'
+                      ? 'bg-gray-900 dark:bg-white text-white dark:text-black shadow-sm'
+                      : 'bg-white dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 shadow-sm hover:border-gray-300 dark:hover:border-zinc-600 hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
                   All
@@ -319,8 +319,8 @@ export default function ActivityPage() {
                   onClick={() => setFilter('mentions')}
                   className={`px-4 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
                     filter === 'mentions'
-                      ? 'bg-gray-900 text-white shadow-sm'
-                      : 'bg-white text-gray-600 border border-gray-200 shadow-sm hover:border-gray-300 hover:text-gray-900'
+                      ? 'bg-gray-900 dark:bg-white text-white dark:text-black shadow-sm'
+                      : 'bg-white dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 shadow-sm hover:border-gray-300 dark:hover:border-zinc-600 hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
                   Mentions
@@ -329,8 +329,8 @@ export default function ActivityPage() {
                   onClick={() => setFilter('likes')}
                   className={`px-4 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
                     filter === 'likes'
-                      ? 'bg-gray-900 text-white shadow-sm'
-                      : 'bg-white text-gray-600 border border-gray-200 shadow-sm hover:border-gray-300 hover:text-gray-900'
+                      ? 'bg-gray-900 dark:bg-white text-white dark:text-black shadow-sm'
+                      : 'bg-white dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 shadow-sm hover:border-gray-300 dark:hover:border-zinc-600 hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
                   Likes
@@ -339,8 +339,8 @@ export default function ActivityPage() {
                   onClick={() => setFilter('system')}
                   className={`px-4 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap flex items-center gap-1.5 ${
                     filter === 'system'
-                      ? 'bg-gray-900 text-white shadow-sm'
-                      : 'bg-white text-gray-600 border border-gray-200 shadow-sm hover:border-gray-300 hover:text-gray-900'
+                      ? 'bg-gray-900 dark:bg-white text-white dark:text-black shadow-sm'
+                      : 'bg-white dark:bg-zinc-800 text-gray-600 dark:text-zinc-300 border border-gray-200 dark:border-zinc-700 shadow-sm hover:border-gray-300 dark:hover:border-zinc-600 hover:text-gray-900 dark:hover:text-white'
                   }`}
                 >
                   <svg className="h-3 w-3 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
@@ -358,7 +358,7 @@ export default function ActivityPage() {
             {groupedActivities.new.length > 0 && (
               <>
                 <div className="px-4 pt-4 pb-2">
-                  <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">New</h3>
+                  <h3 className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider">New</h3>
                 </div>
                 {groupedActivities.new.map((activity) => (
                   <div
@@ -366,14 +366,14 @@ export default function ActivityPage() {
                     onClick={() => activity.actionUrl && router.push(activity.actionUrl)}
                     className={`group relative flex items-start gap-4 p-4 rounded-xl transition-all cursor-pointer border ${
                       !activity.read
-                        ? 'bg-blue-50/30 hover:bg-blue-50/70 border-transparent hover:border-blue-100/50'
-                        : 'hover:bg-white/50 border-transparent hover:border-gray-100'
+                        ? 'bg-blue-50/30 dark:bg-blue-900/20 hover:bg-blue-50/70 dark:hover:bg-blue-900/30 border-transparent hover:border-blue-100/50 dark:hover:border-blue-800/50'
+                        : 'hover:bg-white/50 dark:hover:bg-zinc-800/50 border-transparent hover:border-gray-100 dark:hover:border-zinc-700'
                     }`}
                   >
                     {/* Unread Dot & Timestamp */}
                     <div className="absolute top-4 right-4 flex items-center gap-2">
                       {!activity.read && <span className="h-2 w-2 rounded-full bg-blue-500 shadow-sm"></span>}
-                      <span className="text-[10px] text-gray-400 font-medium">{activity.timestamp}</span>
+                      <span className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium">{activity.timestamp}</span>
                     </div>
 
                     {/* Avatar with Badge */}
@@ -406,8 +406,8 @@ export default function ActivityPage() {
 
                     {/* Content */}
                     <div className="flex-1 pr-12">
-                      <p className="text-[13px] text-gray-900 leading-snug mb-1">
-                        <span className="font-semibold text-gray-900">{activity.user.name}</span> {activity.message}
+                      <p className="text-[13px] text-gray-900 dark:text-zinc-200 leading-snug mb-1">
+                        <span className="font-semibold text-gray-900 dark:text-white">{activity.user.name}</span> {activity.message}
                       </p>
 
                       {activity.additionalInfo && (
@@ -500,8 +500,8 @@ export default function ActivityPage() {
 
                     {/* Content */}
                     <div className="flex-1 pr-12">
-                      <p className="text-[13px] text-gray-900 leading-snug mb-1">
-                        <span className="font-semibold text-gray-900">{activity.user.name}</span> {activity.message}
+                      <p className="text-[13px] text-gray-900 dark:text-zinc-200 leading-snug mb-1">
+                        <span className="font-semibold text-gray-900 dark:text-white">{activity.user.name}</span> {activity.message}
                       </p>
 
                       {activity.additionalInfo && activity.type === 'mention' && (
@@ -633,9 +633,9 @@ export default function ActivityPage() {
             <div className="sticky top-0 px-6 py-6 space-y-6 max-h-screen overflow-y-auto">
 
               {/* Trending Communities */}
-              <div className="bg-white/70 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-100 p-6">
+              <div className="bg-white/70 dark:bg-zinc-900/50 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-100 dark:border-zinc-800 p-6">
                 <div className="flex items-center justify-between mb-5">
-                  <h3 className="text-base font-semibold text-gray-900 tracking-tight">Trending Communities</h3>
+                  <h3 className="text-base font-semibold text-gray-900 dark:text-white tracking-tight">Trending Communities</h3>
                   <svg className="h-4 w-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
                   </svg>
@@ -654,8 +654,8 @@ export default function ActivityPage() {
                             <img src={community.image} alt="" className="h-full w-full object-cover" />
                           </div>
                           <div>
-                            <h4 className="text-sm font-medium text-gray-900 group-hover:text-amber-500 transition-colors">{community.name}</h4>
-                            <p className="text-xs text-gray-500">{community.location}</p>
+                            <h4 className="text-sm font-medium text-gray-900 dark:text-white group-hover:text-amber-500 transition-colors">{community.name}</h4>
+                            <p className="text-xs text-gray-500 dark:text-zinc-400">{community.location}</p>
                           </div>
                         </div>
                         <span className={`text-xs font-semibold px-2 py-1 rounded-full ${community.growth.startsWith('+') ? 'text-emerald-600 bg-emerald-50' : 'text-gray-500 bg-gray-100'}`}>
@@ -690,8 +690,8 @@ export default function ActivityPage() {
               </div>
 
               {/* Suggested Builders */}
-              <div className="bg-white/70 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-100 p-6">
-                <h3 className="text-base font-semibold text-gray-900 mb-5 tracking-tight">Suggested Builders</h3>
+              <div className="bg-white/70 dark:bg-zinc-900/50 backdrop-blur-sm rounded-2xl shadow-sm border border-gray-100 dark:border-zinc-800 p-6">
+                <h3 className="text-base font-semibold text-gray-900 dark:text-white mb-5 tracking-tight">Suggested Builders</h3>
                 <div className="space-y-4">
                   {[
                     { id: '1', name: 'Summit Homes', location: 'Austin, TX', avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=256&q=80' },
@@ -699,12 +699,12 @@ export default function ActivityPage() {
                   ].map((builder) => (
                     <div key={builder.id} className="flex items-center justify-between">
                       <div className="flex items-center gap-3">
-                        <div className="h-10 w-10 rounded-full bg-gray-100 overflow-hidden">
+                        <div className="h-10 w-10 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
                           <img src={builder.avatar} alt="" className="h-full w-full object-cover" />
                         </div>
                         <div className="flex flex-col">
-                          <span className="text-sm font-medium text-gray-900">{builder.name}</span>
-                          <span className="text-xs text-gray-500">{builder.location}</span>
+                          <span className="text-sm font-medium text-gray-900 dark:text-white">{builder.name}</span>
+                          <span className="text-xs text-gray-500 dark:text-zinc-400">{builder.location}</span>
                         </div>
                       </div>
                       <button className="text-blue-500 hover:bg-blue-50 p-1.5 rounded-full transition">
@@ -719,10 +719,10 @@ export default function ActivityPage() {
 
               {/* Footer Links */}
               <div className="flex flex-wrap gap-x-4 gap-y-2 px-2">
-                <a href="#" className="text-xs text-gray-400 hover:underline">Privacy</a>
-                <a href="#" className="text-xs text-gray-400 hover:underline">Terms</a>
-                <a href="#" className="text-xs text-gray-400 hover:underline">Advertising</a>
-                <span className="text-xs text-gray-300">Artitec © 2024</span>
+                <a href="#" className="text-xs text-gray-400 dark:text-zinc-500 hover:underline">Privacy</a>
+                <a href="#" className="text-xs text-gray-400 dark:text-zinc-500 hover:underline">Terms</a>
+                <a href="#" className="text-xs text-gray-400 dark:text-zinc-500 hover:underline">Advertising</a>
+                <span className="text-xs text-gray-300 dark:text-zinc-600">Artitec © 2024</span>
               </div>
 
             </div>

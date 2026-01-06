@@ -13,8 +13,10 @@ import { useState, useEffect } from 'react';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import Link from 'next/link';
-import { LayoutGrid } from 'lucide-react';
+import Image from 'next/image';
+import { LayoutGrid, Palette } from 'lucide-react';
 import { CommunityDataProvider } from './context/CommunityDataContext';
+import ThemeDropdown from '@/components/ThemeDropdown';
 
 interface NavItem {
   label: string;
@@ -103,18 +105,25 @@ export default function CommunityAdminLayout({
       >
 
         {/* Sidebar Header */}
-        <div className="h-16 flex items-center px-5 border-b border-gray-800/50 flex-shrink-0">
-          <div className="flex items-center gap-2.5 overflow-hidden">
-            <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center text-black flex-shrink-0 shadow-lg shadow-amber-500/20">
-              <LayoutGrid size={18} />
+        <div className="h-16 flex items-center border-b border-gray-800/50 flex-shrink-0">
+          <Link href="/homefeed" className={`flex items-center text-white overflow-hidden w-full ${sidebarCollapsed ? 'justify-center px-2' : 'gap-3 px-5'}`}>
+            <div className={`flex-shrink-0 relative ${sidebarCollapsed ? 'w-10 h-10' : 'w-8 h-8'}`}>
+              <Image
+                src="/artitec_logo.png"
+                alt="Artitec Logo"
+                width={sidebarCollapsed ? 40 : 32}
+                height={sidebarCollapsed ? 40 : 32}
+                className="w-full h-full object-contain"
+                priority
+              />
             </div>
             {!sidebarCollapsed && (
               <div className="flex flex-col">
-                <span className="text-lg font-bold tracking-tight text-white">Artitec</span>
+                <span className="font-serif text-lg font-bold tracking-tight">Artitec</span>
                 <span className="text-[10px] text-gray-500 font-medium">Admin Dashboard</span>
               </div>
             )}
-          </div>
+          </Link>
         </div>
 
         {/* Collapse Button - Positioned at edge */}
@@ -253,9 +262,23 @@ export default function CommunityAdminLayout({
               }`}
               title={sidebarCollapsed ? user.email : undefined}
             >
-              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-amber-400 to-orange-500 flex items-center justify-center text-black font-semibold text-sm shadow-lg flex-shrink-0">
-                {user.first_name?.charAt(0)?.toUpperCase() || user.email?.charAt(0).toUpperCase()}
-                {user.last_name?.charAt(0)?.toUpperCase() || ''}
+              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] shadow-lg flex-shrink-0">
+                <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                  {user.avatar ? (
+                    <Image
+                      src={user.avatar}
+                      alt={user.first_name || user.email || 'User'}
+                      width={40}
+                      height={40}
+                      className="w-full h-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-black font-semibold text-sm">
+                      {user.first_name?.charAt(0)?.toUpperCase() || user.email?.charAt(0).toUpperCase()}
+                      {user.last_name?.charAt(0)?.toUpperCase() || ''}
+                    </div>
+                  )}
+                </div>
               </div>
               {!sidebarCollapsed && (
                 <div className="flex flex-col overflow-hidden flex-1 min-w-0">
@@ -276,10 +299,16 @@ export default function CommunityAdminLayout({
         {/* Mobile Header */}
         <header className="md:hidden h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4 z-30 flex-shrink-0">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-lg bg-amber-500 flex items-center justify-center text-black font-bold text-xs shadow-sm">
-              {communityName.charAt(0)}
+            <div className="w-6 h-6 flex-shrink-0 relative">
+              <Image
+                src="/artitec_logo.png"
+                alt="Artitec Logo"
+                width={24}
+                height={24}
+                className="w-full h-full object-contain"
+              />
             </div>
-            <span className="font-semibold text-sm text-slate-900">{communityName}</span>
+            <span className="font-serif font-semibold text-sm text-slate-900">Artitec</span>
           </div>
           <button className="text-gray-500 hover:text-gray-900 transition-colors" onClick={toggleMobileMenu}>
             <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -292,16 +321,14 @@ export default function CommunityAdminLayout({
         <header className="hidden md:flex h-14 bg-white border-b border-gray-200 sticky top-0 z-30 px-6 items-center justify-between flex-shrink-0">
 
           <div className="flex items-center gap-4">
-            {/* Logo */}
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-amber-500 flex items-center justify-center text-black font-bold text-xs shadow-sm">
-                {communityName.charAt(0)}
-              </div>
-              <span className="font-semibold text-sm tracking-tight text-slate-900">{communityName}</span>
-            </div>
-
-            {/* Divider */}
-            <div className="h-5 w-[1px] bg-gray-200"></div>
+            {/* Text Only - Only visible when sidebar is collapsed */}
+            {sidebarCollapsed && (
+              <>
+                <span className="font-serif font-semibold text-sm tracking-tight text-slate-900">Artitec</span>
+                {/* Divider */}
+                <div className="h-5 w-[1px] bg-gray-200"></div>
+              </>
+            )}
 
             {/* Breadcrumbs */}
             <div className="flex items-center gap-2 text-xs text-gray-500">
@@ -335,6 +362,11 @@ export default function CommunityAdminLayout({
               </svg>
               <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full border border-white"></span>
             </button>
+
+            {/* Theme Dropdown - styled for light background */}
+            <div className="[&_button]:bg-gray-50 [&_button]:hover:bg-gray-100 [&_button]:border-gray-200 [&_button]:text-gray-600 [&_button]:hover:text-slate-900">
+              <ThemeDropdown />
+            </div>
 
             {/* Exit Admin Mode */}
             <Link

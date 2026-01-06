@@ -558,7 +558,7 @@ export default function ExplorePage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
+    <div className="flex h-screen overflow-hidden bg-white dark:bg-black">
       {/* Dark Sidebar */}
       <ArtitecSideNav
         user={user}
@@ -568,15 +568,15 @@ export default function ExplorePage() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA]">
+      <div className="flex-1 flex flex-col min-w-0 bg-[#FAFAFA] dark:bg-zinc-950">
         {/* Top Header */}
-        <ArtitecHeader showSearch={false}>
+        <ArtitecHeader settingsHref="/settings/account" showSearch={false}>
           <div className="flex items-center gap-6 flex-1">
             {/* Animated Title */}
             <div className="flex flex-col gap-0.5 overflow-hidden flex-shrink-0">
               {/* Artitec text - shown when sidebar collapsed */}
               <div
-                className={`font-serif font-bold text-gray-900 leading-tight transition-all duration-300 ease-in-out ${
+                className={`font-serif font-bold text-gray-900 dark:text-white leading-tight transition-all duration-300 ease-in-out ${
                   sidebarCollapsed
                     ? 'text-lg opacity-100 max-h-6'
                     : 'text-[0px] opacity-0 max-h-0'
@@ -589,8 +589,8 @@ export default function ExplorePage() {
               <div
                 className={`font-franklin leading-tight transition-all duration-300 ease-in-out ${
                   sidebarCollapsed
-                    ? 'text-xs text-gray-500 font-medium'
-                    : 'text-xl font-bold text-black tracking-tight'
+                    ? 'text-xs text-gray-500 dark:text-zinc-400 font-medium'
+                    : 'text-xl font-bold text-black dark:text-white tracking-tight'
                 }`}
               >
                 Explore
@@ -599,13 +599,13 @@ export default function ExplorePage() {
 
             {/* Large Search Bar */}
             <div className="relative flex-1 max-w-2xl hidden sm:block">
-              <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
               </svg>
               <input
                 type="text"
                 placeholder="Search properties by location, price, or features..."
-                className="w-full pl-10 pr-4 py-2 bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-sm placeholder:text-gray-400"
+                className="w-full pl-10 pr-4 py-2 bg-gray-50 dark:bg-zinc-900 border border-gray-200 dark:border-zinc-800 rounded-lg focus:outline-none focus:ring-2 focus:ring-amber-500/20 focus:border-amber-500 text-sm text-gray-900 dark:text-white placeholder:text-gray-400 dark:placeholder:text-zinc-500"
               />
             </div>
           </div>
@@ -614,7 +614,7 @@ export default function ExplorePage() {
         {/* Explore Content Area */}
         <div className="flex-1 flex relative overflow-hidden">
           {/* Animated Background Layer */}
-          <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-white">
+          <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none bg-white dark:bg-black">
             {/* Amber Blob */}
             <div className="absolute top-0 left-0 w-[800px] h-[800px] bg-amber-400/20 rounded-full mix-blend-multiply filter blur-[120px] opacity-70 animate-blob"></div>
             {/* Blue Blob */}
@@ -779,7 +779,7 @@ export default function ExplorePage() {
                   </button>
                 </>
               )}
-              <span className="ml-auto text-xs font-medium text-gray-500 whitespace-nowrap hidden sm:block">
+              <span className="ml-auto text-xs font-medium text-gray-500 dark:text-zinc-400 whitespace-nowrap hidden sm:block">
                 {sortedProperties.length} Results
               </span>
             </div>
@@ -1128,7 +1128,7 @@ export default function ExplorePage() {
                   {/* End of results */}
                   {!hasMore && (
                     <div className="py-8 text-center">
-                      <p className="text-sm text-gray-500">You've reached the end of the listings</p>
+                      <p className="text-sm text-gray-500 dark:text-zinc-400">You've reached the end of the listings</p>
                     </div>
                   )}
                 </>

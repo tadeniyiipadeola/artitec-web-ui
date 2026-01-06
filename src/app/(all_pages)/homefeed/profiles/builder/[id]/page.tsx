@@ -2378,6 +2378,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
               </div>
             )}
           </div>
+        </div>
         </main>
       </div>
     </div>

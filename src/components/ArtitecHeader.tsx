@@ -1,11 +1,12 @@
 'use client';
 
-import { Bell, Settings, Search, Menu, MessageSquare, Heart, UserPlus, TrendingUp, User, Shield, LogOut, HelpCircle, Palette, Mail, MessageCircle } from 'lucide-react';
+import { Bell, Settings, Search, Menu, MessageSquare, Heart, UserPlus, TrendingUp, User, Shield, LogOut, HelpCircle, Palette, Mail, MessageCircle, Sun, Moon, Monitor, Check } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ReactNode, useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 
 interface ArtitecHeaderProps {
   children?: ReactNode;
@@ -26,6 +27,7 @@ export default function ArtitecHeader({
 }: ArtitecHeaderProps) {
   const router = useRouter();
   const { user } = useAuth();
+  const { theme: currentTheme, toggleTheme } = useTheme();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const notificationRef = useRef<HTMLDivElement>(null);
@@ -249,16 +251,14 @@ export default function ArtitecHeader({
               <div className="p-2">
                 {/* Admin Dashboard Link (conditionally shown) */}
                 {communityId && user?.role === 'community_admin' && (
-                  <>
-                    <Link
-                      href={`/homefeed/profiles/community/${communityId}/admin/dashboard`}
-                      onClick={() => setShowSettings(false)}
-                      className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
-                    >
-                      <Shield size={18} className="text-brand-400" />
-                      <span>Admin Dashboard</span>
-                    </Link>
-                  </>
+                  <Link
+                    href={`/homefeed/profiles/community/${communityId}/admin/dashboard`}
+                    onClick={() => setShowSettings(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
+                  >
+                    <Shield size={18} className="text-brand-400" />
+                    <span>Admin Dashboard</span>
+                  </Link>
                 )}
 
                 {/* Your Profile */}
@@ -283,25 +283,68 @@ export default function ArtitecHeader({
                   <span>Account Settings</span>
                 </Link>
 
-                {/* Appearance */}
-                <Link
-                  href="/settings/appearance"
-                  onClick={() => setShowSettings(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
-                >
-                  <Palette size={18} />
-                  <span>Appearance</span>
-                </Link>
+                {/* Appearance / Theme Section */}
+                <div className="border-t border-gray-800/50 mt-2 pt-2">
+                  <p className="px-3 py-2 text-xs font-semibold text-gray-500 uppercase tracking-wider">
+                    Appearance
+                  </p>
+
+                  {/* Light Theme */}
+                  <button
+                    onClick={() => {
+                      if (currentTheme === 'dark') toggleTheme();
+                      setShowSettings(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors ${
+                      currentTheme === 'light'
+                        ? 'bg-brand-400/20 text-brand-400'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <Sun size={18} className={currentTheme === 'light' ? 'text-brand-400' : ''} />
+                    <div className="flex-1 text-left">
+                      <p className="font-medium">Light</p>
+                      <p className="text-xs opacity-75">Clean and bright</p>
+                    </div>
+                    {currentTheme === 'light' && (
+                      <Check size={16} className="text-brand-400 flex-shrink-0" />
+                    )}
+                  </button>
+
+                  {/* Dark Theme */}
+                  <button
+                    onClick={() => {
+                      if (currentTheme === 'light') toggleTheme();
+                      setShowSettings(false);
+                    }}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm transition-colors ${
+                      currentTheme === 'dark'
+                        ? 'bg-brand-400/20 text-brand-400'
+                        : 'text-gray-400 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    <Moon size={18} className={currentTheme === 'dark' ? 'text-brand-400' : ''} />
+                    <div className="flex-1 text-left">
+                      <p className="font-medium">Dark</p>
+                      <p className="text-xs opacity-75">Easy on the eyes</p>
+                    </div>
+                    {currentTheme === 'dark' && (
+                      <Check size={16} className="text-brand-400 flex-shrink-0" />
+                    )}
+                  </button>
+                </div>
 
                 {/* Help & Support */}
-                <Link
-                  href="/help"
-                  onClick={() => setShowSettings(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
-                >
-                  <HelpCircle size={18} />
-                  <span>Help & Support</span>
-                </Link>
+                <div className="border-t border-gray-800/50 mt-2 pt-2">
+                  <Link
+                    href="/help"
+                    onClick={() => setShowSettings(false)}
+                    className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
+                  >
+                    <HelpCircle size={18} />
+                    <span>Help & Support</span>
+                  </Link>
+                </div>
               </div>
 
               <div className="border-t border-gray-800/50 p-2">
