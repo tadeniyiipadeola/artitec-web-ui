@@ -13,6 +13,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getAllCommunities, getCommunityById } from '@/data/communities';
 import {
   Home,
   Search,
@@ -22,6 +23,12 @@ import {
   ChevronsUpDown,
   UserCircle,
   Shield,
+  Clock,
+  Info,
+  Image as ImageIcon,
+  Calendar,
+  Mail,
+  LayoutGrid,
 } from 'lucide-react';
 
 export type ActivePage = 'homefeed' | 'explore' | 'activity' | 'settings';
@@ -65,10 +72,7 @@ export default function ArtitecSideNav({
     }
   };
 
-  const allCommunities = [
-    { id: 'CMY-1', name: 'The Highlands' },
-    { id: 'CMY-2', name: 'Oak Valley' },
-  ];
+  const allCommunities = getAllCommunities();
 
   // Close profile menu when clicking outside
   useEffect(() => {
@@ -146,18 +150,46 @@ export default function ArtitecSideNav({
             <div className="relative">
               <button
                 onClick={() => !sidebarCollapsed && setShowCommunitySwitcher(!showCommunitySwitcher)}
-                className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all group border border-white/5`}
+                className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all group border border-white/5`}
                 title={sidebarCollapsed ? currentCommunity.name : undefined}
               >
                 {sidebarCollapsed ? (
-                  <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center">
-                    <Users size={16} className="text-brand-400" />
+                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                    <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                      {currentCommunity.avatar ? (
+                        <Image
+                          src={currentCommunity.avatar}
+                          alt={currentCommunity.name}
+                          width={32}
+                          height={32}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                          <LayoutGrid size={16} className="text-gray-600" />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <>
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center flex-shrink-0">
-                        <Users size={16} className="text-brand-400" />
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                        <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                          {currentCommunity.avatar ? (
+                            <Image
+                              src={currentCommunity.avatar}
+                              alt={currentCommunity.name}
+                              width={32}
+                              height={32}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                              <LayoutGrid size={16} className="text-gray-600" />
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="text-left min-w-0">
                         <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">Community</p>
@@ -187,7 +219,23 @@ export default function ArtitecSideNav({
                             : 'text-gray-300 hover:bg-white/5 hover:text-white'
                         }`}
                       >
-                        <Users size={16} />
+                        <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                          <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                            {community.avatar ? (
+                              <Image
+                                src={community.avatar}
+                                alt={community.name}
+                                width={24}
+                                height={24}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                                <LayoutGrid size={12} className="text-gray-600" />
+                              </div>
+                            )}
+                          </div>
+                        </div>
                         {community.name}
                       </Link>
                     ))}
@@ -219,11 +267,80 @@ export default function ArtitecSideNav({
                 </button>
               </div>
             )}
-            <NavLink href="/homefeed/profiles/community/CMY-1" icon={<Users size={18} />} collapsed={sidebarCollapsed}>
-              The Highlands
+            {allCommunities.map((community) => (
+              <Link
+                key={community.id}
+                href={`/homefeed/profiles/community/${community.id}`}
+                className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-3'} px-3 py-2 text-sm font-medium rounded-md transition-all group hover:text-white hover:bg-white/5`}
+                title={sidebarCollapsed ? community.name : undefined}
+              >
+                <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                    {community.avatar ? (
+                      <Image
+                        src={community.avatar}
+                        alt={community.name}
+                        width={20}
+                        height={20}
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                        <LayoutGrid size={10} className="text-gray-600" />
+                      </div>
+                    )}
+                  </div>
+                </div>
+                {!sidebarCollapsed && <span>{community.name}</span>}
+              </Link>
+            ))}
+          </div>
+        )}
+
+        {/* Administrator Profile Section */}
+        {user?.role === 'community_admin' && (
+          <div className="px-3">
+            {!sidebarCollapsed && (
+              <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest mb-3 pl-2">
+                Administrator Profile
+              </p>
+            )}
+            {currentCommunity && (
+              <NavLink
+                href={`/homefeed/profiles/community/${currentCommunity.id}/messages`}
+                icon={<Mail size={18} />}
+                collapsed={sidebarCollapsed}
+              >
+                Messages
+              </NavLink>
+            )}
+            <NavLink
+              href={`/profile/${user?.id || user?.public_id}?tab=timeline`}
+              icon={<Clock size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              Timeline
             </NavLink>
-            <NavLink href="/homefeed/profiles/community/CMY-2" icon={<Users size={18} />} collapsed={sidebarCollapsed}>
-              Oak Valley
+            <NavLink
+              href={`/profile/${user?.id || user?.public_id}?tab=about`}
+              icon={<Info size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              About
+            </NavLink>
+            <NavLink
+              href={`/profile/${user?.id || user?.public_id}?tab=photos`}
+              icon={<ImageIcon size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              Photos
+            </NavLink>
+            <NavLink
+              href={`/profile/${user?.id || user?.public_id}?tab=events`}
+              icon={<Calendar size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              Community Events
             </NavLink>
           </div>
         )}
@@ -240,10 +357,24 @@ export default function ArtitecSideNav({
           }`}
           title={sidebarCollapsed ? (user?.name || user?.firstName || 'User') : undefined}
         >
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center text-black font-semibold text-sm shadow-lg flex-shrink-0">
-            {user?.name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) ||
-             user?.firstName?.[0]?.toUpperCase() + (user?.lastName?.[0]?.toUpperCase() || '') ||
-             'U'}
+          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] shadow-lg flex-shrink-0">
+            <div className="w-full h-full rounded-full overflow-hidden bg-white">
+              {user?.avatar ? (
+                <Image
+                  src={user.avatar}
+                  alt={user?.name || user?.firstName || 'User'}
+                  width={40}
+                  height={40}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-black font-semibold text-sm">
+                  {user?.name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) ||
+                   user?.firstName?.[0]?.toUpperCase() + (user?.lastName?.[0]?.toUpperCase() || '') ||
+                   'U'}
+                </div>
+              )}
+            </div>
           </div>
           {!sidebarCollapsed && (
             <>

@@ -14,6 +14,7 @@ function transformUserResponse(apiUser: APIUserResponse): User {
     isEmailVerified: apiUser.is_email_verified,
     onboardingCompleted: apiUser.onboarding_completed,
     planTier: apiUser.plan_tier,
+    avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?q=80&w=400&auto=format&fit=crop', // Default avatar matching AdminProfile
     createdAt: apiUser.created_at,
     updatedAt: apiUser.updated_at,
   };

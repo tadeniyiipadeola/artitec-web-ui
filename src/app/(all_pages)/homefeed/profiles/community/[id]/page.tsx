@@ -6,12 +6,13 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { usersService, communitiesService } from '@/services/api';
 import { User } from '@/types/api';
 import Image from 'next/image';
 import Link from 'next/link';
+import { getCommunityById } from '@/data/communities';
 import {
   Camera,
   Upload,
@@ -65,6 +66,10 @@ import {
   Volume2,
   VolumeX,
   Pause,
+  Settings,
+  LogOut,
+  UserCircle,
+  Bell,
 } from 'lucide-react';
 import CommunitySideNav from '@/components/CommunitySideNav';
 import CommunityHeader from './components/CommunityHeader';
@@ -187,9 +192,14 @@ interface DevelopmentPhase {
 export default function CommunityProfilePage() {
   const params = useParams();
   const router = useRouter();
-  const { user, adminMode } = useAuth();
+  const searchParams = useSearchParams();
+  const { user, adminMode, logout } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [activeTab, setActiveTab] = useState<Tab>('feed');
+  const [showSettingsMenu, setShowSettingsMenu] = useState(false);
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [scrollY, setScrollY] = useState(0);
   const [communityAdmins, setCommunityAdmins] = useState<User[]>([]);
   const [loadingAdmins, setLoadingAdmins] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
@@ -204,6 +214,9 @@ export default function CommunityProfilePage() {
   const [videoEnded, setVideoEnded] = useState(false);
   const [videoPlayer, setVideoPlayer] = useState<any>(null);
   const playerInitialized = useRef(false);
+  const settingsMenuRef = useRef<HTMLDivElement>(null);
+  const notificationRef = useRef<HTMLDivElement>(null);
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const [profileImage, setProfileImage] = useState<string | null>(null);
   const [coverImages, setCoverImages] = useState<string[]>([]);
   const [selectedCoverFiles, setSelectedCoverFiles] = useState<File[]>([]);
@@ -213,85 +226,34 @@ export default function CommunityProfilePage() {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
-  // Mock community data - replace with actual API call
-  const getCommunityData = (id: string) => {
-    const communities: Record<string, any> = {
-      'CMY-1': {
-        id: 'CMY-1',
-        name: 'The Highlands',
-        location: 'Porter, TX',
-        category: 'Residential Development',
-        website: 'artitec.io/highlands',
-        tagline: 'public community',
-        created: 'Oct 2023',
-        description: `The Highlands is a vibrant, welcoming community nestled among rolling hills and scenic green spaces. Residents enjoy access to award-winning amenities including a resort-style pool, modern clubhouse, playgrounds, and miles of walking trails.
-
-Founded in late 2023, our mission is to provide a safe, high-quality environment for critique, collaboration, and learning. With a strong sense of neighborly spirit, The Highlands offers year-round events, top-tier builders, and an active community dedicated to enhancing quality of life for all.
-
-We host weekly challenges, monthly meetups, and an annual showcase of our members' best work. Join us to push the boundaries of what is possible in community living.`,
-        stats: {
-          members: '1.2k',
-          dailyPosts: '142',
-          support: '24/7',
-          followers: '874',
-        },
-        memberCount: 1248,
-        coverType: 'video', // 'images' | 'video' | 'both'
-        coverImages: [
-          'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564',
-          'https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=2564',
-          'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2564',
-          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2564',
-          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
-        ],
-        coverVideo: 'https://www.youtube.com/embed/V43L3yn_uUo?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&enablejsapi=1&hd=1&vq=hd1080&quality=highres',
-        coverVideoType: 'youtube', // 'youtube' | 'file'
-        coverImage:
-          'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564',
-        avatar: '/artitec-logo.png', // Temporary - replace with /images/highlands-logo.jpg when ready
-        isActive: true,
-        ownerId: user?.id,
-      },
-      'CMY-2': {
-        id: 'CMY-2',
-        name: 'Oak Valley',
-        location: 'Spring, TX',
-        category: 'Residential Development',
-        website: 'artitec.io/oakvalley',
-        tagline: 'public community',
-        created: 'Jan 2024',
-        description: `Oak Valley is a modern residential community featuring contemporary homes, pristine landscaping, and family-friendly amenities. Our residents enjoy access to state-of-the-art facilities including fitness centers, sports courts, community gardens, and nature trails.
-
-Established in early 2024, Oak Valley is committed to fostering a welcoming environment where neighbors become friends. Our community hosts regular social events, educational workshops, and recreational activities for all ages.
-
-Join us in building a community that values quality, sustainability, and connection. Oak Valley is where modern living meets timeless community values.`,
-        stats: {
-          members: '856',
-          dailyPosts: '98',
-          support: '24/7',
-          followers: '523',
-        },
-        memberCount: 856,
-        coverType: 'images',
-        coverImages: [
-          'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2564',
-          'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=2564',
-          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
-        ],
-        coverVideo: null,
-        coverImage:
-          'https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=2564',
-        avatar:
-          'https://images.unsplash.com/photo-1570129477492-45c003edd2be?q=80&w=2670',
-        isActive: true,
-        ownerId: user?.id,
-      },
-    };
-
-    return communities[id] || communities['CMY-1'];
+  // Theme classes
+  const themeClasses = {
+    mainBg: theme === 'light' ? 'bg-white' : 'bg-black',
+    containerBg: theme === 'light' ? 'bg-gray-50' : 'bg-zinc-950',
+    coverGradient: theme === 'light'
+      ? 'bg-gradient-to-t from-gray-50/40 via-gray-50/10 to-transparent'
+      : 'bg-gradient-to-t from-zinc-950/40 via-zinc-950/10 to-transparent',
+    avatarRing: theme === 'light' ? 'bg-white' : 'bg-zinc-950',
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    bodyText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
+    metaText: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    iconColor: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    emphasisText: theme === 'light' ? 'text-gray-900' : 'text-zinc-200',
+    cardBg: theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900/50 border-zinc-800',
+    tabBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-800',
+    tabBg: theme === 'light' ? 'bg-gray-50/95' : 'bg-zinc-950/95',
+    tabInactive: theme === 'light' ? 'text-gray-500 hover:text-gray-900' : 'text-zinc-500 hover:text-zinc-300',
+    buttonPrimary: theme === 'light'
+      ? 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200 hover:text-gray-900'
+      : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-800',
   };
 
-  const community = getCommunityData(params.id as string);
+  // Get community data from shared data source
+  const communityData = getCommunityById(params.id as string);
+  const community = {
+    ...communityData,
+    ownerId: user?.id, // Add dynamic ownerId
+  };
 
   const canEdit = user?.id === community.ownerId || (user?.role === 'community_admin' && adminMode);
 
@@ -350,6 +312,47 @@ Join us in building a community that values quality, sustainability, and connect
     if (videoInputRef.current) videoInputRef.current.value = '';
   };
 
+  // Read tab from URL parameter
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['feed', 'about', 'members', 'events', 'phases', 'media'].includes(tabParam)) {
+      setActiveTab(tabParam as Tab);
+    }
+  }, [searchParams]);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (notificationRef.current && !notificationRef.current.contains(event.target as Node)) {
+        setShowNotifications(false);
+      }
+      if (settingsMenuRef.current && !settingsMenuRef.current.contains(event.target as Node)) {
+        setShowSettingsMenu(false);
+      }
+    }
+
+    if (showNotifications || showSettingsMenu) {
+      document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showNotifications, showSettingsMenu]);
+
+  // Track scroll position for header fade
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    if (!scrollContainer) return;
+
+    const handleScroll = () => {
+      setScrollY(scrollContainer.scrollTop);
+    };
+
+    scrollContainer.addEventListener('scroll', handleScroll);
+    return () => scrollContainer.removeEventListener('scroll', handleScroll);
+  }, []);
+
   // Load YouTube IFrame API
   useEffect(() => {
     if (community.coverType === 'video' && community.coverVideoType === 'youtube' && !playerInitialized.current) {
@@ -382,16 +385,17 @@ Join us in building a community that values quality, sustainability, and connect
                 hd: 1,
                 vq: 'hd1080',
                 playsinline: 1,
+                loop: 1,
+                playlist: videoId, // Required for loop to work
               },
               events: {
                 onReady: (event: any) => {
                   event.target.playVideo();
                 },
                 onStateChange: (event: any) => {
-                  // When video ends (state 0), show carousel
+                  // When video ends (state 0), replay it
                   if (event.data === 0) {
-                    setShowCarousel(true);
-                    setVideoEnded(true);
+                    event.target.playVideo();
                   }
                 },
               },
@@ -1563,27 +1567,339 @@ Join us in building a community that values quality, sustainability, and connect
     <div className="flex h-screen overflow-hidden bg-white">
       <CommunitySideNav
         user={user}
-        currentCommunity={{ id: community.id, name: community.name }}
+        currentCommunity={{ id: community.id, name: community.name, avatar: community.avatar }}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 bg-gray-50">
-        <CommunityHeader
-          communityName={community.name}
-          communityId={community.id}
-          sidebarCollapsed={sidebarCollapsed}
-        />
+      <div className={`flex-1 flex flex-col min-w-0 ${themeClasses.containerBg}`}>
+        <main className={`flex-1 flex flex-col h-full overflow-hidden ${themeClasses.mainBg} relative`}>
+          {/* Top Navigation */}
+          <header
+            className="absolute top-0 left-0 right-0 z-30 h-16 px-8 flex items-center justify-end pointer-events-none transition-opacity duration-300"
+            style={{ opacity: Math.max(0, 1 - scrollY / 150) }}
+          >
+            <div className="flex items-center gap-3 pointer-events-auto">
+              <div className="relative">
+                <Search size={16} className="absolute left-3 top-2.5 text-zinc-400" />
+                <input
+                  type="text"
+                  placeholder="Search communities..."
+                  className="bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
+                />
+              </div>
+              <Link
+                href={`/homefeed/profiles/community/${community.id}/messages`}
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                title="Messages"
+              >
+                <MessageCircle size={16} />
+              </Link>
 
-        <main className="flex-1 overflow-y-auto">
+              {/* Notifications */}
+              <div className="relative" ref={notificationRef}>
+                <button
+                  onClick={() => setShowNotifications(!showNotifications)}
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors relative"
+                  title="Notifications"
+                >
+                  <Bell size={16} />
+                  {(() => {
+                    // Sample notifications with unread count
+                    const notifications = [
+                      {
+                        id: '1',
+                        type: 'comment',
+                        icon: <MessageCircle size={16} className="text-blue-600" />,
+                        user: {
+                          name: 'Sarah Johnson',
+                          avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
+                        },
+                        title: 'New comment on Phase 2',
+                        message: 'Sarah Johnson commented on "Phase 2 - Riverbend"',
+                        time: '5m ago',
+                        unread: true,
+                      },
+                      {
+                        id: '2',
+                        type: 'like',
+                        icon: <Heart size={16} className="text-red-500" />,
+                        user: {
+                          name: 'Michael Chen',
+                          avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
+                        },
+                        title: 'Someone liked your post',
+                        message: 'Michael Chen and 12 others liked your update',
+                        time: '1h ago',
+                        unread: true,
+                      },
+                      {
+                        id: '3',
+                        type: 'follow',
+                        icon: <Users size={16} className="text-green-600" />,
+                        user: {
+                          name: 'Emma Wilson',
+                          avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop',
+                        },
+                        title: 'New follower',
+                        message: 'Emma Wilson started following you',
+                        time: '2h ago',
+                        unread: false,
+                      },
+                      {
+                        id: '4',
+                        type: 'trending',
+                        icon: <TrendingUp size={16} className="text-amber-600" />,
+                        user: {
+                          name: 'System',
+                          avatar: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=100&h=100&fit=crop',
+                        },
+                        title: 'Phase update',
+                        message: 'Phase 3 is now 75% sold out',
+                        time: '3h ago',
+                        unread: false,
+                      },
+                    ];
+                    const unreadCount = notifications.filter(n => n.unread).length;
+
+                    return (
+                      <>
+                        {unreadCount > 0 && (
+                          <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-black/40" />
+                        )}
+                      </>
+                    );
+                  })()}
+                </button>
+
+                {/* Notification Dropdown */}
+                {showNotifications && (() => {
+                  const notifications = [
+                    {
+                      id: '1',
+                      type: 'comment',
+                      icon: <MessageCircle size={16} className="text-blue-600" />,
+                      user: {
+                        name: 'Sarah Johnson',
+                        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
+                      },
+                      title: 'New comment on Phase 2',
+                      message: 'Sarah Johnson commented on "Phase 2 - Riverbend"',
+                      time: '5m ago',
+                      unread: true,
+                    },
+                    {
+                      id: '2',
+                      type: 'like',
+                      icon: <Heart size={16} className="text-red-500" />,
+                      user: {
+                        name: 'Michael Chen',
+                        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
+                      },
+                      title: 'Someone liked your post',
+                      message: 'Michael Chen and 12 others liked your update',
+                      time: '1h ago',
+                      unread: true,
+                    },
+                    {
+                      id: '3',
+                      type: 'follow',
+                      icon: <Users size={16} className="text-green-600" />,
+                      user: {
+                        name: 'Emma Wilson',
+                        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&h=100&fit=crop',
+                      },
+                      title: 'New follower',
+                      message: 'Emma Wilson started following you',
+                      time: '2h ago',
+                      unread: false,
+                    },
+                    {
+                      id: '4',
+                      type: 'trending',
+                      icon: <TrendingUp size={16} className="text-amber-600" />,
+                      user: {
+                        name: 'System',
+                        avatar: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=100&h=100&fit=crop',
+                      },
+                      title: 'Phase update',
+                      message: 'Phase 3 is now 75% sold out',
+                      time: '3h ago',
+                      unread: false,
+                    },
+                  ];
+                  const unreadCount = notifications.filter(n => n.unread).length;
+
+                  return (
+                    <div className="absolute right-0 mt-2 w-80 bg-[#0F1117] border border-gray-800 rounded-lg shadow-xl overflow-hidden z-50">
+                      {/* Header */}
+                      <div className="px-4 py-3 border-b border-gray-800/50 flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-white">Notifications</h3>
+                        {unreadCount > 0 && (
+                          <span className="text-xs font-medium text-gray-400 bg-white/5 px-2 py-0.5 rounded-full">
+                            {unreadCount} new
+                          </span>
+                        )}
+                      </div>
+
+                      {/* Notifications List */}
+                      <div className="max-h-96 overflow-y-auto">
+                        {notifications.map((notification) => (
+                          <div
+                            key={notification.id}
+                            className={`px-4 py-3 hover:bg-white/5 transition-colors cursor-pointer border-b border-gray-800/50 last:border-b-0 ${
+                              notification.unread ? 'bg-brand-400/10' : ''
+                            }`}
+                          >
+                            <div className="flex gap-3">
+                              {/* User Avatar with Notification Icon Badge */}
+                              <div className="flex-shrink-0 relative">
+                                <Image
+                                  src={notification.user.avatar}
+                                  alt={notification.user.name}
+                                  width={40}
+                                  height={40}
+                                  className="rounded-full object-cover"
+                                />
+                                <div className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#0F1117] flex items-center justify-center shadow-sm border border-gray-800">
+                                  {notification.icon}
+                                </div>
+                              </div>
+
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-white mb-0.5">
+                                  {notification.title}
+                                </p>
+                                <p className="text-xs text-gray-400 line-clamp-2">
+                                  {notification.message}
+                                </p>
+                                <p className="text-xs text-gray-500 mt-1">
+                                  {notification.time}
+                                </p>
+                              </div>
+                              {notification.unread && (
+                                <div className="flex-shrink-0 w-2 h-2 bg-brand-400 rounded-full mt-1.5" />
+                              )}
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Footer */}
+                      <div className="px-4 py-3 border-t border-gray-800/50">
+                        <button
+                          onClick={() => {
+                            setShowNotifications(false);
+                            router.push('/activity');
+                          }}
+                          className="w-full text-center text-sm font-medium text-brand-400 hover:text-brand-300 transition-colors"
+                        >
+                          View all notifications
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Settings Button with Dropdown */}
+              <div className="relative" ref={settingsMenuRef}>
+                <button
+                  onClick={() => setShowSettingsMenu(!showSettingsMenu)}
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                  title="Settings"
+                >
+                  <Settings size={16} />
+                </button>
+
+                {/* Settings Dropdown Menu */}
+                {showSettingsMenu && (
+                  <div className="absolute top-full right-0 mt-2 w-64 bg-[#0F1117] border border-gray-800 rounded-lg shadow-xl overflow-hidden">
+                    <div className="p-2">
+                      {/* Profile Link */}
+                      {user?.id && (
+                        <Link
+                          href={`/profile/${user.id}`}
+                          onClick={() => setShowSettingsMenu(false)}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
+                        >
+                          <UserCircle size={18} />
+                          <span>Your Profile</span>
+                        </Link>
+                      )}
+
+                      {/* Admin Dashboard - only for community_admin */}
+                      {user?.role === 'community_admin' && (
+                        <Link
+                          href={`/homefeed/profiles/community/${community.id}/admin/dashboard`}
+                          onClick={() => setShowSettingsMenu(false)}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
+                        >
+                          <Shield size={18} className="text-brand-400" />
+                          <span>Admin Dashboard</span>
+                        </Link>
+                      )}
+
+                      {/* Notifications */}
+                      <Link
+                        href="/notifications"
+                        onClick={() => setShowSettingsMenu(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
+                      >
+                        <Bell size={18} />
+                        <span>Notifications</span>
+                      </Link>
+
+                      {/* General Settings */}
+                      <Link
+                        href="/settings"
+                        onClick={() => setShowSettingsMenu(false)}
+                        className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
+                      >
+                        <Settings size={18} />
+                        <span>Settings</span>
+                      </Link>
+                    </div>
+
+                    <div className="border-t border-gray-800/50 p-2">
+                      {/* Dark Mode Toggle */}
+                      <button
+                        onClick={() => {
+                          setTheme(theme === 'light' ? 'dark' : 'light');
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
+                      >
+                        <span className="text-lg">{theme === 'light' ? '🌙' : '☀️'}</span>
+                        <span>{theme === 'light' ? 'Dark Mode' : 'Light Mode'}</span>
+                      </button>
+
+                      {/* Logout */}
+                      <button
+                        onClick={() => {
+                          setShowSettingsMenu(false);
+                          logout();
+                        }}
+                        className="w-full flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-red-400 hover:bg-red-500/10 transition-colors"
+                      >
+                        <LogOut size={18} />
+                        <span>Logout</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+        <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
         {/* Enhanced Cover Section - Carousel/Video */}
         <div className="h-96 w-full bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 relative overflow-hidden group border-b-2 border-brand-400">
           {/* YouTube Video Player - Always in DOM, visibility toggled */}
           {!coverVideo && community.coverType === 'video' && community.coverVideoType === 'youtube' && (
             <div
               id="youtube-cover-player"
-              className={`absolute inset-0 w-full h-full pointer-events-none opacity-85 transition-opacity duration-500 ${
-                showCarousel ? 'opacity-0 invisible' : 'opacity-85 visible'
+              className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-500 ${
+                showCarousel ? 'opacity-0 invisible' : 'opacity-100 visible'
               }`}
               style={{ backgroundColor: '#000' }}
             />
@@ -1592,7 +1908,7 @@ Join us in building a community that values quality, sustainability, and connect
           {/* Uploaded Video Player */}
           {coverVideo && (
             <div className={`absolute inset-0 transition-opacity duration-500 ${
-              showCarousel ? 'opacity-0 invisible' : 'opacity-85 visible'
+              showCarousel ? 'opacity-0 invisible' : 'opacity-100 visible'
             }`}>
               <video
                 src={coverVideo}
@@ -1659,25 +1975,9 @@ Join us in building a community that values quality, sustainability, and connect
             )}
           </div>
 
-          {/* Skip to Carousel Button */}
-          {!showCarousel && community.coverType === 'video' && (
-            <div className="absolute top-4 right-4 flex gap-2 z-20 pointer-events-auto">
-              <button
-                onClick={() => {
-                  setShowCarousel(true);
-                  setVideoEnded(true);
-                }}
-                className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 flex items-center gap-2 transition-colors"
-              >
-                <ImageIcon size={14} />
-                View Photos
-              </button>
-            </div>
-          )}
-
           {/* Back to Video Button */}
           {showCarousel && community.coverType === 'video' && videoEnded && (
-            <div className="absolute top-4 right-4 flex gap-2 z-20 pointer-events-auto">
+            <div className="absolute top-4 right-4 flex gap-2 z-40 pointer-events-auto">
               <button
                 onClick={() => {
                   setShowCarousel(false);
@@ -1696,7 +1996,7 @@ Join us in building a community that values quality, sustainability, and connect
           )}
 
           {/* Gradient Overlay */}
-          <div className="absolute inset-0 bg-gradient-to-br from-brand-400/5 via-transparent to-brand-500/5 pointer-events-none" />
+          <div className={`absolute inset-0 ${themeClasses.coverGradient} pointer-events-none`} />
 
           {/* Edit Button */}
           {canEdit && (
@@ -1787,8 +2087,8 @@ Join us in building a community that values quality, sustainability, and connect
           <div className="relative -mt-12 mb-6 flex flex-col md:flex-row md:items-end gap-6">
             {/* Avatar */}
             <div className="relative group">
-              <div className="w-28 h-28 rounded-xl bg-white p-1 shadow-xl shadow-slate-200/50">
-                <div className="w-full h-full rounded-lg bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
+              <div className={`w-36 h-36 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
+                <div className="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
                   <Image
                     src={profileImage || community.avatar}
                     alt={community.name}
@@ -1816,10 +2116,12 @@ Join us in building a community that values quality, sustainability, and connect
               </div>
               {community.isActive && (
                 <div
-                  className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 border-4 border-white rounded-full flex items-center justify-center text-white shadow-sm"
-                  title="Active"
+                  className={`absolute -bottom-2 right-0 w-12 h-12 flex items-center justify-center`}
+                  title="Verified"
                 >
-                  <Check size={14} />
+                  <svg className="w-12 h-12 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                    <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                  </svg>
                 </div>
               )}
             </div>
@@ -1828,10 +2130,10 @@ Join us in building a community that values quality, sustainability, and connect
             <div className="flex-1 pb-1">
               <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
-                  <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-1">
+                  <h1 className={`text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-1`}>
                     {community.name}
                   </h1>
-                  <p className="text-gray-500 font-medium text-sm flex items-center gap-2">
+                  <p className={`${themeClasses.metaText} font-medium text-sm flex items-center gap-2`}>
                     <Globe size={14} />
                     {community.tagline}
                     <span className="w-1 h-1 bg-slate-300 rounded-full" />
@@ -1842,7 +2144,7 @@ Join us in building a community that values quality, sustainability, and connect
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
-                  <button className="px-4 py-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2">
+                  <button className={`px-4 py-2 border rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${themeClasses.buttonPrimary}`}>
                     <Share2 size={16} />
                     Share
                   </button>
@@ -1851,13 +2153,13 @@ Join us in building a community that values quality, sustainability, and connect
                     className={`px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${
                       isFollowing
                         ? 'bg-gray-900 text-white hover:bg-gray-800'
-                        : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
+                        : themeClasses.buttonPrimary
                     }`}
                   >
                     <CheckCircle size={16} />
                     {isFollowing ? 'Joined' : 'Join'}
                   </button>
-                  <button className="p-2 border border-gray-200 rounded-md hover:bg-gray-50 text-gray-500">
+                  <button className={`p-2 border rounded-md transition-all ${themeClasses.buttonPrimary}`}>
                     <MoreHorizontal size={18} />
                   </button>
                 </div>
@@ -1866,7 +2168,7 @@ Join us in building a community that values quality, sustainability, and connect
           </div>
 
           {/* Tabs */}
-          <div className="border-b border-gray-200 mb-8 sticky top-0 bg-gray-50/95 backdrop-blur z-20">
+          <div className={`border-b ${themeClasses.tabBorder} mb-8 sticky top-0 ${themeClasses.tabBg} backdrop-blur z-20`}>
             <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
               <TabLink
                 active={activeTab === 'feed'}
@@ -2709,6 +3011,7 @@ Join us in building a community that values quality, sustainability, and connect
 
         {/* Footer Spacer */}
         <div className="h-12" />
+        </div>
       </main>
       </div>
     </div>

@@ -21,6 +21,9 @@ import {
   UserPlus,
   UserCheck,
   Home,
+  Search,
+  Bell,
+  ArrowLeft,
 } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -209,6 +212,7 @@ export default function BuyerProfilePage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('posts');
   const [isFollowing, setIsFollowing] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
 
   const [profile, setProfile] = useState<BuyerProfile>({
     id: 'BUYER-1',
@@ -1196,8 +1200,30 @@ export default function BuyerProfilePage() {
 
   const buyerName = `${profile.firstName} ${profile.lastName}`;
 
+  const themeClasses = {
+    mainBg: theme === 'light' ? 'bg-white' : 'bg-black',
+    coverGradient: theme === 'light'
+      ? 'bg-gradient-to-t from-white via-white/40 to-gray-900/30'
+      : 'bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-black/30',
+    avatarRing: theme === 'light' ? 'bg-zinc-100 ring-white' : 'bg-zinc-800 ring-zinc-950',
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    bodyText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
+    metaText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
+    iconColor: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    emphasisText: theme === 'light' ? 'text-gray-900' : 'text-zinc-200',
+    cardBg: theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900/50 border-zinc-800',
+    cardBorder: theme === 'light' ? 'border-gray-100' : 'border-zinc-800',
+    tabBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-800',
+    tabBg: theme === 'light' ? 'bg-white/80' : 'bg-zinc-950/80',
+    tabInactive: theme === 'light' ? 'text-gray-500 hover:text-gray-900' : 'text-zinc-500 hover:text-zinc-300',
+    tabBadge: theme === 'light' ? 'bg-gray-100 text-gray-600' : 'bg-zinc-800 text-zinc-400',
+    buttonPrimary: theme === 'light'
+      ? 'bg-white hover:bg-gray-50 text-gray-900 border-gray-300 hover:border-gray-400'
+      : 'bg-zinc-800 hover:bg-zinc-700 text-white border-zinc-700 hover:border-zinc-600',
+  };
+
   return (
-    <div className="flex h-screen overflow-hidden bg-gray-50">
+    <div className={`flex h-screen overflow-hidden ${themeClasses.mainBg}`}>
       {/* Sidebar */}
       <BuyerSideNav
         user={user}
@@ -1208,152 +1234,201 @@ export default function BuyerProfilePage() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Header */}
-        <BuyerHeader
-          buyerName={buyerName}
-          buyerId={profile.id}
-          sidebarCollapsed={sidebarCollapsed}
-        />
-
-        {/* Content Area */}
-        <div ref={contentAreaRef} className="flex-1 overflow-y-auto">
-          {/* Profile Header */}
-          <div className="relative">
-            {/* Cover Photo - Enhanced with h-96 like community page */}
-            <div className="h-96 w-full bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 relative overflow-hidden border-b-2 border-brand-400">
-              {profile.coverImage && (
-                <Image
-                  src={profile.coverImage}
-                  alt="Cover"
-                  fill
-                  className="object-cover opacity-60"
-                />
-              )}
-              {/* Gradient Overlay */}
-              <div className="absolute inset-0 bg-gradient-to-br from-brand-400/5 via-transparent to-brand-500/5 pointer-events-none" />
-            </div>
-
-            {/* Profile Info Section */}
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="relative -mt-20 pb-6">
-                <div className="flex flex-col md:flex-row md:items-end gap-6">
-                  {/* Profile Photo */}
-                  <div className="relative group">
-                    <div className="w-40 h-40 rounded-xl bg-white p-1 shadow-xl shadow-slate-200/50">
-                      <div className="w-full h-full rounded-lg overflow-hidden bg-gradient-to-tr from-brand-400 to-brand-500">
-                        {profile.profileImage ? (
-                          <Image
-                            src={profile.profileImage}
-                            alt={`${profile.firstName} ${profile.lastName}`}
-                            width={160}
-                            height={160}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-white text-4xl font-bold">
-                            {profile.firstName?.charAt(0)}{profile.lastName?.charAt(0)}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Profile Info */}
-                  <div className="flex-1 pb-1">
-                    <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                      <div>
-                        <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-1">
-                          {profile.firstName} {profile.lastName}
-                        </h1>
-                        <p className="text-gray-500 font-medium text-sm flex items-center gap-2 flex-wrap">
-                          {profile.bio && (
-                            <>
-                              <span>{profile.bio}</span>
-                              <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
-                            </>
-                          )}
-                          <span className="flex items-center gap-1">
-                            <Users size={14} />
-                            <span className="font-semibold text-gray-900">{profile.followers}</span> followers
-                          </span>
-                          <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
-                          <span className="flex items-center gap-1">
-                            <Calendar size={14} />
-                            Joined {profile.joinedDate}
-                          </span>
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <button
-                          onClick={() => setIsFollowing(!isFollowing)}
-                          className={`px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${
-                            isFollowing
-                              ? 'bg-gray-900 text-white hover:bg-gray-800'
-                              : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
-                          }`}
-                        >
-                          {isFollowing ? (
-                            <>
-                              <UserCheck size={16} />
-                              Following
-                            </>
-                          ) : (
-                            <>
-                              <UserPlus size={16} />
-                              Follow
-                            </>
-                          )}
-                        </button>
-                        <button className="px-4 py-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2">
-                          <MessageSquare size={16} />
-                          Message
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+      <main className={`flex-1 flex flex-col h-full overflow-hidden ${themeClasses.mainBg} relative`}>
+        {/* Top Navigation */}
+        <header className="absolute top-0 left-0 right-0 z-30 h-16 px-8 flex items-center justify-between pointer-events-none">
+          <div className="flex items-center gap-2 pointer-events-auto">
+            <Link
+              href="/homefeed"
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+            >
+              <ArrowLeft size={16} />
+            </Link>
+            <span className="text-sm text-white/80 font-medium drop-shadow-md">Buyer Profiles</span>
           </div>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          <div className="flex items-center gap-3 pointer-events-auto">
+            <button
+              onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+              className="px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 text-white rounded-full text-xs font-medium hover:bg-zinc-800 transition-colors"
+              title="Toggle Theme"
+            >
+              {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
+            </button>
+            <div className="relative">
+              <Search size={16} className="absolute left-3 top-2.5 text-zinc-400" />
+              <input
+                type="text"
+                placeholder="Search profiles..."
+                className="bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
+              />
+            </div>
+            <button className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors">
+              <Bell size={16} />
+            </button>
+          </div>
+        </header>
+
+        {/* Scrollable Content */}
+        <div ref={contentAreaRef} className="flex-1 overflow-y-auto scroll-smooth">
+          {/* Cover Image */}
+          <div className="h-80 w-full relative">
+            <Image
+              src={profile.coverImage || 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=1920&h=400&fit=crop'}
+              alt="Cover"
+              width={1920}
+              height={320}
+              className="w-full h-full object-cover"
+            />
+            <div className={`absolute inset-0 ${themeClasses.coverGradient}`}></div>
+          </div>
+
+          {/* Profile Content Container */}
+          <div className="max-w-7xl mx-auto px-8 pb-12">
+            {/* Header Card */}
+            <div className="relative -mt-20 mb-8 flex flex-col md:flex-row items-end gap-6 z-10">
+              {/* Avatar */}
+              <div className="relative shrink-0">
+                <div className={`w-40 h-40 rounded-full p-1.5 ring-4 ${themeClasses.avatarRing} overflow-hidden shadow-2xl`}>
+                  {profile.profileImage ? (
+                    <Image
+                      src={profile.profileImage}
+                      alt={`${profile.firstName} ${profile.lastName}`}
+                      width={160}
+                      height={160}
+                      className="w-full h-full rounded-full object-cover"
+                    />
+                  ) : (
+                    <div className="w-full h-full rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center text-white text-4xl font-bold">
+                      {profile.firstName?.charAt(0)}
+                      {profile.lastName?.charAt(0)}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Info */}
+              <div className="flex-1 pb-2">
+                <div className="flex items-center gap-3 mb-1">
+                  <h1 className={`text-4xl font-semibold ${themeClasses.headingText} tracking-tight`}>
+                    {profile.firstName} {profile.lastName}
+                  </h1>
+                </div>
+                <p className={`text-lg ${themeClasses.bodyText} font-medium mb-2`}>
+                  {profile.bio || 'Home Buyer'}
+                </p>
+
+                <div className={`flex items-center gap-6 mt-4 text-sm font-medium ${themeClasses.metaText}`}>
+                  <div className="flex items-center gap-2">
+                    <Users size={16} className={themeClasses.iconColor} />
+                    <span className={themeClasses.emphasisText}>{profile.followers}</span> Followers
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Calendar size={16} className={themeClasses.iconColor} />
+                    <span>Joined {profile.joinedDate}</span>
+                  </div>
+                  {profile.preferredCities && profile.preferredCities.length > 0 && (
+                    <div className="flex items-center gap-2">
+                      <MapPin size={16} className={themeClasses.iconColor} />
+                      <span>{profile.preferredCities[0]}</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Actions */}
+              <div className="flex items-center gap-3 pb-4">
+                <button
+                  onClick={() => setIsFollowing(!isFollowing)}
+                  className={`h-10 px-5 text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition-all border shadow-sm ${themeClasses.buttonPrimary}`}
+                >
+                  {isFollowing ? (
+                    <>
+                      <UserCheck size={16} />
+                      Following
+                    </>
+                  ) : (
+                    <>
+                      <UserPlus size={16} />
+                      Follow
+                    </>
+                  )}
+                </button>
+                <button className="h-10 px-5 bg-brand-400 hover:bg-brand-500 text-brand-950 text-sm font-bold rounded-lg flex items-center justify-center gap-2 transition-all shadow-[0_0_15px_rgba(245,196,48,0.2)]">
+                  <MessageSquare size={16} />
+                  Message
+                </button>
+              </div>
+            </div>
+
             {/* Tabs */}
-            <div className="border-b border-gray-200 mb-8 sticky top-0 bg-gray-50/95 backdrop-blur z-20">
-              <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
-                <TabLink
-                  active={activeTab === 'posts'}
+            <div className={`border-b ${themeClasses.tabBorder} mb-8 sticky top-0 ${themeClasses.tabBg} backdrop-blur-xl z-20 pt-2 -mx-8 px-8`}>
+              <div className="flex items-center gap-8">
+                <button
                   onClick={() => setActiveTab('posts')}
+                  className={`pb-3 text-sm font-medium transition-colors ${
+                    activeTab === 'posts'
+                      ? 'text-brand-400 border-b-2 border-brand-400'
+                      : themeClasses.tabInactive
+                  }`}
                 >
                   Posts
-                </TabLink>
-                <TabLink
-                  active={activeTab === 'boards'}
+                </button>
+                <button
                   onClick={() => setActiveTab('boards')}
-                  badge={savedHomes.length + builderPlans.length + savedCommunities.length}
+                  className={`pb-3 text-sm font-medium transition-colors relative ${
+                    activeTab === 'boards'
+                      ? 'text-brand-400 border-b-2 border-brand-400'
+                      : themeClasses.tabInactive
+                  }`}
                 >
                   Boards
-                </TabLink>
-                <TabLink
-                  active={activeTab === 'my-properties'}
+                  {savedHomes.length + builderPlans.length + savedCommunities.length > 0 && (
+                    <span className="ml-2 text-[10px] bg-brand-400/10 text-brand-400 px-1.5 py-0.5 rounded-full">
+                      {savedHomes.length + builderPlans.length + savedCommunities.length}
+                    </span>
+                  )}
+                </button>
+                <button
                   onClick={() => setActiveTab('my-properties')}
-                  badge={ownedProperties.length}
+                  className={`pb-3 text-sm font-medium transition-colors ${
+                    activeTab === 'my-properties'
+                      ? 'text-brand-400 border-b-2 border-brand-400'
+                      : themeClasses.tabInactive
+                  }`}
                 >
                   My Properties
-                </TabLink>
-                <TabLink
-                  active={activeTab === 'tours'}
+                  {ownedProperties.length > 0 && (
+                    <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded-full ${themeClasses.tabBadge}`}>
+                      {ownedProperties.length}
+                    </span>
+                  )}
+                </button>
+                <button
                   onClick={() => setActiveTab('tours')}
-                  badge={tours.filter(t => t.status === 'scheduled').length}
+                  className={`pb-3 text-sm font-medium transition-colors ${
+                    activeTab === 'tours'
+                      ? 'text-brand-400 border-b-2 border-brand-400'
+                      : themeClasses.tabInactive
+                  }`}
                 >
                   Tours
-                </TabLink>
-                <TabLink
-                  active={activeTab === 'messages'}
+                  {tours.filter(t => t.status === 'scheduled').length > 0 && (
+                    <span className={`ml-2 text-[10px] px-1.5 py-0.5 rounded-full ${themeClasses.tabBadge}`}>
+                      {tours.filter(t => t.status === 'scheduled').length}
+                    </span>
+                  )}
+                </button>
+                <button
                   onClick={() => setActiveTab('messages')}
+                  className={`pb-3 text-sm font-medium transition-colors ${
+                    activeTab === 'messages'
+                      ? 'text-brand-400 border-b-2 border-brand-400'
+                      : themeClasses.tabInactive
+                  }`}
                 >
                   Messages
-                </TabLink>
+                </button>
               </div>
             </div>
 
@@ -1363,10 +1438,10 @@ export default function BuyerProfilePage() {
                 {/* Feed Header */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-900">My Posts</h2>
-                    <p className="text-sm text-gray-500 mt-1">{buyerPosts.length} posts shared with the community</p>
+                    <h2 className={`text-2xl font-bold ${themeClasses.headingText}`}>My Posts</h2>
+                    <p className={`text-sm mt-1 ${themeClasses.metaText}`}>{buyerPosts.length} posts shared with the community</p>
                   </div>
-                  <button className="flex items-center gap-2 px-4 py-2.5 bg-brand-400 text-white rounded-lg hover:bg-brand-500 transition-colors font-medium">
+                  <button className="flex items-center gap-2 px-4 py-2.5 bg-brand-400 text-brand-950 rounded-lg hover:bg-brand-500 transition-colors font-medium">
                     <MessageSquare size={18} />
                     Create Post
                   </button>
@@ -1377,20 +1452,20 @@ export default function BuyerProfilePage() {
                   {buyerPosts.map((post) => (
                     <div
                       key={post.id}
-                      className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6"
+                      className={`rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6 ${themeClasses.cardBg} ${themeClasses.cardBorder}`}
                     >
                       {/* Post Type Badge */}
-                      <div className="px-5 pt-4 pb-3 border-b border-gray-100">
+                      <div className={`px-5 pt-4 pb-3 border-b ${themeClasses.cardBorder}`}>
                         <div className="flex items-center justify-between">
                           <span
                             className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${
                               post.type === 'question'
-                                ? 'bg-blue-100 text-blue-700'
+                                ? theme === 'light' ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/20 text-blue-400'
                                 : post.type === 'review'
-                                ? 'bg-green-100 text-green-700'
+                                ? theme === 'light' ? 'bg-green-100 text-green-700' : 'bg-green-500/20 text-green-400'
                                 : post.type === 'photo'
-                                ? 'bg-purple-100 text-purple-700'
-                                : 'bg-orange-100 text-orange-700'
+                                ? theme === 'light' ? 'bg-purple-100 text-purple-700' : 'bg-purple-500/20 text-purple-400'
+                                : theme === 'light' ? 'bg-orange-100 text-orange-700' : 'bg-orange-500/20 text-orange-400'
                             }`}
                           >
                             {post.type === 'question' && 'Question'}
@@ -1398,7 +1473,7 @@ export default function BuyerProfilePage() {
                             {post.type === 'photo' && 'Photos'}
                             {post.type === 'experience' && 'Experience'}
                           </span>
-                          <span className="text-xs text-gray-500">{post.timestamp}</span>
+                          <span className={`text-xs ${themeClasses.metaText}`}>{post.timestamp}</span>
                         </div>
                       </div>
 
@@ -1451,16 +1526,16 @@ export default function BuyerProfilePage() {
 
                       {/* Post Content */}
                       <div className="px-5 py-4">
-                        <p className="text-gray-700 text-sm leading-relaxed">
+                        <p className={`text-sm leading-relaxed ${themeClasses.bodyText}`}>
                           {post.content}
                         </p>
 
                         {/* Related Home */}
                         {post.relatedHome && (
-                          <div className="mt-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                            <p className="text-xs font-medium text-gray-500 mb-1">Related to</p>
-                            <p className="text-sm font-semibold text-gray-900">{post.relatedHome.name}</p>
-                            <p className="text-xs text-gray-600">{post.relatedHome.builder}</p>
+                          <div className={`mt-3 p-3 rounded-lg ${theme === 'light' ? 'bg-gray-50 border border-gray-200' : 'bg-white/5 border border-white/10'}`}>
+                            <p className={`text-xs font-medium mb-1 ${themeClasses.metaText}`}>Related to</p>
+                            <p className={`text-sm font-semibold ${themeClasses.headingText}`}>{post.relatedHome.name}</p>
+                            <p className={`text-xs ${themeClasses.metaText}`}>{post.relatedHome.builder}</p>
                           </div>
                         )}
 
@@ -1470,7 +1545,7 @@ export default function BuyerProfilePage() {
                             {post.tags.map((tag, idx) => (
                               <span
                                 key={idx}
-                                className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700"
+                                className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-white/10 text-gray-300'}`}
                               >
                                 #{tag}
                               </span>
@@ -1480,12 +1555,12 @@ export default function BuyerProfilePage() {
                       </div>
 
                       {/* Post Engagement */}
-                      <div className="px-5 py-3 border-t border-gray-100 flex items-center justify-between text-sm">
-                        <button className="flex items-center gap-2 text-gray-600 hover:text-brand-400 transition-colors">
+                      <div className={`px-5 py-3 border-t flex items-center justify-between text-sm ${themeClasses.cardBorder}`}>
+                        <button className={`flex items-center gap-2 hover:text-brand-400 transition-colors ${themeClasses.metaText}`}>
                           <Heart size={18} />
                           <span className="font-medium">{post.likes}</span>
                         </button>
-                        <button className="flex items-center gap-2 text-gray-600 hover:text-brand-400 transition-colors">
+                        <button className={`flex items-center gap-2 hover:text-brand-400 transition-colors ${themeClasses.metaText}`}>
                           <MessageSquare size={18} />
                           <span className="font-medium">{post.comments}</span>
                         </button>
@@ -1496,15 +1571,15 @@ export default function BuyerProfilePage() {
 
                 {/* Empty State (if no posts) */}
                 {buyerPosts.length === 0 && (
-                  <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center">
-                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <MessageSquare size={32} className="text-gray-400" />
+                  <div className={`rounded-xl shadow-sm p-12 text-center ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
+                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${theme === 'light' ? 'bg-gray-100' : 'bg-white/5'}`}>
+                      <MessageSquare size={32} className={themeClasses.metaText} />
                     </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-2">No posts yet</h3>
-                    <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
+                    <h3 className={`text-lg font-bold mb-2 ${themeClasses.headingText}`}>No posts yet</h3>
+                    <p className={`text-sm mb-6 max-w-md mx-auto ${themeClasses.metaText}`}>
                       Share your home buying journey, ask questions, or post reviews to connect with the community.
                     </p>
-                    <button className="inline-flex items-center gap-2 px-6 py-2.5 bg-brand-400 text-white rounded-lg hover:bg-brand-500 transition-colors font-medium">
+                    <button className="inline-flex items-center gap-2 px-6 py-2.5 bg-brand-400 text-brand-950 rounded-lg hover:bg-brand-500 transition-colors font-medium">
                       <MessageSquare size={18} />
                       Create Your First Post
                     </button>
@@ -1515,65 +1590,61 @@ export default function BuyerProfilePage() {
 
             {/* Boards Tab */}
             {activeTab === 'boards' && (
-              <div className="space-y-6">
-                {/* Header with Stats */}
-                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                  <div>
-                    <h2 className="text-2xl font-bold text-gray-900">My Boards</h2>
-                    <p className="text-sm text-gray-500 mt-1">
-                      {savedHomes.length + builderPlans.length + savedCommunities.length} items saved
-                    </p>
-                  </div>
+              <div className="space-y-8">
+                {/* Header */}
+                <div>
+                  <h2 className={`text-3xl font-bold mb-2 ${themeClasses.headingText}`}>Saved</h2>
+                  <p className={themeClasses.metaText}>
+                    {savedHomes.length + builderPlans.length + savedCommunities.length} items saved across all categories
+                  </p>
                 </div>
 
-                {/* Filter Tabs */}
-                <div className="border-b border-gray-200">
-                  <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-                    <button
-                      onClick={() => setBoardFilter('all')}
-                      className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                        boardFilter === 'all'
-                          ? 'border-brand-400 text-brand-400'
-                          : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                      }`}
-                    >
-                      All <span className="ml-1.5 text-xs">({savedHomes.length + builderPlans.length + savedCommunities.length})</span>
-                    </button>
-                    <button
-                      onClick={() => setBoardFilter('properties')}
-                      className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                        boardFilter === 'properties'
-                          ? 'border-brand-400 text-brand-400'
-                          : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                      }`}
-                    >
-                      Properties <span className="ml-1.5 text-xs">({savedHomes.length})</span>
-                    </button>
-                    <button
-                      onClick={() => setBoardFilter('plans')}
-                      className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                        boardFilter === 'plans'
-                          ? 'border-brand-400 text-brand-400'
-                          : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                      }`}
-                    >
-                      Floor Plans <span className="ml-1.5 text-xs">({builderPlans.length})</span>
-                    </button>
-                    <button
-                      onClick={() => setBoardFilter('communities')}
-                      className={`px-4 py-2.5 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${
-                        boardFilter === 'communities'
-                          ? 'border-brand-400 text-brand-400'
-                          : 'border-transparent text-gray-600 hover:text-gray-900 hover:border-gray-300'
-                      }`}
-                    >
-                      Communities <span className="ml-1.5 text-xs">({savedCommunities.length})</span>
-                    </button>
-                  </div>
+                {/* Category Filter Pills */}
+                <div className="flex items-center gap-3 flex-wrap">
+                  <button
+                    onClick={() => setBoardFilter('all')}
+                    className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${
+                      boardFilter === 'all'
+                        ? theme === 'light' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-900 shadow-md'
+                        : theme === 'light' ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                    }`}
+                  >
+                    All ({savedHomes.length + builderPlans.length + savedCommunities.length})
+                  </button>
+                  <button
+                    onClick={() => setBoardFilter('properties')}
+                    className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${
+                      boardFilter === 'properties'
+                        ? theme === 'light' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-900 shadow-md'
+                        : theme === 'light' ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                    }`}
+                  >
+                    Properties ({savedHomes.length})
+                  </button>
+                  <button
+                    onClick={() => setBoardFilter('plans')}
+                    className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${
+                      boardFilter === 'plans'
+                        ? theme === 'light' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-900 shadow-md'
+                        : theme === 'light' ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                    }`}
+                  >
+                    Floor Plans ({builderPlans.length})
+                  </button>
+                  <button
+                    onClick={() => setBoardFilter('communities')}
+                    className={`px-5 py-2.5 rounded-full text-sm font-semibold transition-all ${
+                      boardFilter === 'communities'
+                        ? theme === 'light' ? 'bg-gray-900 text-white shadow-md' : 'bg-white text-gray-900 shadow-md'
+                        : theme === 'light' ? 'bg-gray-100 text-gray-700 hover:bg-gray-200' : 'bg-white/10 text-gray-300 hover:bg-white/20'
+                    }`}
+                  >
+                    Communities ({savedCommunities.length})
+                  </button>
                 </div>
 
-                {/* All Items Mixed by Save Date */}
-                {boardFilter === 'all' && (
+                {/* All Items Grid */}
+                {boardFilter === 'all' && (savedHomes.length + builderPlans.length + savedCommunities.length > 0) && (
                   <div className="columns-1 md:columns-2 lg:columns-3 gap-6">
                     {[
                       ...savedHomes.map(item => ({ ...item, itemType: 'property' as const })),
@@ -1584,13 +1655,17 @@ export default function BuyerProfilePage() {
                       .map((item) => {
                         if (item.itemType === 'property') {
                           const home = item as SavedHome & { itemType: 'property' };
-                          return <HomeCard key={`property-${home.id}`} home={home} />;
+                          return (
+                            <div key={`property-${home.id}`} className="break-inside-avoid mb-6">
+                              <HomeCard home={home} />
+                            </div>
+                          );
                         }
 
                         if (item.itemType === 'plan') {
                           const plan = item as BuilderPlan & { itemType: 'plan' };
                           return (
-                            <div key={`plan-${plan.id}`} className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6">
+                            <div key={`plan-${plan.id}`} className={`rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6 ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
                               <div className="relative h-48">
                                 <Image
                                   src={plan.image}
@@ -1599,12 +1674,12 @@ export default function BuyerProfilePage() {
                                   className="object-cover"
                                 />
                                 <div className="absolute top-3 right-3">
-                                  <button className="w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md hover:bg-gray-50 transition-colors">
+                                  <button className={`w-8 h-8 rounded-full flex items-center justify-center shadow-md transition-colors ${theme === 'light' ? 'bg-white hover:bg-gray-50' : 'bg-gray-800 hover:bg-gray-700'}`}>
                                     <Heart size={18} className="text-brand-400 fill-brand-400" />
                                   </button>
                                 </div>
                                 <div className="absolute top-3 left-3">
-                                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                                  <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${theme === 'light' ? 'bg-blue-100 text-blue-700' : 'bg-blue-500/20 text-blue-400'}`}>
                                     Floor Plan
                                   </span>
                                 </div>
@@ -1612,12 +1687,12 @@ export default function BuyerProfilePage() {
                               <div className="p-5">
                                 <div className="flex items-start justify-between mb-2">
                                   <div>
-                                    <h3 className="text-lg font-bold text-gray-900">{plan.name}</h3>
-                                    <p className="text-sm text-gray-600">{plan.builder}</p>
+                                    <h3 className={`text-lg font-bold ${themeClasses.headingText}`}>{plan.name}</h3>
+                                    <p className={`text-sm ${themeClasses.metaText}`}>{plan.builder}</p>
                                   </div>
                                 </div>
-                                <p className="text-sm text-gray-600 mb-3">{plan.description}</p>
-                                <div className="flex items-center gap-4 text-sm text-gray-600 mb-3">
+                                <p className={`text-sm mb-3 ${themeClasses.metaText}`}>{plan.description}</p>
+                                <div className={`flex items-center gap-4 text-sm mb-3 ${themeClasses.metaText}`}>
                                   <div className="flex items-center gap-1">
                                     <Bed size={16} />
                                     <span>{plan.bedrooms}</span>
@@ -1633,19 +1708,19 @@ export default function BuyerProfilePage() {
                                 </div>
                                 <div className="flex flex-wrap gap-1.5 mb-3">
                                   {plan.features.slice(0, 3).map((feature, idx) => (
-                                    <span key={idx} className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
+                                    <span key={idx} className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-white/10 text-gray-300'}`}>
                                       {feature}
                                     </span>
                                   ))}
                                   {plan.features.length > 3 && (
-                                    <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
+                                    <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-white/10 text-gray-300'}`}>
                                       +{plan.features.length - 3}
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                                  <span className="text-xl font-bold text-gray-900">{formatCurrency(plan.basePrice)}</span>
-                                  <span className="text-xs text-gray-500">Base price</span>
+                                <div className={`flex items-center justify-between pt-3 border-t ${themeClasses.cardBorder}`}>
+                                  <span className={`text-xl font-bold ${themeClasses.headingText}`}>{formatCurrency(plan.basePrice)}</span>
+                                  <span className={`text-xs ${themeClasses.metaText}`}>Base price</span>
                                 </div>
                               </div>
                             </div>
@@ -1655,7 +1730,7 @@ export default function BuyerProfilePage() {
                         if (item.itemType === 'community') {
                           const community = item as SavedCommunity & { itemType: 'community' };
                           return (
-                            <div key={`community-${community.id}`} className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6">
+                            <div key={`community-${community.id}`} className={`rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6 ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
                               <div className="relative h-48">
                                 <Image
                                   src={community.image}
@@ -1664,12 +1739,12 @@ export default function BuyerProfilePage() {
                                   className="object-cover"
                                 />
                                 <div className="absolute top-3 right-3">
-                                  <button className="w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md hover:bg-gray-50 transition-colors">
+                                  <button className={`w-8 h-8 rounded-full flex items-center justify-center shadow-md transition-colors ${theme === 'light' ? 'bg-white hover:bg-gray-50' : 'bg-gray-800 hover:bg-gray-700'}`}>
                                     <Heart size={18} className="text-brand-400 fill-brand-400" />
                                   </button>
                                 </div>
                                 <div className="absolute top-3 left-3">
-                                  <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium bg-green-100 text-green-700">
+                                  <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${theme === 'light' ? 'bg-green-100 text-green-700' : 'bg-green-500/20 text-green-400'}`}>
                                     Community
                                   </span>
                                 </div>
@@ -1677,26 +1752,26 @@ export default function BuyerProfilePage() {
                               <div className="p-5">
                                 <div className="flex items-start justify-between mb-2">
                                   <div>
-                                    <h3 className="text-lg font-bold text-gray-900">{community.name}</h3>
-                                    <p className="text-sm text-gray-600 flex items-center gap-1">
+                                    <h3 className={`text-lg font-bold ${themeClasses.headingText}`}>{community.name}</h3>
+                                    <p className={`text-sm flex items-center gap-1 ${themeClasses.metaText}`}>
                                       <MapPin size={14} />
                                       {community.location}
                                     </p>
                                   </div>
                                 </div>
-                                <p className="text-sm text-gray-600 mb-3">{community.description}</p>
-                                <p className="text-xs text-gray-500 mb-2">by {community.builder}</p>
+                                <p className={`text-sm mb-3 ${themeClasses.metaText}`}>{community.description}</p>
+                                <p className={`text-xs mb-2 ${themeClasses.metaText}`}>by {community.builder}</p>
                                 <div className="flex flex-wrap gap-1.5 mb-3">
                                   {community.amenities.map((amenity, idx) => (
-                                    <span key={idx} className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700">
+                                    <span key={idx} className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${theme === 'light' ? 'bg-green-50 text-green-700' : 'bg-green-500/10 text-green-400'}`}>
                                       {amenity}
                                     </span>
                                   ))}
                                 </div>
-                                <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                                <div className={`flex items-center justify-between pt-3 border-t ${themeClasses.cardBorder}`}>
                                   <div>
-                                    <p className="text-xs text-gray-500 mb-1">Price Range</p>
-                                    <p className="text-sm font-bold text-gray-900">
+                                    <p className={`text-xs mb-1 ${themeClasses.metaText}`}>Price Range</p>
+                                    <p className={`text-sm font-bold ${themeClasses.headingText}`}>
                                       {formatCurrency(community.priceRange.min)} - {formatCurrency(community.priceRange.max)}
                                     </p>
                                   </div>
@@ -1715,7 +1790,9 @@ export default function BuyerProfilePage() {
                 {boardFilter === 'properties' && savedHomes.length > 0 && (
                   <div className="columns-1 md:columns-2 lg:columns-3 gap-6">
                     {savedHomes.map((home) => (
-                      <HomeCard key={home.id} home={home} />
+                      <div key={home.id} className="break-inside-avoid mb-6">
+                        <HomeCard home={home} />
+                      </div>
                     ))}
                   </div>
                 )}
@@ -1724,7 +1801,7 @@ export default function BuyerProfilePage() {
                 {boardFilter === 'plans' && builderPlans.length > 0 && (
                   <div className="columns-1 md:columns-2 lg:columns-3 gap-6">
                     {builderPlans.map((plan) => (
-                        <div key={plan.id} className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6">
+                        <div key={plan.id} className={`rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6 ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
                           <div className="relative h-48">
                             <Image
                               src={plan.image}
@@ -1733,7 +1810,7 @@ export default function BuyerProfilePage() {
                               className="object-cover"
                             />
                             <div className="absolute top-3 right-3">
-                              <button className="w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md hover:bg-gray-50 transition-colors">
+                              <button className={`w-8 h-8 rounded-full flex items-center justify-center shadow-md transition-colors ${theme === 'light' ? 'bg-white hover:bg-gray-50' : 'bg-gray-800 hover:bg-gray-700'}`}>
                                 <Heart size={18} className="text-brand-400 fill-brand-400" />
                               </button>
                             </div>
@@ -1741,12 +1818,12 @@ export default function BuyerProfilePage() {
                           <div className="p-5">
                             <div className="flex items-start justify-between mb-2">
                               <div>
-                                <h3 className="text-lg font-bold text-gray-900">{plan.name}</h3>
-                                <p className="text-sm text-gray-600">{plan.builder}</p>
+                                <h3 className={`text-lg font-bold ${themeClasses.headingText}`}>{plan.name}</h3>
+                                <p className={`text-sm ${themeClasses.metaText}`}>{plan.builder}</p>
                               </div>
                             </div>
-                            <p className="text-sm text-gray-600 mb-3 line-clamp-2">{plan.description}</p>
-                            <div className="flex items-center gap-4 text-sm text-gray-600 mb-3">
+                            <p className={`text-sm mb-3 line-clamp-2 ${themeClasses.metaText}`}>{plan.description}</p>
+                            <div className={`flex items-center gap-4 text-sm mb-3 ${themeClasses.metaText}`}>
                               <div className="flex items-center gap-1">
                                 <Bed size={16} />
                                 <span>{plan.bedrooms}</span>
@@ -1762,19 +1839,19 @@ export default function BuyerProfilePage() {
                             </div>
                             <div className="flex flex-wrap gap-1.5 mb-3">
                               {plan.features.slice(0, 3).map((feature, idx) => (
-                                <span key={idx} className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
+                                <span key={idx} className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-white/10 text-gray-300'}`}>
                                   {feature}
                                 </span>
                               ))}
                               {plan.features.length > 3 && (
-                                <span className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-gray-100 text-gray-700">
+                                <span className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-white/10 text-gray-300'}`}>
                                   +{plan.features.length - 3}
                                 </span>
                               )}
                             </div>
-                            <div className="flex items-center justify-between pt-3 border-t border-gray-100">
-                              <span className="text-xl font-bold text-gray-900">{formatCurrency(plan.basePrice)}</span>
-                              <span className="text-xs text-gray-500">Base price</span>
+                            <div className={`flex items-center justify-between pt-3 border-t ${themeClasses.cardBorder}`}>
+                              <span className={`text-xl font-bold ${themeClasses.headingText}`}>{formatCurrency(plan.basePrice)}</span>
+                              <span className={`text-xs ${themeClasses.metaText}`}>Base price</span>
                             </div>
                           </div>
                         </div>
@@ -1786,7 +1863,7 @@ export default function BuyerProfilePage() {
                 {boardFilter === 'communities' && savedCommunities.length > 0 && (
                   <div className="columns-1 md:columns-2 lg:columns-3 gap-6">
                     {savedCommunities.map((community) => (
-                      <div key={community.id} className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6">
+                      <div key={community.id} className={`rounded-xl shadow-sm hover:shadow-md transition-shadow overflow-hidden group break-inside-avoid mb-6 ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
                         <div className="relative h-48">
                           <Image
                             src={community.image}
@@ -1795,7 +1872,7 @@ export default function BuyerProfilePage() {
                             className="object-cover"
                           />
                           <div className="absolute top-3 right-3">
-                            <button className="w-8 h-8 bg-white rounded-full flex items-center justify-center shadow-md hover:bg-gray-50 transition-colors">
+                            <button className={`w-8 h-8 rounded-full flex items-center justify-center shadow-md transition-colors ${theme === 'light' ? 'bg-white hover:bg-gray-50' : 'bg-gray-800 hover:bg-gray-700'}`}>
                               <Heart size={18} className="text-brand-400 fill-brand-400" />
                             </button>
                           </div>
@@ -1803,26 +1880,26 @@ export default function BuyerProfilePage() {
                         <div className="p-5">
                           <div className="flex items-start justify-between mb-2">
                             <div>
-                              <h3 className="text-lg font-bold text-gray-900">{community.name}</h3>
-                              <p className="text-sm text-gray-600 flex items-center gap-1">
+                              <h3 className={`text-lg font-bold ${themeClasses.headingText}`}>{community.name}</h3>
+                              <p className={`text-sm flex items-center gap-1 ${themeClasses.metaText}`}>
                                 <MapPin size={14} />
                                 {community.location}
                               </p>
                             </div>
                           </div>
-                          <p className="text-sm text-gray-600 mb-3 line-clamp-2">{community.description}</p>
-                          <p className="text-xs text-gray-500 mb-2">by {community.builder}</p>
+                          <p className={`text-sm mb-3 line-clamp-2 ${themeClasses.metaText}`}>{community.description}</p>
+                          <p className={`text-xs mb-2 ${themeClasses.metaText}`}>by {community.builder}</p>
                           <div className="flex flex-wrap gap-1.5 mb-3">
                             {community.amenities.map((amenity, idx) => (
-                              <span key={idx} className="inline-flex items-center px-2 py-1 rounded-md text-xs font-medium bg-green-50 text-green-700">
+                              <span key={idx} className={`inline-flex items-center px-2 py-1 rounded-md text-xs font-medium ${theme === 'light' ? 'bg-green-50 text-green-700' : 'bg-green-500/10 text-green-400'}`}>
                                 {amenity}
                               </span>
                             ))}
                           </div>
-                          <div className="flex items-center justify-between pt-3 border-t border-gray-100">
+                          <div className={`flex items-center justify-between pt-3 border-t ${themeClasses.cardBorder}`}>
                             <div>
-                              <p className="text-xs text-gray-500 mb-1">Price Range</p>
-                              <p className="text-sm font-bold text-gray-900">
+                              <p className={`text-xs mb-1 ${themeClasses.metaText}`}>Price Range</p>
+                              <p className={`text-sm font-bold ${themeClasses.headingText}`}>
                                 {formatCurrency(community.priceRange.min)} - {formatCurrency(community.priceRange.max)}
                               </p>
                             </div>
@@ -1833,17 +1910,51 @@ export default function BuyerProfilePage() {
                   </div>
                 )}
 
-                {/* Empty State */}
-                {((boardFilter === 'properties' && savedHomes.length === 0) ||
-                  (boardFilter === 'plans' && builderPlans.length === 0) ||
-                  (boardFilter === 'communities' && savedCommunities.length === 0)) && (
-                  <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center">
-                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <Heart size={32} className="text-gray-400" />
+                {/* Empty States */}
+                {boardFilter === 'all' && (savedHomes.length + builderPlans.length + savedCommunities.length === 0) && (
+                  <div className="flex flex-col items-center justify-center py-20">
+                    <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-6 ${theme === 'light' ? 'bg-gradient-to-br from-gray-100 to-gray-200' : 'bg-white/5'}`}>
+                      <Heart size={40} className={themeClasses.metaText} />
                     </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-2">No items saved yet</h3>
-                    <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
-                      Start saving {boardFilter === 'properties' ? 'properties' : boardFilter === 'plans' ? 'floor plans' : 'communities'} to keep track of your favorites.
+                    <h3 className={`text-2xl font-bold mb-3 ${themeClasses.headingText}`}>Nothing saved yet</h3>
+                    <p className={`max-w-md text-center mb-8 ${themeClasses.metaText}`}>
+                      Start exploring and save properties, floor plans, and communities you love. They'll all appear here.
+                    </p>
+                  </div>
+                )}
+
+                {boardFilter === 'properties' && savedHomes.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-20">
+                    <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-6 ${theme === 'light' ? 'bg-gradient-to-br from-gray-100 to-gray-200' : 'bg-white/5'}`}>
+                      <Home size={40} className={themeClasses.metaText} />
+                    </div>
+                    <h3 className={`text-2xl font-bold mb-3 ${themeClasses.headingText}`}>No properties saved</h3>
+                    <p className={`max-w-md text-center ${themeClasses.metaText}`}>
+                      Browse properties and save the ones you're interested in.
+                    </p>
+                  </div>
+                )}
+
+                {boardFilter === 'plans' && builderPlans.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-20">
+                    <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-6 ${theme === 'light' ? 'bg-gradient-to-br from-gray-100 to-gray-200' : 'bg-white/5'}`}>
+                      <Square size={40} className={themeClasses.metaText} />
+                    </div>
+                    <h3 className={`text-2xl font-bold mb-3 ${themeClasses.headingText}`}>No floor plans saved</h3>
+                    <p className={`max-w-md text-center ${themeClasses.metaText}`}>
+                      Explore floor plans and save your favorites to compare later.
+                    </p>
+                  </div>
+                )}
+
+                {boardFilter === 'communities' && savedCommunities.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-20">
+                    <div className={`w-24 h-24 rounded-full flex items-center justify-center mb-6 ${theme === 'light' ? 'bg-gradient-to-br from-gray-100 to-gray-200' : 'bg-white/5'}`}>
+                      <MapPin size={40} className={themeClasses.metaText} />
+                    </div>
+                    <h3 className={`text-2xl font-bold mb-3 ${themeClasses.headingText}`}>No communities saved</h3>
+                    <p className={`max-w-md text-center ${themeClasses.metaText}`}>
+                      Discover communities and save the ones that match your lifestyle.
                     </p>
                   </div>
                 )}
@@ -1856,8 +1967,8 @@ export default function BuyerProfilePage() {
                 {/* Header */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-900">My Properties</h2>
-                    <p className="text-sm text-gray-500 mt-1">
+                    <h2 className={`text-2xl font-bold ${themeClasses.headingText}`}>My Properties</h2>
+                    <p className={`text-sm mt-1 ${themeClasses.metaText}`}>
                       {ownedProperties.length} {ownedProperties.length === 1 ? 'property' : 'properties'} owned
                     </p>
                   </div>
@@ -1869,7 +1980,7 @@ export default function BuyerProfilePage() {
                     {ownedProperties.map((property) => {
                       const typeBadge = getPropertyTypeBadge(property.propertyType);
                       return (
-                        <div key={property.id} className="bg-white rounded-xl border border-gray-200 shadow-sm hover:shadow-md transition-all overflow-hidden">
+                        <div key={property.id} className={`rounded-xl shadow-sm hover:shadow-md transition-all overflow-hidden ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
                           {/* Property Image Gallery */}
                           <div className="relative h-56">
                             <Image
@@ -1881,11 +1992,11 @@ export default function BuyerProfilePage() {
 
                             {/* Privacy Badges - Top Left */}
                             <div className="absolute top-3 left-3 flex gap-2">
-                              <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-sm border ${property.isPublic ? 'bg-white/95 text-green-700 border-green-200' : 'bg-white/95 text-gray-700 border-gray-300'}`}>
+                              <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-sm border ${property.isPublic ? theme === 'light' ? 'bg-white/95 text-green-700 border-green-200' : 'bg-gray-900/95 text-green-400 border-green-500/30' : theme === 'light' ? 'bg-white/95 text-gray-700 border-gray-300' : 'bg-gray-900/95 text-gray-300 border-gray-600'}`}>
                                 {property.isPublic ? 'Public' : 'Private'}
                               </span>
                               {!property.allowPhotosPublic && (
-                                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-white/95 text-yellow-700 border border-yellow-200 backdrop-blur-sm">
+                                <span className={`inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium backdrop-blur-sm border ${theme === 'light' ? 'bg-white/95 text-yellow-700 border-yellow-200' : 'bg-gray-900/95 text-yellow-400 border-yellow-500/30'}`}>
                                   Photos Hidden
                                 </span>
                               )}
@@ -1901,41 +2012,41 @@ export default function BuyerProfilePage() {
                               </span>
                             </div>
 
-                            <h3 className="text-xl font-bold text-gray-900 mb-2">{property.title}</h3>
+                            <h3 className={`text-xl font-bold mb-2 ${themeClasses.headingText}`}>{property.title}</h3>
 
                             {/* Location - Always show city/state, hide full address */}
-                            <div className="flex items-center gap-1.5 text-sm text-gray-600 mb-4">
-                              <MapPin size={14} className="text-gray-400 flex-shrink-0" />
+                            <div className={`flex items-center gap-1.5 text-sm mb-4 ${themeClasses.metaText}`}>
+                              <MapPin size={14} className="flex-shrink-0" />
                               <span>{property.address.city}, {property.address.state}</span>
-                              <span className="text-xs text-gray-400">• Address private</span>
+                              <span className="text-xs">• Address private</span>
                             </div>
 
                           {/* Property Stats */}
-                          <div className="flex items-center gap-6 pb-4 mb-4 border-b border-gray-100">
+                          <div className={`flex items-center gap-6 pb-4 mb-4 border-b ${themeClasses.cardBorder}`}>
                             <div className="flex items-center gap-2">
-                              <Bed size={18} className="text-gray-400" />
-                              <span className="text-sm font-semibold text-gray-900">{property.bedrooms} <span className="font-normal text-gray-600">bed</span></span>
+                              <Bed size={18} className={themeClasses.metaText} />
+                              <span className={`text-sm font-semibold ${themeClasses.headingText}`}>{property.bedrooms} <span className={`font-normal ${themeClasses.metaText}`}>bed</span></span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Bath size={18} className="text-gray-400" />
-                              <span className="text-sm font-semibold text-gray-900">{property.bathrooms} <span className="font-normal text-gray-600">bath</span></span>
+                              <Bath size={18} className={themeClasses.metaText} />
+                              <span className={`text-sm font-semibold ${themeClasses.headingText}`}>{property.bathrooms} <span className={`font-normal ${themeClasses.metaText}`}>bath</span></span>
                             </div>
                             <div className="flex items-center gap-2">
-                              <Square size={18} className="text-gray-400" />
-                              <span className="text-sm font-semibold text-gray-900">{property.sqft.toLocaleString()} <span className="font-normal text-gray-600">sqft</span></span>
+                              <Square size={18} className={themeClasses.metaText} />
+                              <span className={`text-sm font-semibold ${themeClasses.headingText}`}>{property.sqft.toLocaleString()} <span className={`font-normal ${themeClasses.metaText}`}>sqft</span></span>
                             </div>
                           </div>
 
                           {/* Description */}
                           {property.description && (
-                            <p className="text-sm text-gray-600 leading-relaxed mb-4">{property.description}</p>
+                            <p className={`text-sm leading-relaxed mb-4 ${themeClasses.metaText}`}>{property.description}</p>
                           )}
 
                           {/* Features */}
                           {property.features && property.features.length > 0 && (
                             <div className="flex flex-wrap gap-2 mb-4">
                               {property.features.map((feature, idx) => (
-                                <span key={idx} className="inline-flex items-center px-2.5 py-1 rounded text-xs font-medium bg-gray-100 text-gray-700">
+                                <span key={idx} className={`inline-flex items-center px-2.5 py-1 rounded text-xs font-medium ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-white/10 text-gray-300'}`}>
                                   {feature}
                                 </span>
                               ))}
@@ -1943,46 +2054,46 @@ export default function BuyerProfilePage() {
                           )}
 
                           {/* Purchase Info & Value Appreciation */}
-                          <div className="pt-4 border-t border-gray-100">
+                          <div className={`pt-4 border-t ${themeClasses.cardBorder}`}>
                             <div className="grid grid-cols-2 gap-3 mb-3">
                               <div>
-                                <p className="text-xs text-gray-500 mb-1">Purchase Date</p>
-                                <p className="text-sm font-semibold text-gray-900">
+                                <p className={`text-xs mb-1 ${themeClasses.metaText}`}>Purchase Date</p>
+                                <p className={`text-sm font-semibold ${themeClasses.headingText}`}>
                                   {new Date(property.purchaseDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                                 </p>
                               </div>
                               <div>
-                                <p className="text-xs text-gray-500 mb-1">Purchase Price</p>
-                                <p className="text-sm font-semibold text-gray-900">
+                                <p className={`text-xs mb-1 ${themeClasses.metaText}`}>Purchase Price</p>
+                                <p className={`text-sm font-semibold ${themeClasses.headingText}`}>
                                   {formatCurrency(property.purchasePrice)}
                                 </p>
                               </div>
                             </div>
 
                             {/* Current Value & Appreciation */}
-                            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-                              <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Current Value</p>
+                            <div className={`rounded-lg p-4 ${theme === 'light' ? 'bg-gray-50 border border-gray-200' : 'bg-white/5 border border-white/10'}`}>
+                              <p className={`text-xs font-medium uppercase tracking-wide mb-3 ${themeClasses.metaText}`}>Current Value</p>
                               <div className="grid grid-cols-2 gap-4">
                                 <div>
-                                  <p className="text-xs text-gray-500 mb-1">Estimated Value</p>
-                                  <p className="text-xl font-bold text-gray-900">
+                                  <p className={`text-xs mb-1 ${themeClasses.metaText}`}>Estimated Value</p>
+                                  <p className={`text-xl font-bold ${themeClasses.headingText}`}>
                                     {formatCurrency(property.currentValue)}
                                   </p>
                                 </div>
                                 <div>
-                                  <p className="text-xs text-gray-500 mb-1">Appreciation</p>
+                                  <p className={`text-xs mb-1 ${themeClasses.metaText}`}>Appreciation</p>
                                   <p className={`text-xl font-bold ${
                                     property.currentValue - property.purchasePrice >= 0
-                                      ? 'text-green-600'
-                                      : 'text-red-600'
+                                      ? theme === 'light' ? 'text-green-600' : 'text-green-400'
+                                      : theme === 'light' ? 'text-red-600' : 'text-red-400'
                                   }`}>
                                     {property.currentValue - property.purchasePrice >= 0 ? '+' : ''}
                                     {formatCurrency(property.currentValue - property.purchasePrice)}
                                   </p>
                                   <p className={`text-xs font-medium ${
                                     property.currentValue - property.purchasePrice >= 0
-                                      ? 'text-green-600'
-                                      : 'text-red-600'
+                                      ? theme === 'light' ? 'text-green-600' : 'text-green-400'
+                                      : theme === 'light' ? 'text-red-600' : 'text-red-400'
                                   }`}>
                                     {property.currentValue - property.purchasePrice >= 0 ? '+' : ''}
                                     {(((property.currentValue - property.purchasePrice) / property.purchasePrice) * 100).toFixed(1)}%
@@ -1993,19 +2104,19 @@ export default function BuyerProfilePage() {
                           </div>
 
                           {/* Privacy Controls */}
-                          <div className="pt-4 mt-4 border-t border-gray-100">
-                            <p className="text-xs font-medium text-gray-700 uppercase tracking-wide mb-3">Privacy Settings</p>
+                          <div className={`pt-4 mt-4 border-t ${themeClasses.cardBorder}`}>
+                            <p className={`text-xs font-medium uppercase tracking-wide mb-3 ${themeClasses.metaText}`}>Privacy Settings</p>
 
                             <div className="space-y-3">
                               <div className="flex items-center justify-between py-2">
                                 <div className="flex-1">
-                                  <p className="text-sm font-medium text-gray-900">Property Visibility</p>
-                                  <p className="text-xs text-gray-500 mt-0.5">Allow others to view property details</p>
+                                  <p className={`text-sm font-medium ${themeClasses.headingText}`}>Property Visibility</p>
+                                  <p className={`text-xs mt-0.5 ${themeClasses.metaText}`}>Allow others to view property details</p>
                                 </div>
                                 <button
                                   onClick={() => togglePropertyPrivacy(property.id)}
                                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ml-4 ${
-                                    property.isPublic ? 'bg-brand-400' : 'bg-gray-300'
+                                    property.isPublic ? 'bg-brand-400' : theme === 'light' ? 'bg-gray-300' : 'bg-gray-700'
                                   }`}
                                 >
                                   <span
@@ -2018,13 +2129,13 @@ export default function BuyerProfilePage() {
 
                               <div className="flex items-center justify-between py-2">
                                 <div className="flex-1">
-                                  <p className="text-sm font-medium text-gray-900">Photo Visibility</p>
-                                  <p className="text-xs text-gray-500 mt-0.5">Share property photos publicly</p>
+                                  <p className={`text-sm font-medium ${themeClasses.headingText}`}>Photo Visibility</p>
+                                  <p className={`text-xs mt-0.5 ${themeClasses.metaText}`}>Share property photos publicly</p>
                                 </div>
                                 <button
                                   onClick={() => togglePhotoPrivacy(property.id)}
                                   className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors flex-shrink-0 ml-4 ${
-                                    property.allowPhotosPublic ? 'bg-brand-400' : 'bg-gray-300'
+                                    property.allowPhotosPublic ? 'bg-brand-400' : theme === 'light' ? 'bg-gray-300' : 'bg-gray-700'
                                   }`}
                                 >
                                   <span
@@ -2035,9 +2146,9 @@ export default function BuyerProfilePage() {
                                 </button>
                               </div>
 
-                              <div className="bg-gray-50 border border-gray-200 rounded-lg p-3 mt-3">
-                                <p className="text-xs text-gray-600">
-                                  <span className="font-medium text-gray-700">Note:</span> Your full address is always kept private for security.
+                              <div className={`rounded-lg p-3 mt-3 ${theme === 'light' ? 'bg-gray-50 border border-gray-200' : 'bg-white/5 border border-white/10'}`}>
+                                <p className={`text-xs ${themeClasses.metaText}`}>
+                                  <span className={`font-medium ${themeClasses.headingText}`}>Note:</span> Your full address is always kept private for security.
                                 </p>
                               </div>
                             </div>
@@ -2048,12 +2159,12 @@ export default function BuyerProfilePage() {
                     })}
                   </div>
                 ) : (
-                  <div className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 text-center">
-                    <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <Home size={32} className="text-gray-400" />
+                  <div className={`rounded-xl shadow-sm p-12 text-center ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
+                    <div className={`w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 ${theme === 'light' ? 'bg-gray-100' : 'bg-white/5'}`}>
+                      <Home size={32} className={themeClasses.metaText} />
                     </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-2">No properties yet</h3>
-                    <p className="text-sm text-gray-500 mb-6 max-w-md mx-auto">
+                    <h3 className={`text-lg font-bold mb-2 ${themeClasses.headingText}`}>No properties yet</h3>
+                    <p className={`text-sm mb-6 max-w-md mx-auto ${themeClasses.metaText}`}>
                       Add properties you own to track them and optionally share with others.
                     </p>
                   </div>
@@ -2065,19 +2176,19 @@ export default function BuyerProfilePage() {
             {activeTab === 'tours' && (
               <div className="space-y-6">
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900">My Tours</h2>
-                  <p className="text-sm text-gray-500 mt-1">
+                  <h2 className={`text-2xl font-bold ${themeClasses.headingText}`}>My Tours</h2>
+                  <p className={`text-sm mt-1 ${themeClasses.metaText}`}>
                     {tours.filter(t => t.status === 'scheduled').length} scheduled,{' '}
                     {tours.filter(t => t.status === 'completed').length} completed
                   </p>
                 </div>
 
                 {/* Scheduled Tours */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                  <div className="px-6 py-4 border-b border-gray-100">
-                    <h3 className="text-lg font-bold text-gray-900">Scheduled Tours</h3>
+                <div className={`rounded-xl shadow-sm overflow-hidden ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
+                  <div className={`px-6 py-4 border-b ${themeClasses.cardBorder}`}>
+                    <h3 className={`text-lg font-bold ${themeClasses.headingText}`}>Scheduled Tours</h3>
                   </div>
-                  <div className="divide-y divide-gray-100">
+                  <div className={`divide-y ${themeClasses.cardBorder}`}>
                     {tours.filter(t => t.status === 'scheduled').map((tour) => (
                       <TourCard key={tour.id} tour={tour} />
                     ))}
@@ -2085,11 +2196,11 @@ export default function BuyerProfilePage() {
                 </div>
 
                 {/* Completed Tours */}
-                <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                  <div className="px-6 py-4 border-b border-gray-100">
-                    <h3 className="text-lg font-bold text-gray-900">Completed Tours</h3>
+                <div className={`rounded-xl shadow-sm overflow-hidden ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
+                  <div className={`px-6 py-4 border-b ${themeClasses.cardBorder}`}>
+                    <h3 className={`text-lg font-bold ${themeClasses.headingText}`}>Completed Tours</h3>
                   </div>
-                  <div className="divide-y divide-gray-100">
+                  <div className={`divide-y ${themeClasses.cardBorder}`}>
                     {tours.filter(t => t.status === 'completed').map((tour) => (
                       <TourCard key={tour.id} tour={tour} />
                     ))}
@@ -2103,23 +2214,25 @@ export default function BuyerProfilePage() {
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Conversations List */}
                 <div className="lg:col-span-1">
-                  <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                    <div className="px-6 py-4 border-b border-gray-100">
-                      <h3 className="text-lg font-bold text-gray-900">Messages</h3>
-                      <p className="text-sm text-gray-500 mt-1">{conversations.length} conversations</p>
+                  <div className={`rounded-xl shadow-sm overflow-hidden ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
+                    <div className={`px-6 py-4 border-b ${themeClasses.cardBorder}`}>
+                      <h3 className={`text-lg font-bold ${themeClasses.headingText}`}>Messages</h3>
+                      <p className={`text-sm mt-1 ${themeClasses.metaText}`}>{conversations.length} conversations</p>
                     </div>
-                    <div className="divide-y divide-gray-100">
+                    <div className={`divide-y ${themeClasses.cardBorder}`}>
                       {conversations.map((conv) => (
                         <button
                           key={conv.id}
                           onClick={() => setSelectedConversation(conv.id)}
-                          className={`w-full p-4 hover:bg-gray-50 transition-colors text-left ${
-                            selectedConversation === conv.id ? 'bg-brand-50' : ''
+                          className={`w-full p-4 transition-colors text-left ${
+                            selectedConversation === conv.id
+                              ? theme === 'light' ? 'bg-brand-50' : 'bg-brand-500/10'
+                              : theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-white/5'
                           }`}
                         >
                           <div className="flex gap-3">
                             <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                              <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                              <div className={`w-full h-full rounded-full overflow-hidden ${themeClasses.cardBg}`}>
                                 {conv.participant.avatar ? (
                                   <Image
                                     src={conv.participant.avatar}
@@ -2129,7 +2242,7 @@ export default function BuyerProfilePage() {
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
-                                  <div className="w-full h-full flex items-center justify-center bg-gray-100 text-gray-600 font-semibold">
+                                  <div className={`w-full h-full flex items-center justify-center font-semibold ${theme === 'light' ? 'bg-gray-100 text-gray-600' : 'bg-white/10 text-gray-300'}`}>
                                     {conv.participant.name.charAt(0)}
                                   </div>
                                 )}
@@ -2137,24 +2250,24 @@ export default function BuyerProfilePage() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between mb-1">
-                                <p className="text-sm font-semibold text-gray-900 truncate">
+                                <p className={`text-sm font-semibold truncate ${themeClasses.headingText}`}>
                                   {conv.participant.name}
                                 </p>
                                 {conv.unreadCount > 0 && (
-                                  <span className="bg-brand-400 text-white text-xs font-semibold px-2 py-0.5 rounded-full">
+                                  <span className="bg-brand-400 text-brand-950 text-xs font-semibold px-2 py-0.5 rounded-full">
                                     {conv.unreadCount}
                                   </span>
                                 )}
                               </div>
-                              <p className="text-xs text-gray-500 mb-1">
+                              <p className={`text-xs mb-1 ${themeClasses.metaText}`}>
                                 {conv.participant.role === 'community_admin'
                                   ? `${conv.participant.communityName} Community`
                                   : conv.participant.role === 'user'
                                   ? 'Homeowner'
                                   : conv.participant.company}
                               </p>
-                              <p className="text-sm text-gray-600 truncate">{conv.lastMessage}</p>
-                              <p className="text-xs text-gray-400 mt-1">{conv.lastMessageTime}</p>
+                              <p className={`text-sm truncate ${themeClasses.metaText}`}>{conv.lastMessage}</p>
+                              <p className={`text-xs mt-1 ${themeClasses.metaText} opacity-70`}>{conv.lastMessageTime}</p>
                             </div>
                           </div>
                         </button>
@@ -2166,16 +2279,16 @@ export default function BuyerProfilePage() {
                 {/* Message Thread */}
                 <div className="lg:col-span-2">
                   {selectedConversation ? (
-                    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden flex flex-col h-[600px]">
+                    <div className={`rounded-xl shadow-sm overflow-hidden flex flex-col h-[600px] ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
                       {/* Conversation Header */}
                       {(() => {
                         const conv = conversations.find(c => c.id === selectedConversation);
                         if (!conv) return null;
                         return (
                           <>
-                            <div className="px-6 py-4 border-b border-gray-100 flex items-center gap-3">
+                            <div className={`px-6 py-4 border-b flex items-center gap-3 ${themeClasses.cardBorder}`}>
                               <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                                <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                                <div className={`w-full h-full rounded-full overflow-hidden ${themeClasses.cardBg}`}>
                                   {conv.participant.avatar ? (
                                     <Image
                                       src={conv.participant.avatar}
@@ -2276,7 +2389,7 @@ export default function BuyerProfilePage() {
             )}
           </div>
         </div>
-      </div>
+      </main>
     </div>
   );
 }
@@ -2377,8 +2490,15 @@ function PreferenceItem({
 
 // Mini Home Card Component
 function MiniHomeCard({ home }: { home: SavedHome }) {
+  const { theme } = useTheme();
+
+  const themeClasses = {
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    metaText: theme === 'light' ? 'text-gray-500' : 'text-gray-400',
+  };
+
   return (
-    <div className="flex gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors">
+    <div className={`flex gap-3 p-3 rounded-lg transition-colors ${theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-white/5'}`}>
       <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
         <Image
           src={home.image}
@@ -2389,8 +2509,8 @@ function MiniHomeCard({ home }: { home: SavedHome }) {
         />
       </div>
       <div className="flex-1 min-w-0">
-        <h4 className="text-sm font-semibold text-gray-900 truncate">{home.title}</h4>
-        <p className="text-xs text-gray-500 truncate">{home.community}</p>
+        <h4 className={`text-sm font-semibold truncate ${themeClasses.headingText}`}>{home.title}</h4>
+        <p className={`text-xs truncate ${themeClasses.metaText}`}>{home.community}</p>
         <p className="text-sm font-bold text-brand-400 mt-1">{formatCurrency(home.price)}</p>
       </div>
     </div>
@@ -2399,8 +2519,15 @@ function MiniHomeCard({ home }: { home: SavedHome }) {
 
 // Mini Tour Card Component
 function MiniTourCard({ tour }: { tour: Tour }) {
+  const { theme } = useTheme();
+
+  const themeClasses = {
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    metaText: theme === 'light' ? 'text-gray-500' : 'text-gray-400',
+  };
+
   return (
-    <div className="flex gap-3 p-3 rounded-lg hover:bg-gray-50 transition-colors">
+    <div className={`flex gap-3 p-3 rounded-lg transition-colors ${theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-white/5'}`}>
       <div className="w-20 h-20 rounded-lg overflow-hidden flex-shrink-0">
         <Image
           src={tour.image}
@@ -2411,9 +2538,9 @@ function MiniTourCard({ tour }: { tour: Tour }) {
         />
       </div>
       <div className="flex-1 min-w-0">
-        <h4 className="text-sm font-semibold text-gray-900 truncate">{tour.homeTitle}</h4>
-        <p className="text-xs text-gray-500 truncate">{tour.community}</p>
-        <p className="text-xs font-medium text-blue-600 mt-1">
+        <h4 className={`text-sm font-semibold truncate ${themeClasses.headingText}`}>{tour.homeTitle}</h4>
+        <p className={`text-xs truncate ${themeClasses.metaText}`}>{tour.community}</p>
+        <p className={`text-xs font-medium mt-1 ${theme === 'light' ? 'text-blue-600' : 'text-blue-400'}`}>
           {new Date(tour.date).toLocaleDateString()} at {tour.time}
         </p>
       </div>
@@ -2423,14 +2550,23 @@ function MiniTourCard({ tour }: { tour: Tour }) {
 
 // Home Card Component
 function HomeCard({ home }: { home: SavedHome }) {
+  const { theme } = useTheme();
+
+  const themeClasses = {
+    cardBg: theme === 'light' ? 'bg-white' : 'bg-gray-900',
+    cardBorder: theme === 'light' ? 'border border-gray-200' : 'border border-gray-800',
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    metaText: theme === 'light' ? 'text-gray-500' : 'text-gray-400',
+  };
+
   const statusColors = {
-    available: 'bg-green-100 text-green-700',
-    pending: 'bg-yellow-100 text-yellow-700',
-    sold: 'bg-red-100 text-red-700',
+    available: theme === 'light' ? 'bg-green-100 text-green-700' : 'bg-green-500/20 text-green-400',
+    pending: theme === 'light' ? 'bg-yellow-100 text-yellow-700' : 'bg-yellow-500/20 text-yellow-400',
+    sold: theme === 'light' ? 'bg-red-100 text-red-700' : 'bg-red-500/20 text-red-400',
   };
 
   return (
-    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+    <div className={`rounded-xl shadow-sm overflow-hidden hover:shadow-md transition-shadow ${themeClasses.cardBg} ${themeClasses.cardBorder}`}>
       <div className="relative h-48">
         <Image
           src={home.image}
@@ -2439,7 +2575,7 @@ function HomeCard({ home }: { home: SavedHome }) {
           className="object-cover"
         />
         <div className="absolute top-3 right-3">
-          <button className="w-9 h-9 rounded-full bg-white/90 backdrop-blur-sm flex items-center justify-center hover:bg-white transition-colors">
+          <button className={`w-9 h-9 rounded-full backdrop-blur-sm flex items-center justify-center transition-colors ${theme === 'light' ? 'bg-white/90 hover:bg-white' : 'bg-gray-900/90 hover:bg-gray-900'}`}>
             <Heart size={18} className="text-brand-400 fill-brand-400" />
           </button>
         </div>
@@ -2450,9 +2586,9 @@ function HomeCard({ home }: { home: SavedHome }) {
         </div>
       </div>
       <div className="p-5">
-        <h3 className="text-lg font-bold text-gray-900 mb-1">{home.title}</h3>
-        <p className="text-sm text-gray-500 mb-3">{home.community}</p>
-        <div className="flex items-center gap-4 mb-4 text-sm text-gray-600">
+        <h3 className={`text-lg font-bold mb-1 ${themeClasses.headingText}`}>{home.title}</h3>
+        <p className={`text-sm mb-3 ${themeClasses.metaText}`}>{home.community}</p>
+        <div className={`flex items-center gap-4 mb-4 text-sm ${themeClasses.metaText}`}>
           <div className="flex items-center gap-1">
             <Bed size={16} />
             <span>{home.bedrooms}</span>
@@ -2467,7 +2603,7 @@ function HomeCard({ home }: { home: SavedHome }) {
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <p className="text-2xl font-bold text-gray-900">{formatCurrency(home.price)}</p>
+          <p className={`text-2xl font-bold ${themeClasses.headingText}`}>{formatCurrency(home.price)}</p>
           <Link
             href={`/homes/${home.id}`}
             className="text-sm font-medium text-brand-400 hover:text-brand-500 flex items-center gap-1"
@@ -2483,8 +2619,15 @@ function HomeCard({ home }: { home: SavedHome }) {
 
 // Tour Card Component
 function TourCard({ tour }: { tour: Tour }) {
+  const { theme } = useTheme();
+
+  const themeClasses = {
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    metaText: theme === 'light' ? 'text-gray-500' : 'text-gray-400',
+  };
+
   return (
-    <div className="p-5 hover:bg-gray-50 transition-colors">
+    <div className={`p-5 transition-colors ${theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-white/5'}`}>
       <div className="flex gap-4">
         <div className="w-24 h-24 rounded-lg overflow-hidden flex-shrink-0">
           <Image
@@ -2496,32 +2639,32 @@ function TourCard({ tour }: { tour: Tour }) {
           />
         </div>
         <div className="flex-1 min-w-0">
-          <h4 className="text-base font-bold text-gray-900">{tour.homeTitle}</h4>
-          <p className="text-sm text-gray-500 mt-1">
+          <h4 className={`text-base font-bold ${themeClasses.headingText}`}>{tour.homeTitle}</h4>
+          <p className={`text-sm mt-1 ${themeClasses.metaText}`}>
             {tour.builder} • {tour.community}
           </p>
           <div className="flex items-center gap-4 mt-3">
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className={`flex items-center gap-2 text-sm ${themeClasses.metaText}`}>
               <Calendar size={16} />
               <span>{new Date(tour.date).toLocaleDateString()}</span>
             </div>
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className={`flex items-center gap-2 text-sm ${themeClasses.metaText}`}>
               <Clock size={16} />
               <span>{tour.time}</span>
             </div>
           </div>
           {tour.agent && (
-            <p className="text-sm text-gray-500 mt-2">Agent: {tour.agent}</p>
+            <p className={`text-sm mt-2 ${themeClasses.metaText}`}>Agent: {tour.agent}</p>
           )}
         </div>
         <div className="flex-shrink-0">
           {tour.status === 'scheduled' && (
-            <button className="px-4 py-2 bg-brand-400 hover:bg-brand-500 text-white text-sm font-medium rounded-lg transition-colors">
+            <button className="px-4 py-2 bg-brand-400 hover:bg-brand-500 text-brand-950 text-sm font-medium rounded-lg transition-colors">
               Reschedule
             </button>
           )}
           {tour.status === 'completed' && (
-            <span className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-semibold bg-green-100 text-green-700">
+            <span className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-sm font-semibold ${theme === 'light' ? 'bg-green-100 text-green-700' : 'bg-green-500/20 text-green-400'}`}>
               <CheckCircle2 size={14} />
               Completed
             </span>

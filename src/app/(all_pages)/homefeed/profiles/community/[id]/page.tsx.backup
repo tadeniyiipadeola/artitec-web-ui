@@ -11,6 +11,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { usersService, communitiesService } from '@/services/api';
 import { User } from '@/types/api';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   Camera,
   Upload,
@@ -65,7 +66,7 @@ import {
   VolumeX,
   Pause,
 } from 'lucide-react';
-import ArtitecSideNav from '@/components/ArtitecSideNav';
+import CommunitySideNav from '@/components/CommunitySideNav';
 import CommunityHeader from './components/CommunityHeader';
 
 type Tab = 'feed' | 'about' | 'members' | 'events' | 'media' | 'phases';
@@ -1163,32 +1164,136 @@ Join us in building a community that values quality, sustainability, and connect
   // Mock builders data
   const activeBuilders = [
     {
-      name: 'Sarah Jenks',
-      project: 'Phase 3',
-      tags: ['Builder', 'Active'],
-      image:
-        'https://images.unsplash.com/photo-1580489944761-15a19d654956?w=100&h=100&fit=crop',
+      id: 'BLD-1',
+      name: 'Perry Homes',
+      logo: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=200&h=200&fit=crop',
+      homesBuilt: 42,
+      activeProjects: 3,
+      phases: ['Phase 1', 'Phase 3'],
+      specialties: ['Energy Efficient', 'Smart Homes'],
+      rating: 4.8,
+      lotsBuilding: 28,
     },
     {
-      name: 'Alex Morrison',
-      project: 'Phase 2',
-      tags: ['Builder', 'HOA'],
-      image:
-        'https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=100&h=100&fit=crop',
+      id: 'BLD-2',
+      name: 'Highland Homes',
+      logo: 'https://images.unsplash.com/photo-1582407947304-fd86f028f716?w=200&h=200&fit=crop',
+      homesBuilt: 35,
+      activeProjects: 2,
+      phases: ['Phase 2', 'Phase 4'],
+      specialties: ['Luxury Homes', 'Custom Design'],
+      rating: 4.9,
+      lotsBuilding: 22,
     },
     {
-      name: 'Michelle Wu',
-      project: 'Phase 1',
-      tags: ['Developer', 'Active'],
-      image:
-        'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop',
+      id: 'BLD-3',
+      name: 'David Weekley Homes',
+      logo: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=200&h=200&fit=crop',
+      homesBuilt: 38,
+      activeProjects: 2,
+      phases: ['Phase 1', 'Phase 2'],
+      specialties: ['First Time Buyers', 'Move-up Homes'],
+      rating: 4.7,
+      lotsBuilding: 25,
     },
     {
-      name: 'Davide Rossi',
-      project: 'Phase 4',
-      tags: ['Builder', 'New'],
-      image:
-        'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop',
+      id: 'BLD-4',
+      name: 'Pulte Homes',
+      logo: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=200&h=200&fit=crop',
+      homesBuilt: 31,
+      activeProjects: 1,
+      phases: ['Phase 3'],
+      specialties: ['Family Homes', 'Green Building'],
+      rating: 4.6,
+      lotsBuilding: 18,
+    },
+    {
+      id: 'BLD-5',
+      name: 'Taylor Morrison',
+      logo: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=200&h=200&fit=crop',
+      homesBuilt: 29,
+      activeProjects: 2,
+      phases: ['Phase 2', 'Phase 3'],
+      specialties: ['Modern Design', 'Open Concepts'],
+      rating: 4.7,
+      lotsBuilding: 20,
+    },
+    {
+      id: 'BLD-6',
+      name: 'Lennar Homes',
+      logo: 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=200&h=200&fit=crop',
+      homesBuilt: 45,
+      activeProjects: 3,
+      phases: ['Phase 1', 'Phase 4'],
+      specialties: ['Everything Included', 'Tech Ready'],
+      rating: 4.8,
+      lotsBuilding: 32,
+    },
+    {
+      id: 'BLD-7',
+      name: 'KB Home',
+      logo: 'https://images.unsplash.com/photo-1600573472592-401b489a3cdc?w=200&h=200&fit=crop',
+      homesBuilt: 27,
+      activeProjects: 2,
+      phases: ['Phase 2'],
+      specialties: ['Affordable Homes', 'Customization'],
+      rating: 4.5,
+      lotsBuilding: 15,
+    },
+    {
+      id: 'BLD-8',
+      name: 'Meritage Homes',
+      logo: 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=200&h=200&fit=crop',
+      homesBuilt: 33,
+      activeProjects: 2,
+      phases: ['Phase 1', 'Phase 3'],
+      specialties: ['Energy Star', 'Green Building'],
+      rating: 4.7,
+      lotsBuilding: 24,
+    },
+    {
+      id: 'BLD-9',
+      name: 'Chesmar Homes',
+      logo: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=200&h=200&fit=crop',
+      homesBuilt: 26,
+      activeProjects: 1,
+      phases: ['Phase 4'],
+      specialties: ['Value Homes', 'Quality Build'],
+      rating: 4.6,
+      lotsBuilding: 16,
+    },
+    {
+      id: 'BLD-10',
+      name: 'Coventry Homes',
+      logo: 'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=200&h=200&fit=crop',
+      homesBuilt: 30,
+      activeProjects: 2,
+      phases: ['Phase 2', 'Phase 3'],
+      specialties: ['Custom Luxury', 'Premium Finishes'],
+      rating: 4.9,
+      lotsBuilding: 19,
+    },
+    {
+      id: 'BLD-11',
+      name: 'Trendmaker Homes',
+      logo: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?w=200&h=200&fit=crop',
+      homesBuilt: 34,
+      activeProjects: 2,
+      phases: ['Phase 1', 'Phase 2'],
+      specialties: ['Contemporary Style', 'Urban Living'],
+      rating: 4.8,
+      lotsBuilding: 21,
+    },
+    {
+      id: 'BLD-12',
+      name: 'Village Builders',
+      logo: 'https://images.unsplash.com/photo-1600047509358-9dc75507daeb?w=200&h=200&fit=crop',
+      homesBuilt: 40,
+      activeProjects: 3,
+      phases: ['Phase 3', 'Phase 4'],
+      specialties: ['Master Planned', 'Community Focus'],
+      rating: 4.7,
+      lotsBuilding: 27,
     },
   ];
 
@@ -1456,7 +1561,7 @@ Join us in building a community that values quality, sustainability, and connect
 
   return (
     <div className="flex h-screen overflow-hidden bg-white">
-      <ArtitecSideNav
+      <CommunitySideNav
         user={user}
         currentCommunity={{ id: community.id, name: community.name }}
         collapsed={sidebarCollapsed}
@@ -2778,51 +2883,102 @@ function ActiveBuildersSection({ builders }: { builders: any[] }) {
     <div className="bg-white rounded-xl border border-gray-200 shadow-sm mb-8 overflow-hidden">
       <div className="px-6 py-5 border-b border-gray-100">
         <div className="flex items-center justify-between">
-          <div>
-            <h3 className="text-lg font-bold text-gray-900">Active Builders</h3>
-            <p className="text-sm text-gray-500 mt-0.5">Community builders and projects</p>
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center">
+              <Hammer size={20} className="text-white" />
+            </div>
+            <div>
+              <h3 className="text-lg font-bold text-gray-900">Active Builders</h3>
+              <p className="text-sm text-gray-500 mt-0.5">{builders.length} builders creating your community</p>
+            </div>
           </div>
-          <a
-            href="#"
-            className="text-sm font-medium text-gray-900 hover:text-gray-700 flex items-center gap-1.5 transition-colors"
-          >
-            View all
-            <ArrowRight size={14} />
-          </a>
         </div>
       </div>
 
       <div className="p-6">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {builders.map((builder, idx) => (
-            <div
-              key={idx}
-              className="bg-gray-50 p-4 rounded-lg border border-gray-200 hover:border-gray-300 transition-colors cursor-pointer"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          {builders.map((builder) => (
+            <Link
+              key={builder.id}
+              href={`/homefeed/profiles/builder/${builder.id}`}
+              className="group bg-white rounded-xl border border-gray-200 hover:border-brand-400/30 hover:shadow-md transition-all duration-200 overflow-hidden"
             >
-              <div className="flex flex-col items-center text-center">
-                <div className="w-16 h-16 rounded-full bg-gray-200 overflow-hidden mb-3">
-                  <Image
-                    src={builder.image}
-                    alt={builder.name}
-                    width={64}
-                    height={64}
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-                <h4 className="text-sm font-semibold text-gray-900">{builder.name}</h4>
-                <p className="text-xs text-gray-500 mt-1">{builder.project}</p>
-                <div className="flex gap-1.5 flex-wrap justify-center mt-3">
-                  {builder.tags.map((tag: string, tidx: number) => (
-                    <span
-                      key={tidx}
-                      className="px-2 py-0.5 rounded text-[10px] font-medium bg-white border border-gray-200 text-gray-600"
-                    >
-                      {tag}
-                    </span>
-                  ))}
+              {/* Builder Logo with Gold Ring */}
+              <div className="p-5 border-b border-gray-100">
+                <div className="flex flex-col items-center text-center">
+                  <div className="w-20 h-20 rounded-xl bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] mb-3">
+                    <div className="w-full h-full rounded-xl overflow-hidden bg-white">
+                      <Image
+                        src={builder.logo}
+                        alt={builder.name}
+                        width={80}
+                        height={80}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  </div>
+                  <h4 className="text-sm font-bold text-gray-900 group-hover:text-brand-500 transition-colors">
+                    {builder.name}
+                  </h4>
+                  <div className="flex items-center gap-1 mt-1">
+                    <Star size={12} className="text-yellow-500 fill-yellow-500" />
+                    <span className="text-xs font-semibold text-gray-700">{builder.rating}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+
+              {/* Builder Stats */}
+              <div className="p-4 bg-gray-50">
+                <div className="grid grid-cols-2 gap-3 mb-3">
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-gray-900">{builder.homesBuilt}</p>
+                    <p className="text-[10px] text-gray-500 font-medium">Homes Built</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-lg font-bold text-gray-900">{builder.lotsBuilding}</p>
+                    <p className="text-[10px] text-gray-500 font-medium">Active Lots</p>
+                  </div>
+                </div>
+
+                {/* Phases */}
+                <div className="mb-3">
+                  <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Active in</p>
+                  <div className="flex flex-wrap gap-1">
+                    {builder.phases.map((phase: string, idx: number) => (
+                      <span
+                        key={idx}
+                        className="text-[10px] bg-white text-gray-700 px-2 py-0.5 rounded border border-gray-200 font-medium"
+                      >
+                        {phase}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Specialties */}
+                <div>
+                  <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-1.5">Specialties</p>
+                  <div className="flex flex-wrap gap-1">
+                    {builder.specialties.slice(0, 2).map((specialty: string, idx: number) => (
+                      <span
+                        key={idx}
+                        className="text-[10px] bg-brand-50 text-brand-700 px-2 py-0.5 rounded font-medium"
+                      >
+                        {specialty}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* View Profile Button */}
+              <div className="p-4">
+                <div className="flex items-center justify-center gap-2 bg-gray-900 hover:bg-gray-800 text-white py-2.5 px-4 rounded-lg text-xs font-medium transition-colors">
+                  <span>View Profile</span>
+                  <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
+                </div>
+              </div>
+            </Link>
           ))}
         </div>
       </div>

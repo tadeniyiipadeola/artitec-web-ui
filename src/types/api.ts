@@ -17,6 +17,7 @@ export interface User {
   phone?: string; // Alias for phoneNumber
   isEmailVerified?: boolean;
   planTier?: string;
+  avatar?: string; // Profile picture URL
   createdAt?: string;
   updatedAt?: string;
 }

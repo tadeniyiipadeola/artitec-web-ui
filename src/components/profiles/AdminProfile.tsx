@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Image from 'next/image';
 import { useAuth } from '@/contexts/AuthContext';
 import ArtitecHeader from '@/components/ArtitecHeader';
@@ -39,9 +40,18 @@ type Tab = 'timeline' | 'about' | 'photos' | 'events';
 
 export default function AdminProfile({ profileId, isOwner, data }: AdminProfileProps) {
   const { user } = useAuth();
+  const searchParams = useSearchParams();
   const [selectedTab, setSelectedTab] = useState<Tab>('timeline');
   const [newPost, setNewPost] = useState('');
   const [newComment, setNewComment] = useState('');
+
+  // Read tab from URL parameter
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    if (tabParam && ['timeline', 'about', 'photos', 'events'].includes(tabParam)) {
+      setSelectedTab(tabParam as Tab);
+    }
+  }, [searchParams]);
 
   // Mock data - replace with actual data from props
   const profile = {

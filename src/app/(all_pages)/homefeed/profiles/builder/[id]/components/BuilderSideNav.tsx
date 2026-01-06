@@ -175,8 +175,8 @@ export default function BuilderSideNav({
               title={sidebarCollapsed ? currentBuilder.name : undefined}
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                  <div className="w-full h-full rounded-lg overflow-hidden bg-white">
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-white">
                     {currentBuilder.avatar ? (
                       <Image
                         src={currentBuilder.avatar}
@@ -224,8 +224,8 @@ export default function BuilderSideNav({
                       }`}
                       onClick={() => setShowBuilderSwitcher(false)}
                     >
-                      <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                        <div className="w-full h-full rounded-lg overflow-hidden bg-white">
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                        <div className="w-full h-full rounded-full overflow-hidden bg-white">
                           {location.avatar ? (
                             <Image
                               src={location.avatar}

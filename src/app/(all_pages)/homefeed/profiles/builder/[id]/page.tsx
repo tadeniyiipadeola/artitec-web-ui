@@ -10,6 +10,7 @@ import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import Image from 'next/image';
+import Link from 'next/link';
 import {
   Camera,
   Upload,
@@ -215,6 +216,7 @@ export default function BuilderProfilePage() {
   const router = useRouter();
   const { user, adminMode } = useAuth();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [activeTab, setActiveTab] = useState<Tab>('feed');
   const [isFollowing, setIsFollowing] = useState(false);
   const [homeFilter, setHomeFilter] = useState<string>('all');
@@ -236,6 +238,28 @@ export default function BuilderProfilePage() {
   const profileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+
+  // Theme classes
+  const themeClasses = {
+    mainBg: theme === 'light' ? 'bg-white' : 'bg-black',
+    containerBg: theme === 'light' ? 'bg-gray-50' : 'bg-zinc-950',
+    coverGradient: theme === 'light'
+      ? 'bg-gradient-to-t from-gray-50 via-gray-50/40 to-gray-900/30'
+      : 'bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-black/30',
+    avatarRing: theme === 'light' ? 'bg-white' : 'bg-zinc-950',
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    bodyText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
+    metaText: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    iconColor: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    emphasisText: theme === 'light' ? 'text-gray-900' : 'text-zinc-200',
+    cardBg: theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900/50 border-zinc-800',
+    tabBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-800',
+    tabBg: theme === 'light' ? 'bg-gray-50/95' : 'bg-zinc-950/95',
+    tabInactive: theme === 'light' ? 'text-gray-500 hover:text-gray-900' : 'text-zinc-500 hover:text-zinc-300',
+    buttonPrimary: theme === 'light'
+      ? 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200 hover:text-gray-900'
+      : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-800',
+  };
 
   // Mock builder data - replace with actual API call
   const getBuilderData = (id: string) => {
@@ -1089,14 +1113,43 @@ At Perry Homes, we don't just build houses—we create homes where families make
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
       />
 
-      <div className="flex-1 flex flex-col min-w-0 bg-gray-50">
-        <BuilderHeader
-          builderName={builder.name}
-          builderId={builder.id}
-          sidebarCollapsed={sidebarCollapsed}
-        />
+      <div className={`flex-1 flex flex-col min-w-0 ${themeClasses.containerBg}`}>
+        <main className={`flex-1 flex flex-col h-full overflow-hidden ${themeClasses.mainBg} relative`}>
+          {/* Top Navigation */}
+          <header className="absolute top-0 left-0 right-0 z-30 h-16 px-8 flex items-center justify-between pointer-events-none">
+            <div className="flex items-center gap-2 pointer-events-auto">
+              <Link
+                href="/homefeed"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+              >
+                <ChevronLeft size={16} />
+              </Link>
+              <span className="text-sm text-white/80 font-medium drop-shadow-md">Builders</span>
+            </div>
 
-        <main className="flex-1 overflow-y-auto">
+            <div className="flex items-center gap-3 pointer-events-auto">
+              <button
+                onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                className="px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 text-white rounded-full text-xs font-medium hover:bg-zinc-800 transition-colors"
+                title="Toggle Theme"
+              >
+                {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
+              </button>
+              <div className="relative">
+                <Search size={16} className="absolute left-3 top-2.5 text-zinc-400" />
+                <input
+                  type="text"
+                  placeholder="Search builders..."
+                  className="bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
+                />
+              </div>
+              <button className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors">
+                <Building size={16} />
+              </button>
+            </div>
+          </header>
+
+        <div className="flex-1 overflow-y-auto">
           {/* Enhanced Cover Section - Carousel/Video */}
           <div className="h-96 w-full bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 relative overflow-hidden group border-b-2 border-brand-400">
             {/* YouTube Video Player - Always in DOM, visibility toggled */}
@@ -1217,7 +1270,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
             )}
 
             {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-brand-400/5 via-transparent to-brand-500/5 pointer-events-none" />
+            <div className={`absolute inset-0 ${themeClasses.coverGradient} pointer-events-none`} />
 
             {/* Edit Button */}
             {canEdit && (
@@ -1304,94 +1357,99 @@ At Perry Homes, we don't just build houses—we create homes where families make
           </div>
 
           {/* Profile Info Container */}
-          <div className="max-w-6xl mx-auto px-6 pb-12">
-            <div className="relative -mt-12 mb-6 flex flex-col md:flex-row md:items-end gap-6">
-              {/* Avatar */}
-              <div className="relative group">
-                <div className="w-28 h-28 rounded-xl bg-white p-1 shadow-xl shadow-slate-200/50">
-                  <div className="w-full h-full rounded-lg bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
-                    {profileImage || builder.avatar ? (
-                      <Image
-                        src={profileImage || builder.avatar}
-                        alt={builder.name}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <Hammer size={32} className="text-white" />
-                    )}
-                    {canEdit && (
-                      <>
-                        <input
-                          ref={profileInputRef}
-                          type="file"
-                          accept="image/*"
-                          onChange={handleProfileImageChange}
-                          className="hidden"
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className={`relative -mt-20 ${themeClasses.cardBg} border rounded-xl shadow-xl p-6`}>
+              <div className="flex flex-col md:flex-row md:items-center gap-6">
+                {/* Avatar */}
+                <div className="relative group">
+                  <div className={`w-40 h-40 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
+                    <div className="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
+                      {profileImage || builder.avatar ? (
+                        <Image
+                          src={profileImage || builder.avatar}
+                          alt={builder.name}
+                          fill
+                          className="object-cover"
                         />
-                        <div
-                          onClick={() => profileInputRef.current?.click()}
-                          className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-                        >
-                          <Upload size={20} />
-                        </div>
-                      </>
-                    )}
+                      ) : (
+                        <Hammer size={48} className="text-white" />
+                      )}
+                      {canEdit && (
+                        <>
+                          <input
+                            ref={profileInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleProfileImageChange}
+                            className="hidden"
+                          />
+                          <div
+                            onClick={() => profileInputRef.current?.click()}
+                            className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          >
+                            <Upload size={24} />
+                          </div>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-                {builder.isActive && (
-                  <div
-                    className="absolute -bottom-2 -right-2 w-8 h-8 bg-green-500 border-4 border-white rounded-full flex items-center justify-center text-white shadow-sm"
-                    title="Active"
-                  >
-                    <Check size={14} />
-                  </div>
-                )}
-              </div>
-
-              {/* Text Info */}
-              <div className="flex-1 pb-1">
-                <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                  <div>
-                    <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-1">
-                      {builder.name}
-                    </h1>
-                    <p className="text-gray-500 font-medium text-sm flex items-center gap-2">
-                      <Globe size={14} />
-                      {builder.tagline}
-                      <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                      <span>created {builder.established}</span>
-                      <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                      <Heart size={14} className="text-red-500" />
-                      <span>{`${builder.stats.followers || '0'} followers`}</span>
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <button className="px-4 py-2 bg-white border border-gray-200 text-gray-700 hover:bg-gray-50 hover:text-gray-900 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2">
-                      <Share2 size={16} />
-                      Share
-                    </button>
-                    <button
-                      onClick={() => setIsFollowing(!isFollowing)}
-                      className={`px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${
-                        isFollowing
-                          ? 'bg-gray-900 text-white hover:bg-gray-800'
-                          : 'bg-white border border-gray-200 text-gray-700 hover:bg-gray-50'
-                      }`}
+                  {builder.isActive && (
+                    <div
+                      className={`absolute -bottom-2 -right-2 w-10 h-10 bg-green-500 border-4 ${themeClasses.avatarRing === 'bg-white' ? 'border-white' : 'border-zinc-950'} rounded-full flex items-center justify-center text-white shadow-sm`}
+                      title="Active"
                     >
-                      <CheckCircle size={16} />
-                      {isFollowing ? 'Joined' : 'Join'}
-                    </button>
-                    <button className="p-2 border border-gray-200 rounded-md hover:bg-gray-50 text-gray-500">
-                      <MoreHorizontal size={18} />
-                    </button>
+                      <Check size={16} />
+                    </div>
+                  )}
+                </div>
+
+                {/* Text Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <h1 className={`text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-1`}>
+                        {builder.name}
+                      </h1>
+                      <p className={`${themeClasses.metaText} font-medium text-sm flex items-center gap-2 flex-wrap`}>
+                        <Globe size={14} />
+                        {builder.tagline}
+                        <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
+                        <span>created {builder.established}</span>
+                        <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
+                        <Heart size={14} className="text-red-500" />
+                        <span>{`${builder.stats.followers || '0'} followers`}</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <button className={`px-4 py-2 border rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${themeClasses.buttonPrimary}`}>
+                        <Share2 size={16} />
+                        Share
+                      </button>
+                      <button
+                        onClick={() => setIsFollowing(!isFollowing)}
+                        className={`px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${
+                          isFollowing
+                            ? 'bg-gray-900 text-white hover:bg-gray-800'
+                            : themeClasses.buttonPrimary
+                        }`}
+                      >
+                        <CheckCircle size={16} />
+                        {isFollowing ? 'Joined' : 'Join'}
+                      </button>
+                      <button className={`p-2 border rounded-md transition-all ${themeClasses.buttonPrimary}`}>
+                        <MoreHorizontal size={18} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               </div>
             </div>
+          </div>
+
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
 
             {/* Tabs */}
-            <div className="border-b border-gray-200 mb-8 sticky top-0 bg-gray-50/95 backdrop-blur z-20">
+            <div className={`border-b ${themeClasses.tabBorder} mb-8 sticky top-0 ${themeClasses.tabBg} backdrop-blur z-20`}>
               <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
                 <TabLink active={activeTab === 'feed'} onClick={() => handleTabClick('feed')} badge={builderPosts.length}>
                   Feed

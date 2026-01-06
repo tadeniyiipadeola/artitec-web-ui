@@ -13,6 +13,7 @@
 import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { getAllCommunities } from '@/data/communities';
 import {
   Home,
   Search,
@@ -25,6 +26,11 @@ import {
   LayoutGrid,
   Settings,
   LogOut,
+  Clock,
+  Info,
+  Image as ImageIcon,
+  Calendar,
+  Mail,
 } from 'lucide-react';
 
 export type ActivePage = 'homefeed' | 'explore' | 'activity' | 'settings';
@@ -69,10 +75,7 @@ export default function CommunitySideNav({
     }
   };
 
-  const allCommunities = [
-    { id: 'CMY-1', name: 'The Highlands' },
-    { id: 'CMY-2', name: 'Oak Valley' },
-  ];
+  const allCommunities = getAllCommunities();
 
   // Close profile menu when clicking outside
   useEffect(() => {
@@ -149,12 +152,12 @@ export default function CommunitySideNav({
           <div className="relative">
             <button
               onClick={() => !sidebarCollapsed && setShowCommunitySwitcher(!showCommunitySwitcher)}
-              className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all group border border-white/5`}
+              className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center px-2' : 'justify-between px-3'} py-2.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all group border border-white/5`}
               title={sidebarCollapsed ? currentCommunity.name : undefined}
             >
-              <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                  <div className="w-full h-full rounded-lg overflow-hidden bg-white">
+              {sidebarCollapsed ? (
+                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                  <div className="w-full h-full rounded-full overflow-hidden bg-white">
                     {currentCommunity.avatar ? (
                       <Image
                         src={currentCommunity.avatar}
@@ -170,15 +173,33 @@ export default function CommunitySideNav({
                     )}
                   </div>
                 </div>
-                {!sidebarCollapsed && (
-                  <div className="flex-1 min-w-0 text-left">
-                    <p className="text-sm font-semibold text-white truncate">{currentCommunity.name}</p>
-                    <p className="text-xs text-gray-500">Community Profile</p>
+              ) : (
+                <>
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                      <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                        {currentCommunity.avatar ? (
+                          <Image
+                            src={currentCommunity.avatar}
+                            alt={currentCommunity.name}
+                            width={32}
+                            height={32}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                            <LayoutGrid size={16} className="text-gray-600" />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0 text-left">
+                      <p className="text-sm font-semibold text-white truncate">{currentCommunity.name}</p>
+                      <p className="text-xs text-gray-500">Community Profile</p>
+                    </div>
                   </div>
-                )}
-              </div>
-              {!sidebarCollapsed && (
-                <ChevronsUpDown size={16} className="text-gray-500 group-hover:text-gray-400 flex-shrink-0" />
+                  <ChevronsUpDown size={16} className="text-gray-500 group-hover:text-gray-400 flex-shrink-0" />
+                </>
               )}
             </button>
 
@@ -202,11 +223,21 @@ export default function CommunitySideNav({
                       }`}
                       onClick={() => setShowCommunitySwitcher(false)}
                     >
-                      <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                        <div className="w-full h-full rounded-lg overflow-hidden bg-white">
-                          <div className="w-full h-full flex items-center justify-center bg-gray-100">
-                            <LayoutGrid size={16} className="text-gray-600" />
-                          </div>
+                      <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+                        <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                          {community.avatar ? (
+                            <Image
+                              src={community.avatar}
+                              alt={community.name}
+                              width={32}
+                              height={32}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-gray-100">
+                              <LayoutGrid size={16} className="text-gray-600" />
+                            </div>
+                          )}
                         </div>
                       </div>
                       <span className="text-sm font-medium truncate flex-1">{community.name}</span>
@@ -227,6 +258,52 @@ export default function CommunitySideNav({
             )}
           </div>
         </div>
+
+        {/* Administrator Profile Section */}
+        {user?.role === 'community_admin' && (
+          <div className="px-3">
+            {!sidebarCollapsed && (
+              <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest mb-3 pl-2">
+                Administrator Profile
+              </p>
+            )}
+            <NavLink
+              href={`/homefeed/profiles/community/${currentCommunity.id}/messages`}
+              icon={<Mail size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              Messages
+            </NavLink>
+            <NavLink
+              href={`/profile/${user?.id || user?.public_id}?tab=timeline`}
+              icon={<Clock size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              Timeline
+            </NavLink>
+            <NavLink
+              href={`/profile/${user?.id || user?.public_id}?tab=about`}
+              icon={<Info size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              About
+            </NavLink>
+            <NavLink
+              href={`/profile/${user?.id || user?.public_id}?tab=photos`}
+              icon={<ImageIcon size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              Photos
+            </NavLink>
+            <NavLink
+              href={`/profile/${user?.id || user?.public_id}?tab=events`}
+              icon={<Calendar size={18} />}
+              collapsed={sidebarCollapsed}
+            >
+              Community Events
+            </NavLink>
+          </div>
+        )}
       </nav>
 
       {/* User Profile */}
@@ -239,8 +316,22 @@ export default function CommunitySideNav({
             }`}
             title={sidebarCollapsed ? user?.name || 'User Menu' : undefined}
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 flex-shrink-0 flex items-center justify-center text-white text-sm font-semibold">
-              {user?.name?.charAt(0) || 'U'}
+            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+              <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                {user?.avatar ? (
+                  <Image
+                    src={user.avatar}
+                    alt={user?.name || 'User'}
+                    width={32}
+                    height={32}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-white text-sm font-semibold">
+                    {user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                  </div>
+                )}
+              </div>
             </div>
             {!sidebarCollapsed && (
               <div className="flex-1 min-w-0 text-left">
