@@ -102,14 +102,14 @@ export default function ProfileFormPage() {
 
       // Redirect to appropriate homefeed based on role
       const roleRoutes: Record<string, string> = {
-        buyer: '/homefeed/buyer',
-        builder: '/homefeed/builder',
-        community: '/homefeed/community',
-        sales_rep: '/homefeed/sales',
-        admin: '/homefeed/admin',
+        buyer: '/feed/buyer',
+        builder: '/feed/builder',
+        community: '/feed/community',
+        sales_rep: '/feed/sales',
+        admin: '/feed/admin',
       };
 
-      router.push(roleRoutes[userRole] || '/homefeed');
+      router.push(roleRoutes[userRole] || '/feed');
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create profile');
     } finally {
@@ -118,17 +118,17 @@ export default function ProfileFormPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gold-mid/5 to-gold-mid/10 py-12 px-4 sm:px-6 lg:px-8">
+    <div className="min-h-screen bg-gradient-to-br from-gold-mid/5 to-gold-mid/10 dark:from-zinc-900 dark:to-black py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-3xl mx-auto">
         {/* Header */}
         <div className="text-center mb-12">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep mb-6">
+          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-gold-mid to-gold-deep dark:from-gold-light dark:to-gold-mid mb-6">
             <span className="text-3xl font-bold text-white">A</span>
           </div>
-          <h1 className="text-4xl font-bold text-gray-900 mb-4">
+          <h1 className="text-4xl font-bold text-gray-900 dark:text-white mb-4">
             Complete Your Profile
           </h1>
-          <p className="text-lg text-gray-600">
+          <p className="text-lg text-gray-600 dark:text-zinc-400">
             Tell us a bit more about yourself to get started
           </p>
         </div>
@@ -136,46 +136,46 @@ export default function ProfileFormPage() {
         {/* Progress Steps */}
         <div className="flex items-center justify-center mb-12">
           <div className="flex items-center">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-green-500 text-white font-semibold">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-green-500 dark:bg-green-600 text-white font-semibold">
               ✓
             </div>
-            <span className="ml-3 text-sm font-medium text-gray-500">Choose Role & Plan</span>
+            <span className="ml-3 text-sm font-medium text-gray-500 dark:text-zinc-400">Choose Role & Plan</span>
           </div>
-          <div className="mx-4 w-16 h-1 bg-gold-mid"></div>
+          <div className="mx-4 w-16 h-1 bg-gold-mid dark:bg-gold-light"></div>
           <div className="flex items-center">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gold-mid text-white font-semibold">
+            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-gold-mid dark:bg-gold-light text-white dark:text-black font-semibold">
               2
             </div>
-            <span className="ml-3 text-sm font-medium text-gray-900">Complete Profile</span>
+            <span className="ml-3 text-sm font-medium text-gray-900 dark:text-white">Complete Profile</span>
           </div>
         </div>
 
         {/* Error Message */}
         {error && (
-          <div className="mb-8 rounded-lg bg-red-50 border border-red-200 p-4">
+          <div className="mb-8 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900/50 p-4">
             <div className="flex">
               <div className="flex-shrink-0">
-                <svg className="h-5 w-5 text-red-400" viewBox="0 0 20 20" fill="currentColor">
+                <svg className="h-5 w-5 text-red-400 dark:text-red-500" viewBox="0 0 20 20" fill="currentColor">
                   <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clipRule="evenodd" />
                 </svg>
               </div>
               <div className="ml-3">
-                <p className="text-sm font-medium text-red-800">{error}</p>
+                <p className="text-sm font-medium text-red-800 dark:text-red-300">{error}</p>
               </div>
             </div>
           </div>
         )}
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-xl p-8 space-y-6">
+        <form onSubmit={handleSubmit} className="bg-white dark:bg-zinc-900/50 rounded-2xl shadow-xl dark:border dark:border-zinc-800 p-8 space-y-6">
           {/* Common Fields */}
           <div className="space-y-6">
-            <h2 className="text-xl font-bold text-gray-900 pb-2 border-b border-gray-200">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white pb-2 border-b border-gray-200 dark:border-zinc-700">
               Basic Information
             </h2>
 
             <div>
-              <label htmlFor="displayName" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="displayName" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                 Display Name *
               </label>
               <input
@@ -184,13 +184,13 @@ export default function ProfileFormPage() {
                 required
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                 placeholder="How should we call you?"
               />
             </div>
 
             <div>
-              <label htmlFor="bio" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="bio" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                 Bio
               </label>
               <textarea
@@ -198,14 +198,14 @@ export default function ProfileFormPage() {
                 rows={3}
                 value={bio}
                 onChange={(e) => setBio(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all resize-none"
+                className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all resize-none"
                 placeholder="Tell us about yourself..."
               />
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="phone" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                   Phone Number
                 </label>
                 <input
@@ -213,13 +213,13 @@ export default function ProfileFormPage() {
                   type="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                   placeholder="+1 (555) 123-4567"
                 />
               </div>
 
               <div>
-                <label htmlFor="city" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="city" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                   City *
                 </label>
                 <input
@@ -228,14 +228,14 @@ export default function ProfileFormPage() {
                   required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                   placeholder="Houston"
                 />
               </div>
             </div>
 
             <div>
-              <label htmlFor="state" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="state" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                 State *
               </label>
               <select
@@ -243,7 +243,7 @@ export default function ProfileFormPage() {
                 required
                 value={state}
                 onChange={(e) => setState(e.target.value)}
-                className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
               >
                 <option value="">Select a state</option>
                 <option value="TX">Texas</option>
@@ -257,14 +257,14 @@ export default function ProfileFormPage() {
 
           {/* Buyer-Specific Fields */}
           {userRole === 'buyer' && (
-            <div className="space-y-6 pt-6 border-t border-gray-200">
-              <h2 className="text-xl font-bold text-gray-900 pb-2 border-b border-gray-200">
+            <div className="space-y-6 pt-6 border-t border-gray-200 dark:border-zinc-700">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white pb-2 border-b border-gray-200 dark:border-zinc-700">
                 Home Preferences
               </h2>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="budgetMin" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="budgetMin" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                     Budget Min *
                   </label>
                   <input
@@ -273,13 +273,13 @@ export default function ProfileFormPage() {
                     required
                     value={budgetMin}
                     onChange={(e) => setBudgetMin(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                     placeholder="250000"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="budgetMax" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="budgetMax" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                     Budget Max *
                   </label>
                   <input
@@ -288,14 +288,14 @@ export default function ProfileFormPage() {
                     required
                     value={budgetMax}
                     onChange={(e) => setBudgetMax(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                     placeholder="500000"
                   />
                 </div>
               </div>
 
               <div>
-                <label htmlFor="timeline" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="timeline" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                   Purchase Timeline *
                 </label>
                 <select
@@ -303,7 +303,7 @@ export default function ProfileFormPage() {
                   required
                   value={timeline}
                   onChange={(e) => setTimeline(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                 >
                   <option value="">Select timeline</option>
                   <option value="immediately">Immediately</option>
@@ -316,7 +316,7 @@ export default function ProfileFormPage() {
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="bedrooms" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="bedrooms" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                     Min Bedrooms *
                   </label>
                   <input
@@ -326,13 +326,13 @@ export default function ProfileFormPage() {
                     min="1"
                     value={bedrooms}
                     onChange={(e) => setBedrooms(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                     placeholder="3"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="financingStatus" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="financingStatus" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                     Financing Status *
                   </label>
                   <select
@@ -340,7 +340,7 @@ export default function ProfileFormPage() {
                     required
                     value={financingStatus}
                     onChange={(e) => setFinancingStatus(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                   >
                     <option value="">Select status</option>
                     <option value="cash">Cash</option>
@@ -355,13 +355,13 @@ export default function ProfileFormPage() {
 
           {/* Builder-Specific Fields */}
           {userRole === 'builder' && (
-            <div className="space-y-6 pt-6 border-t border-gray-200">
-              <h2 className="text-xl font-bold text-gray-900 pb-2 border-b border-gray-200">
+            <div className="space-y-6 pt-6 border-t border-gray-200 dark:border-zinc-700">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white pb-2 border-b border-gray-200 dark:border-zinc-700">
                 Company Information
               </h2>
 
               <div>
-                <label htmlFor="companyName" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="companyName" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                   Company Name *
                 </label>
                 <input
@@ -370,13 +370,13 @@ export default function ProfileFormPage() {
                   required
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                   placeholder="Your Company Name"
                 />
               </div>
 
               <div>
-                <label htmlFor="website" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="website" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                   Website
                 </label>
                 <input
@@ -384,14 +384,14 @@ export default function ProfileFormPage() {
                   type="url"
                   value={website}
                   onChange={(e) => setWebsite(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                   placeholder="https://yourcompany.com"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="licenseNumber" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="licenseNumber" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                     License Number
                   </label>
                   <input
@@ -399,13 +399,13 @@ export default function ProfileFormPage() {
                     type="text"
                     value={licenseNumber}
                     onChange={(e) => setLicenseNumber(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                     placeholder="License #"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="yearsInBusiness" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="yearsInBusiness" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                     Years in Business
                   </label>
                   <input
@@ -414,7 +414,7 @@ export default function ProfileFormPage() {
                     min="0"
                     value={yearsInBusiness}
                     onChange={(e) => setYearsInBusiness(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                     placeholder="10"
                   />
                 </div>
@@ -424,13 +424,13 @@ export default function ProfileFormPage() {
 
           {/* Community-Specific Fields */}
           {userRole === 'community' && (
-            <div className="space-y-6 pt-6 border-t border-gray-200">
-              <h2 className="text-xl font-bold text-gray-900 pb-2 border-b border-gray-200">
+            <div className="space-y-6 pt-6 border-t border-gray-200 dark:border-zinc-700">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white pb-2 border-b border-gray-200 dark:border-zinc-700">
                 Community Information
               </h2>
 
               <div>
-                <label htmlFor="communityName" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="communityName" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                   Community Name *
                 </label>
                 <input
@@ -439,14 +439,14 @@ export default function ProfileFormPage() {
                   required
                   value={communityName}
                   onChange={(e) => setCommunityName(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                   placeholder="Community Name"
                 />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label htmlFor="hoaFee" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="hoaFee" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                     Monthly HOA Fee
                   </label>
                   <input
@@ -455,13 +455,13 @@ export default function ProfileFormPage() {
                     step="0.01"
                     value={hoaFee}
                     onChange={(e) => setHoaFee(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                     placeholder="150.00"
                   />
                 </div>
 
                 <div>
-                  <label htmlFor="totalHomes" className="block text-sm font-medium text-gray-700 mb-2">
+                  <label htmlFor="totalHomes" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                     Total Homes
                   </label>
                   <input
@@ -470,7 +470,7 @@ export default function ProfileFormPage() {
                     min="0"
                     value={totalHomes}
                     onChange={(e) => setTotalHomes(e.target.value)}
-                    className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                    className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                     placeholder="500"
                   />
                 </div>
@@ -480,13 +480,13 @@ export default function ProfileFormPage() {
 
           {/* Sales Rep-Specific Fields */}
           {userRole === 'sales_rep' && (
-            <div className="space-y-6 pt-6 border-t border-gray-200">
-              <h2 className="text-xl font-bold text-gray-900 pb-2 border-b border-gray-200">
+            <div className="space-y-6 pt-6 border-t border-gray-200 dark:border-zinc-700">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white pb-2 border-b border-gray-200 dark:border-zinc-700">
                 Professional Information
               </h2>
 
               <div>
-                <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="title" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                   Job Title *
                 </label>
                 <input
@@ -495,13 +495,13 @@ export default function ProfileFormPage() {
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 placeholder-gray-400 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                   placeholder="Sales Representative"
                 />
               </div>
 
               <div>
-                <label htmlFor="employerType" className="block text-sm font-medium text-gray-700 mb-2">
+                <label htmlFor="employerType" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
                   Employer Type *
                 </label>
                 <select
@@ -509,7 +509,7 @@ export default function ProfileFormPage() {
                   required
                   value={employerType}
                   onChange={(e) => setEmployerType(e.target.value)}
-                  className="block w-full rounded-lg border border-gray-300 px-4 py-3 text-gray-900 focus:border-gold-mid focus:outline-none focus:ring-2 focus:ring-gold-mid/20 transition-all"
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
                 >
                   <option value="">Select employer type</option>
                   <option value="builder">Builder</option>
@@ -525,7 +525,7 @@ export default function ProfileFormPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full flex justify-center py-4 px-6 border border-transparent rounded-xl shadow-lg text-base font-semibold text-white bg-gradient-to-r from-gold-mid to-gold-deep hover:from-gold-deep hover:to-gold-deep focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gold-mid disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+              className="w-full flex justify-center py-4 px-6 border border-transparent rounded-xl shadow-lg text-base font-semibold text-white bg-gradient-to-r from-gold-mid to-gold-deep dark:from-gold-light dark:to-gold-mid hover:from-gold-deep hover:to-gold-deep dark:hover:from-gold-mid dark:hover:to-gold-deep focus:outline-none focus:ring-2 focus:ring-offset-2 dark:ring-offset-zinc-900 focus:ring-gold-mid dark:focus:ring-gold-light disabled:opacity-50 disabled:cursor-not-allowed transition-all"
             >
               {isLoading ? (
                 <div className="flex items-center">

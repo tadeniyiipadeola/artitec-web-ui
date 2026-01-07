@@ -134,7 +134,7 @@ export default function SalesRepProfile({ profileId, isOwner, data }: SalesRepPr
   };
 
   const handleEdit = () => {
-    router.push(`/homefeed/sales/profile/edit`);
+    router.push(`/feed/sales/profile/edit`);
   };
 
   if (loading || !salesRepData) {

@@ -117,7 +117,7 @@ export default function VerificationPage() {
       console.log('Onboarding completed successfully:', result);
 
       // Navigate to homefeed after successful onboarding
-      router.push('/homefeed');
+      router.push('/feed');
     } catch (error: any) {
       console.error('Failed to complete onboarding:', error);
       // TODO: Show error message to user

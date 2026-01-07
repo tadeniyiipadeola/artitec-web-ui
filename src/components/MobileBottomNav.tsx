@@ -31,13 +31,13 @@ export default function MobileBottomNav({ user }: MobileBottomNavProps) {
       <div className="flex items-center justify-around px-2 pt-3 pb-4">
 
         {/* Home (Active) */}
-        <Link href="/homefeed" className="flex flex-col items-center gap-1 w-14 group">
+        <Link href="/feed" className="flex flex-col items-center gap-1 w-14 group">
           <div className={`relative p-1.5 rounded-xl transition-all duration-300 group-hover:scale-105 ${
-            pathname === '/homefeed' || pathname?.startsWith('/homefeed')
+            pathname === '/feed' || pathname?.startsWith('/feed')
               ? 'bg-zinc-800/50 text-brand-400 shadow-[0_0_15px_-3px_rgba(245,196,48,0.3)] border border-brand-500/20'
               : 'text-zinc-500 group-hover:text-white group-hover:bg-white/5'
           }`}>
-            <Home size={20} strokeWidth={pathname === '/homefeed' ? 2.5 : 1.5} />
+            <Home size={20} strokeWidth={pathname === '/feed' ? 2.5 : 1.5} />
           </div>
         </Link>
 

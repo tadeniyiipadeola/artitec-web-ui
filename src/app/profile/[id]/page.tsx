@@ -149,10 +149,10 @@ export default function ProfilePage() {
   // Loading state
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 flex items-center justify-center">
         <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-mid mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading profile...</p>
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-gold-mid dark:border-gold-light mx-auto mb-4"></div>
+          <p className="text-gray-600 dark:text-zinc-400">Loading profile...</p>
         </div>
       </div>
     );
@@ -161,11 +161,11 @@ export default function ProfilePage() {
   // Error state
   if (error || !profile) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gray-50 dark:bg-zinc-950 flex items-center justify-center">
         <div className="text-center">
-          <div className="bg-white rounded-lg shadow-md p-8 max-w-md">
+          <div className="bg-white dark:bg-zinc-900/50 border dark:border-zinc-800 rounded-lg shadow-md p-8 max-w-md">
             <svg
-              className="w-16 h-16 text-red-500 mx-auto mb-4"
+              className="w-16 h-16 text-red-500 dark:text-red-400 mx-auto mb-4"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
@@ -177,17 +177,17 @@ export default function ProfilePage() {
                 d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
               />
             </svg>
-            <h2 className="text-xl font-bold text-gray-900 mb-2">
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-2">
               {error || 'Profile Not Found'}
             </h2>
-            <p className="text-gray-600 mb-6">
+            <p className="text-gray-600 dark:text-zinc-400 mb-6">
               {error === 'This profile is private'
                 ? 'This user has chosen to keep their profile private.'
                 : 'The profile you are looking for does not exist or has been removed.'}
             </p>
             <button
-              onClick={() => router.push('/homefeed')}
-              className="bg-gold-mid text-white px-6 py-2 rounded-lg hover:bg-gold-deep transition-colors"
+              onClick={() => router.push('/feed')}
+              className="bg-gold-mid dark:bg-gold-light text-white dark:text-black px-6 py-2 rounded-lg hover:bg-gold-deep dark:hover:bg-gold-mid transition-colors"
             >
               Go to Home
             </button>
@@ -199,7 +199,7 @@ export default function ProfilePage() {
 
   // Render appropriate profile component based on user type
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-gray-50 dark:bg-zinc-950">
       {profile.type === 'community' && (
         <CommunityProfile
           profileId={profile.publicId}

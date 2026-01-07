@@ -1,35 +1,23 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Palette, Moon, Sun, Monitor, Check } from 'lucide-react';
 import { useTheme } from '@/contexts/ThemeContext';
 
 export default function AppearancePage() {
-  const { theme: currentTheme, toggleTheme } = useTheme();
-  const [theme, setTheme] = useState<'light' | 'dark' | 'system'>(currentTheme === 'dark' ? 'dark' : 'light');
+  const { theme, toggleTheme } = useTheme();
   const [accentColor, setAccentColor] = useState('amber');
-
-  // Sync local state with theme context
-  useEffect(() => {
-    setTheme(currentTheme === 'dark' ? 'dark' : 'light');
-  }, [currentTheme]);
 
   // Handle theme change
   const handleThemeChange = (newTheme: 'light' | 'dark' | 'system') => {
-    setTheme(newTheme);
-
     // For now, we only support light/dark (not system)
-    // If user selects system, default to light
     if (newTheme === 'system') {
-      // TODO: Implement system preference detection
-      if (currentTheme === 'light') {
-        // Already light, do nothing
-      } else {
+      // Default to light for system
+      if (theme !== 'light') {
         toggleTheme();
       }
-    } else if (newTheme === 'dark' && currentTheme === 'light') {
-      toggleTheme();
-    } else if (newTheme === 'light' && currentTheme === 'dark') {
+    } else if (newTheme !== theme) {
+      // Only toggle if the new theme is different from current
       toggleTheme();
     }
   };
@@ -49,7 +37,7 @@ export default function AppearancePage() {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50 dark:bg-gray-900">
+    <div className="min-h-screen bg-gray-50 dark:bg-zinc-950">
       <div className="max-w-4xl mx-auto px-4 py-8">
         {/* Header */}
         <div className="mb-8">
@@ -59,11 +47,11 @@ export default function AppearancePage() {
             </div>
             <h1 className="text-3xl font-bold text-slate-900 dark:text-white">Appearance</h1>
           </div>
-          <p className="text-gray-600 dark:text-gray-400">Customize how Artitec looks for you</p>
+          <p className="text-gray-600 dark:text-zinc-400">Customize how Artitec looks for you</p>
         </div>
 
         {/* Theme Selection */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+        <div className="bg-white dark:bg-zinc-900/50 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-800 p-6 mb-6">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Theme</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             {themes.map((themeOption) => {
@@ -97,9 +85,9 @@ export default function AppearancePage() {
         </div>
 
         {/* Accent Color */}
-        <div className="bg-white dark:bg-gray-800 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700 p-6 mb-6">
+        <div className="bg-white dark:bg-zinc-900/50 rounded-lg shadow-sm border border-gray-200 dark:border-zinc-800 p-6 mb-6">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white mb-4">Accent Color</h2>
-          <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">Choose your preferred accent color</p>
+          <p className="text-sm text-gray-600 dark:text-zinc-400 mb-4">Choose your preferred accent color</p>
 
           <div className="flex gap-3">
             {colors.map((color) => {

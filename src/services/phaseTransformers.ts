@@ -4,7 +4,7 @@
  */
 
 import type { PhaseBackend, LotBackend } from './phaseApi';
-import type { Phase, Lot } from '../app/(all_pages)/homefeed/profiles/community/[id]/admin/context/CommunityDataContext';
+import type { Phase, Lot } from '../app/(all_pages)/dashboard/community/[id]/context/CommunityDataContext';
 
 /**
  * Transform backend lot status to frontend status

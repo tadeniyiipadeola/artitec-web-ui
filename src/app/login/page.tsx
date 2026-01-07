@@ -56,12 +56,12 @@ function LabeledField({
 
   return (
     <div>
-      <label className="block text-xs font-medium text-zinc-400 uppercase tracking-wider mb-2">
+      <label className="block text-xs font-medium text-gray-500 dark:text-zinc-400 uppercase tracking-wider mb-2">
         {label}
       </label>
       <div className="relative">
         {/* Icon */}
-        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500">
+        <div className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500">
           {icon}
         </div>
 
@@ -73,7 +73,7 @@ function LabeledField({
           required={required}
           autoComplete={autoComplete}
           placeholder={placeholder}
-          className="block w-full pl-10 pr-10 py-3 rounded-lg bg-zinc-900 border border-zinc-800 text-white placeholder-zinc-600 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-400 transition-all"
+          className="block w-full pl-10 pr-10 py-3 rounded-lg bg-white dark:bg-zinc-900 border border-gray-300 dark:border-zinc-800 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-600 focus:border-brand-400 focus:outline-none focus:ring-1 focus:ring-brand-400 transition-all"
           suppressHydrationWarning
         />
 
@@ -82,7 +82,7 @@ function LabeledField({
           <button
             type="button"
             onClick={() => setIsSecure(!isSecure)}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-300 transition-colors"
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-zinc-500 hover:text-gray-600 dark:hover:text-zinc-300 transition-colors"
           >
             {isSecure ? <EyeOff size={18} /> : <Eye size={18} />}
           </button>
@@ -236,12 +236,12 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-zinc-200 font-sans antialiased">
+    <div className="min-h-screen bg-white dark:bg-zinc-950 text-gray-900 dark:text-zinc-200 font-sans antialiased">
       {/* Two Column Layout */}
       <div className="flex min-h-screen">
 
         {/* Left Side - Visual/Branding */}
-        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-zinc-900 via-zinc-900 to-black relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 dark:from-zinc-900 dark:via-zinc-900 dark:to-black relative overflow-hidden">
           {/* Background Pattern */}
           <div className="absolute inset-0 opacity-10">
             <div className="absolute inset-0" style={{
@@ -264,7 +264,7 @@ export default function LoginPage() {
                   priority
                 />
               </div>
-              <span className="font-serif text-2xl font-bold tracking-tight text-white">Artitec</span>
+              <span className="font-serif text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Artitec</span>
             </div>
 
             {/* Main Visual Content - Image Carousel */}
@@ -307,10 +307,10 @@ export default function LoginPage() {
 
                 {/* Text Content */}
                 <div className="text-center space-y-3">
-                  <h2 className="text-3xl font-bold text-white leading-tight">
+                  <h2 className="text-3xl font-bold text-gray-900 dark:text-white leading-tight">
                     Discover Your Dream Home
                   </h2>
-                  <p className="text-base text-zinc-400 leading-relaxed">
+                  <p className="text-base text-gray-600 dark:text-zinc-400 leading-relaxed">
                     Browse beautiful properties, connect with trusted builders, and find the perfect home for your family.
                   </p>
                 </div>
@@ -319,16 +319,16 @@ export default function LoginPage() {
 
             {/* Footer Quote */}
             <div className="border-l-2 border-brand-400 pl-4">
-              <p className="text-zinc-400 italic mb-2">
+              <p className="text-gray-600 dark:text-zinc-400 italic mb-2">
                 "Artitec made finding our new home effortless. The platform is beautiful and so easy to use."
               </p>
-              <p className="text-sm text-zinc-500">— Michael Chen, Homeowner</p>
+              <p className="text-sm text-gray-500 dark:text-zinc-500">— Michael Chen, Homeowner</p>
             </div>
           </div>
         </div>
 
         {/* Right Side - Auth Forms */}
-        <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12 bg-black">
+        <div className="w-full lg:w-1/2 flex items-center justify-center p-6 lg:p-12 bg-gray-50 dark:bg-black">
           <div className="w-full max-w-md">
 
             {/* Header - Mobile Logo */}
@@ -344,16 +344,16 @@ export default function LoginPage() {
                     priority
                   />
                 </div>
-                <span className="font-serif text-2xl font-bold tracking-tight text-white">Artitec</span>
+                <span className="font-serif text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Artitec</span>
               </div>
             </div>
 
             {/* Title */}
             <div className="mb-8">
-              <h1 className="text-3xl lg:text-4xl font-bold text-white tracking-tight mb-2">
+              <h1 className="text-3xl lg:text-4xl font-bold text-gray-900 dark:text-white tracking-tight mb-2">
                 {mode === 'signin' ? 'Welcome back' : 'Create account'}
               </h1>
-              <p className="text-sm lg:text-base text-zinc-400">
+              <p className="text-sm lg:text-base text-gray-600 dark:text-zinc-400">
                 {mode === 'signin'
                   ? 'Sign in to access your account and continue your journey.'
                   : 'Join Artitec and start exploring your future home today.'}
@@ -362,14 +362,14 @@ export default function LoginPage() {
 
             {/* Segmented Control */}
             <div className="mb-8">
-              <div className="grid grid-cols-2 gap-2 p-1.5 bg-zinc-900/60 rounded-2xl border border-zinc-800/50">
+              <div className="grid grid-cols-2 gap-2 p-1.5 bg-gray-200 dark:bg-zinc-900/60 rounded-2xl border border-gray-300 dark:border-zinc-800/50">
                 <button
                   type="button"
                   onClick={() => handleModeChange('signin')}
                   className={`py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
                     mode === 'signin'
-                      ? 'bg-zinc-800 text-white shadow-sm'
-                      : 'text-zinc-500 hover:text-zinc-300'
+                      ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-500 dark:text-zinc-500 hover:text-gray-700 dark:hover:text-zinc-300'
                   }`}
                 >
                   Sign in
@@ -379,8 +379,8 @@ export default function LoginPage() {
                   onClick={() => handleModeChange('create')}
                   className={`py-2.5 rounded-lg text-sm font-semibold transition-all duration-200 ${
                     mode === 'create'
-                      ? 'bg-zinc-800 text-white shadow-sm'
-                      : 'text-zinc-500 hover:text-zinc-300'
+                      ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-white shadow-sm'
+                      : 'text-gray-500 dark:text-zinc-500 hover:text-gray-700 dark:hover:text-zinc-300'
                   }`}
                 >
                   Create account
@@ -437,9 +437,9 @@ export default function LoginPage() {
                       id="remember-me"
                       name="remember-me"
                       type="checkbox"
-                      className="h-4 w-4 rounded border-zinc-700 bg-zinc-900 text-brand-400 focus:ring-brand-400"
+                      className="h-4 w-4 rounded border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-brand-400 focus:ring-brand-400"
                     />
-                    <label htmlFor="remember-me" className="ml-2 text-zinc-400">
+                    <label htmlFor="remember-me" className="ml-2 text-gray-600 dark:text-zinc-400">
                       Remember me
                     </label>
                   </div>
@@ -476,10 +476,10 @@ export default function LoginPage() {
                 {/* Divider */}
                 <div className="relative my-6">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-zinc-800" />
+                    <div className="w-full border-t border-gray-300 dark:border-zinc-800" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="px-4 bg-black text-zinc-500">Or continue with</span>
+                    <span className="px-4 bg-gray-50 dark:bg-black text-gray-500 dark:text-zinc-500">Or continue with</span>
                   </div>
                 </div>
 
@@ -487,7 +487,7 @@ export default function LoginPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    className="flex items-center justify-center px-4 py-3 rounded-lg border border-zinc-800 bg-zinc-900 text-sm font-medium text-zinc-300 hover:bg-zinc-800 hover:border-zinc-700 transition-all"
+                    className="flex items-center justify-center px-4 py-3 rounded-lg border border-gray-300 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:border-gray-400 dark:hover:border-zinc-700 transition-all"
                   >
                     <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
@@ -497,7 +497,7 @@ export default function LoginPage() {
 
                   <button
                     type="button"
-                    className="flex items-center justify-center px-4 py-3 rounded-lg border border-zinc-800 bg-zinc-900 text-sm font-medium text-zinc-300 hover:bg-zinc-800 hover:border-zinc-700 transition-all"
+                    className="flex items-center justify-center px-4 py-3 rounded-lg border border-gray-300 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:border-gray-400 dark:hover:border-zinc-700 transition-all"
                   >
                     <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
                       <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
@@ -576,13 +576,13 @@ export default function LoginPage() {
                   {/* Password Strength Indicator */}
                   {password && passwordStrength && (
                     <div className="mt-2 flex items-center gap-2">
-                      <div className="flex-1 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                      <div className="flex-1 h-1.5 bg-gray-200 dark:bg-zinc-800 rounded-full overflow-hidden">
                         <div
                           className={`h-full ${passwordStrength.color} transition-all duration-300 rounded-full`}
                           style={{ width: `${passwordStrength.progress * 100}%` }}
                         />
                       </div>
-                      <span className="text-xs text-zinc-500 min-w-[50px]">{passwordStrength.label}</span>
+                      <span className="text-xs text-gray-500 dark:text-zinc-500 min-w-[50px]">{passwordStrength.label}</span>
                     </div>
                   )}
                 </div>
@@ -610,7 +610,7 @@ export default function LoginPage() {
                       className={`w-5 h-5 rounded-md border transition-all flex items-center justify-center ${
                         agreeToTerms
                           ? 'bg-brand-400 border-brand-400'
-                          : 'bg-zinc-900 border-zinc-700'
+                          : 'bg-white dark:bg-zinc-900 border-gray-300 dark:border-zinc-700'
                       }`}
                     >
                       {agreeToTerms && (
@@ -618,7 +618,7 @@ export default function LoginPage() {
                       )}
                     </div>
                   </button>
-                  <p className="text-sm text-zinc-400">
+                  <p className="text-sm text-gray-600 dark:text-zinc-400">
                     I agree to the{' '}
                     <Link href="/terms" className="text-brand-400 hover:text-brand-300">
                       Terms
@@ -656,10 +656,10 @@ export default function LoginPage() {
                 {/* Divider */}
                 <div className="relative my-6">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-zinc-800" />
+                    <div className="w-full border-t border-gray-300 dark:border-zinc-800" />
                   </div>
                   <div className="relative flex justify-center text-xs">
-                    <span className="px-4 bg-black text-zinc-500">Or sign up with</span>
+                    <span className="px-4 bg-gray-50 dark:bg-black text-gray-500 dark:text-zinc-500">Or sign up with</span>
                   </div>
                 </div>
 
@@ -667,7 +667,7 @@ export default function LoginPage() {
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     type="button"
-                    className="flex items-center justify-center px-4 py-3 rounded-lg border border-zinc-800 bg-zinc-900 text-sm font-medium text-zinc-300 hover:bg-zinc-800 hover:border-zinc-700 transition-all"
+                    className="flex items-center justify-center px-4 py-3 rounded-lg border border-gray-300 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:border-gray-400 dark:hover:border-zinc-700 transition-all"
                   >
                     <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
                       <path d="M17.05 20.28c-.98.95-2.05.88-3.08.4-1.09-.5-2.08-.48-3.24 0-1.44.62-2.2.44-3.06-.4C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09l.01-.01zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
@@ -677,7 +677,7 @@ export default function LoginPage() {
 
                   <button
                     type="button"
-                    className="flex items-center justify-center px-4 py-3 rounded-lg border border-zinc-800 bg-zinc-900 text-sm font-medium text-zinc-300 hover:bg-zinc-800 hover:border-zinc-700 transition-all"
+                    className="flex items-center justify-center px-4 py-3 rounded-lg border border-gray-300 dark:border-zinc-800 bg-white dark:bg-zinc-900 text-sm font-medium text-gray-700 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-800 hover:border-gray-400 dark:hover:border-zinc-700 transition-all"
                   >
                     <svg className="w-5 h-5 mr-2" fill="currentColor" viewBox="0 0 24 24">
                       <path fillRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" clipRule="evenodd" />
@@ -689,7 +689,7 @@ export default function LoginPage() {
             </div>
 
             {/* Footer */}
-            <p className="mt-8 text-center text-sm text-zinc-500">
+            <p className="mt-8 text-center text-sm text-gray-500 dark:text-zinc-500">
               {mode === 'signin' ? (
                 <>
                   Don't have an account?{' '}

@@ -274,7 +274,7 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
   };
 
   const handleEdit = () => {
-    router.push(`/homefeed/builder/profile/edit`);
+    router.push(`/feed/profile/builder/profile/edit`);
   };
 
   if (loading || !builderData) {

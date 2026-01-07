@@ -94,7 +94,7 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
   };
 
   const handleEdit = () => {
-    router.push(`/homefeed/buyer/profile`);
+    router.push(`/feed/buyer/profile`);
   };
 
   const handleTogglePrivacy = async () => {
@@ -256,21 +256,21 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
               <div className="grid grid-cols-3 gap-6">
                 <div
                   className="text-center p-4 bg-gold-mid/10 rounded-lg cursor-pointer hover:bg-gold-mid/20 transition-colors"
-                  onClick={() => router.push('/homefeed/buyer/saved-properties')}
+                  onClick={() => router.push('/feed/buyer/saved-properties')}
                 >
                   <div className="text-3xl font-bold text-gold-mid">{buyerData.savedPropertiesCount}</div>
                   <div className="text-sm text-gray-600 mt-1">Saved Properties</div>
                 </div>
                 <div
                   className="text-center p-4 bg-blue-50 rounded-lg cursor-pointer hover:bg-blue-100 transition-colors"
-                  onClick={() => router.push('/homefeed/buyer/tours')}
+                  onClick={() => router.push('/feed/buyer/tours')}
                 >
                   <div className="text-3xl font-bold text-blue-600">{buyerData.scheduledToursCount}</div>
                   <div className="text-sm text-gray-600 mt-1">Scheduled Tours</div>
                 </div>
                 <div
                   className="text-center p-4 bg-green-50 rounded-lg cursor-pointer hover:bg-green-100 transition-colors"
-                  onClick={() => router.push('/homefeed/buyer/preferences')}
+                  onClick={() => router.push('/feed/buyer/preferences')}
                 >
                   <div className="text-3xl font-bold text-green-600">
                     ${(buyerData.preferences.priceRange.min / 1000).toFixed(0)}K-$
@@ -286,7 +286,7 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
               <h2 className="text-xl font-bold text-gray-900 mb-6">Quick Actions</h2>
               <div className="grid gap-3">
                 <button
-                  onClick={() => router.push('/homefeed/buyer/saved-properties')}
+                  onClick={() => router.push('/feed/buyer/saved-properties')}
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
                 >
                   <div className="flex items-center gap-3">
@@ -306,7 +306,7 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
                 </button>
 
                 <button
-                  onClick={() => router.push('/homefeed/buyer/tours')}
+                  onClick={() => router.push('/feed/buyer/tours')}
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
                 >
                   <div className="flex items-center gap-3">
@@ -331,7 +331,7 @@ export default function BuyerProfile({ profileId, isOwner, isPublic, data }: Buy
                 </button>
 
                 <button
-                  onClick={() => router.push('/homefeed/buyer/preferences')}
+                  onClick={() => router.push('/feed/buyer/preferences')}
                   className="flex items-center justify-between p-4 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors"
                 >
                   <div className="flex items-center gap-3">

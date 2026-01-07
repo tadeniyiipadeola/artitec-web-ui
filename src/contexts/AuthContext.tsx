@@ -103,12 +103,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         router.push('/onboarding');
       } else {
-        logger.navigation('/login', '/homefeed', {
+        logger.navigation('/login', '/feed', {
           ...context,
           userId: user.id,
           userRole: user.role,
         });
-        router.push('/homefeed');
+        router.push('/feed');
       }
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Login failed. Please check your credentials.';
@@ -202,7 +202,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         metadata: { success: true },
       });
 
-      logger.navigation('/homefeed', '/login', context);
+      logger.navigation('/feed', '/login', context);
 
       router.push('/login');
     } catch (err) {

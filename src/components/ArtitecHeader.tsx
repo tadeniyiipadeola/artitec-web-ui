@@ -135,7 +135,7 @@ export default function ArtitecHeader({
         {/* Messages */}
         {communityId && user?.role === 'community_admin' ? (
           <Link
-            href={`/homefeed/profiles/community/${communityId}/messages`}
+            href={`/profile/community/${communityId}/messages`}
             className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
             title="Messages"
           >
@@ -252,7 +252,7 @@ export default function ArtitecHeader({
                 {/* Admin Dashboard Link (conditionally shown) */}
                 {communityId && user?.role === 'community_admin' && (
                   <Link
-                    href={`/homefeed/profiles/community/${communityId}/admin/dashboard`}
+                    href={`/profile/community/${communityId}/admin/dashboard`}
                     onClick={() => setShowSettings(false)}
                     className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
                   >

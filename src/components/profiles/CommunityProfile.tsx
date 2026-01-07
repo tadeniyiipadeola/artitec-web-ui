@@ -231,7 +231,7 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
 
   const handleEdit = () => {
     // Navigate to edit profile page
-    router.push(`/homefeed/community/profile/edit`);
+    router.push(`/feed/community/profile/edit`);
   };
 
   if (loading || !communityData) {
@@ -674,7 +674,7 @@ function ThreadsTab({ threads }: { threads: any[] }) {
         <div
           key={thread.id}
           className="bg-white rounded-lg shadow-sm p-6 hover:shadow-md transition-shadow cursor-pointer"
-          onClick={() => (window.location.href = `/homefeed/community/threads/${thread.id}`)}
+          onClick={() => (window.location.href = `/feed/community/threads/${thread.id}`)}
         >
           <h3 className="font-semibold text-gray-900 mb-2">{thread.title}</h3>
           <div className="flex items-center gap-4 text-sm text-gray-600">

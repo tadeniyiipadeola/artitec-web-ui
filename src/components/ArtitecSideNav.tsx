@@ -110,7 +110,7 @@ export default function ArtitecSideNav({
 
       {/* Logo */}
       <div className="h-16 flex items-center px-5 border-b border-gray-800/50 flex-shrink-0">
-        <Link href="/homefeed" className="flex items-center gap-3 text-white overflow-hidden">
+        <Link href="/feed" className="flex items-center gap-3 text-white overflow-hidden">
           <div className="w-8 h-8 flex-shrink-0 relative">
             <Image
               src="/artitec_logo.png"
@@ -133,7 +133,7 @@ export default function ArtitecSideNav({
               Platform
             </p>
           )}
-          <NavLink href="/homefeed" icon={<Home size={18} />} active={activePage === 'homefeed'} collapsed={sidebarCollapsed}>
+          <NavLink href="/feed" icon={<Home size={18} />} active={activePage === 'homefeed'} collapsed={sidebarCollapsed}>
             Home Feed
           </NavLink>
           <NavLink href="/explore" icon={<Search size={18} />} active={activePage === 'explore'} collapsed={sidebarCollapsed}>
@@ -211,7 +211,7 @@ export default function ArtitecSideNav({
                     {allCommunities.map((community) => (
                       <Link
                         key={community.id}
-                        href={`/homefeed/profiles/community/${community.id}`}
+                        href={`/profile/community/${community.id}`}
                         onClick={() => setShowCommunitySwitcher(false)}
                         className={`flex items-center gap-3 px-3 py-2 rounded-md text-sm transition-colors ${
                           currentCommunity.id === community.id
@@ -242,7 +242,7 @@ export default function ArtitecSideNav({
                   </div>
                   <div className="border-t border-gray-700 p-2">
                     <Link
-                      href="/homefeed"
+                      href="/feed"
                       onClick={() => setShowCommunitySwitcher(false)}
                       className="flex items-center gap-3 px-3 py-2 rounded-md text-sm text-gray-400 hover:bg-white/5 hover:text-white transition-colors"
                     >
@@ -270,7 +270,7 @@ export default function ArtitecSideNav({
             {allCommunities.map((community) => (
               <Link
                 key={community.id}
-                href={`/homefeed/profiles/community/${community.id}`}
+                href={`/profile/community/${community.id}`}
                 className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-3'} px-3 py-2 text-sm font-medium rounded-md transition-all group hover:text-white hover:bg-white/5`}
                 title={sidebarCollapsed ? community.name : undefined}
               >
@@ -307,7 +307,7 @@ export default function ArtitecSideNav({
             )}
             {currentCommunity && (
               <NavLink
-                href={`/homefeed/profiles/community/${currentCommunity.id}/messages`}
+                href={`/profile/community/${currentCommunity.id}/messages`}
                 icon={<Mail size={18} />}
                 collapsed={sidebarCollapsed}
               >
@@ -410,9 +410,9 @@ export default function ArtitecSideNav({
               {/* Admin Dashboard - only for community_admin */}
               {user?.role === 'community_admin' && currentCommunity?.id && (
                 <Link
-                  href={`/homefeed/profiles/community/${currentCommunity.id}/admin/dashboard`}
+                  href={`/profile/community/${currentCommunity.id}/admin/dashboard`}
                   onClick={(e) => {
-                    console.log('Admin Dashboard clicked, navigating to:', `/homefeed/profiles/community/${currentCommunity.id}/admin/dashboard`);
+                    console.log('Admin Dashboard clicked, navigating to:', `/profile/community/${currentCommunity.id}/admin/dashboard`);
                     console.log('currentCommunity:', currentCommunity);
                     setShowProfileMenu(false);
                   }}

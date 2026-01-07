@@ -1,0 +1,2417 @@
+'use client';
+
+/**
+ * MODERN BUILDER PROFILE PAGE
+ * New design with dark sidebar, clean header, and modern layout
+ * Customized for builder companies showcasing homes, communities, and portfolio
+ */
+
+import { useState, useEffect, useRef } from 'react';
+import { useParams, useRouter } from 'next/navigation';
+import { useAuth } from '@/contexts/AuthContext';
+import Image from 'next/image';
+import Link from 'next/link';
+import {
+  Camera,
+  Upload,
+  Check,
+  Globe,
+  MapPin,
+  Link as LinkIcon,
+  Hash,
+  Share2,
+  CheckCircle,
+  MoreHorizontal,
+  Hammer,
+  ArrowRight,
+  Star,
+  Scale,
+  Shield,
+  ShieldCheck,
+  Search,
+  Users,
+  Calendar,
+  Clock,
+  Image as ImageIcon,
+  Film,
+  Play,
+  Eye,
+  Download,
+  Tag,
+  X,
+  MapPinned,
+  TrendingUp,
+  Home,
+  Building,
+  Layers,
+  Bed,
+  Bath,
+  Maximize2,
+  DollarSign,
+  FileText,
+  CheckCircle2,
+  AlertCircle,
+  TreePine,
+  Waves,
+  Sparkles,
+  PlusCircle,
+  Mail,
+  Heart,
+  MessageCircle,
+  Send,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Volume2,
+  VolumeX,
+  Pause,
+  Award,
+  Briefcase,
+  Phone,
+  MessageSquare,
+  ExternalLink,
+  Filter,
+  Grid,
+  List,
+} from 'lucide-react';
+import BuilderSideNav from './components/BuilderSideNav';
+import BuilderHeader from './components/BuilderHeader';
+
+type Tab = 'feed' | 'home-plans' | 'available-homes' | 'communities' | 'about';
+
+interface BuilderHome {
+  id: string;
+  address: string;
+  community: string;
+  price: string;
+  beds: number;
+  baths: number;
+  sqft: string;
+  garage: number;
+  image: string;
+  status: 'available' | 'under-contract' | 'sold';
+  features: string[];
+  lotSize: string;
+  completionDate: string;
+}
+
+interface FloorPlan {
+  id: string;
+  name: string;
+  image: string;
+  sqft: string;
+  beds: number;
+  baths: number;
+  garage: number;
+  stories: number;
+  startingPrice: string;
+  description: string;
+  features: string[];
+}
+
+interface BuilderCommunity {
+  id: string;
+  name: string;
+  location: string;
+  image: string;
+  totalHomes: number;
+  availableHomes: number;
+  priceRange: string;
+  amenities: string[];
+  salesRep: {
+    name: string;
+    avatar: string;
+    phone: string;
+    email: string;
+  };
+}
+
+interface PortfolioProject {
+  id: string;
+  title: string;
+  community: string;
+  location: string;
+  image: string;
+  completionDate: Date;
+  homeCount: number;
+  description: string;
+  category: 'Residential' | 'Luxury' | 'Townhome' | 'Custom';
+}
+
+interface HomePlan {
+  id: string;
+  name: string;
+  image: string;
+  sqft: string;
+  beds: number;
+  baths: number;
+  garage: number;
+  stories: number;
+  lotSize: "45'" | "60'" | "65'";
+  startingPrice: string;
+  description: string;
+  features: string[];
+  availableCommunities: string[];
+}
+
+interface BuilderReview {
+  id: string;
+  homeowner: {
+    name: string;
+    avatar: string;
+    address: string;
+  };
+  rating: number;
+  date: Date;
+  review: string;
+  homeModel: string;
+  verified: boolean;
+}
+
+type PostType = 'new-listing' | 'promotion' | 'update' | 'open-house' | 'community-news';
+type AuthorType = 'builder' | 'sales-rep';
+
+interface BuilderPost {
+  id: string;
+  type: PostType;
+  author: {
+    type: AuthorType;
+    name: string;
+    avatar: string;
+    title: string;
+    phone?: string;
+    email?: string;
+  };
+  content: {
+    text: string;
+    images?: string[];
+    listing?: {
+      address: string;
+      community: string;
+      price: string;
+      beds: number;
+      baths: number;
+      sqft: string;
+      features: string[];
+    };
+    promotion?: {
+      title: string;
+      description: string;
+      validUntil: string;
+    };
+  };
+  timestamp: Date;
+  stats: {
+    likes: number;
+    comments: number;
+    shares: number;
+    views: number;
+  };
+  isLiked?: boolean;
+  isBookmarked?: boolean;
+}
+
+export default function BuilderProfilePage() {
+  const params = useParams();
+  const router = useRouter();
+  const { user, adminMode } = useAuth();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('light');
+  const [activeTab, setActiveTab] = useState<Tab>('feed');
+  const [isFollowing, setIsFollowing] = useState(false);
+  const [homeFilter, setHomeFilter] = useState<string>('all');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [homePlanCommunityFilter, setHomePlanCommunityFilter] = useState<string>('all');
+  const [reviewFilter, setReviewFilter] = useState<string>('all');
+  const [coverSlideIndex, setCoverSlideIndex] = useState(0);
+  const [isVideoPlaying, setIsVideoPlaying] = useState(false);
+  const [isVideoMuted, setIsVideoMuted] = useState(true);
+  const [showCarousel, setShowCarousel] = useState(false);
+  const [videoEnded, setVideoEnded] = useState(false);
+  const [videoPlayer, setVideoPlayer] = useState<any>(null);
+  const playerInitialized = useRef(false);
+  const [profileImage, setProfileImage] = useState<string | null>(null);
+  const [coverImages, setCoverImages] = useState<string[]>([]);
+  const [selectedCoverFiles, setSelectedCoverFiles] = useState<File[]>([]);
+  const [coverVideo, setCoverVideo] = useState<string | null>(null);
+  const [selectedVideoFile, setSelectedVideoFile] = useState<File | null>(null);
+  const profileInputRef = useRef<HTMLInputElement>(null);
+  const coverInputRef = useRef<HTMLInputElement>(null);
+  const videoInputRef = useRef<HTMLInputElement>(null);
+
+  // Theme classes
+  const themeClasses = {
+    mainBg: theme === 'light' ? 'bg-white' : 'bg-black',
+    containerBg: theme === 'light' ? 'bg-gray-50' : 'bg-zinc-950',
+    coverGradient: theme === 'light'
+      ? 'bg-gradient-to-t from-gray-50 via-gray-50/40 to-gray-900/30'
+      : 'bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-black/30',
+    avatarRing: theme === 'light' ? 'bg-white' : 'bg-zinc-950',
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    bodyText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
+    metaText: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    iconColor: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    emphasisText: theme === 'light' ? 'text-gray-900' : 'text-zinc-200',
+    cardBg: theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900/50 border-zinc-800',
+    tabBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-800',
+    tabBg: theme === 'light' ? 'bg-gray-50/95' : 'bg-zinc-950/95',
+    tabInactive: theme === 'light' ? 'text-gray-500 hover:text-gray-900' : 'text-zinc-500 hover:text-zinc-300',
+    buttonPrimary: theme === 'light'
+      ? 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200 hover:text-gray-900'
+      : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-800',
+  };
+
+  // Mock builder data - replace with actual API call
+  const getBuilderData = (id: string) => {
+    const builders: Record<string, any> = {
+      'BLD-1': {
+        id: 'BLD-1',
+        name: 'Perry Homes',
+        tagline: 'Building Dream Homes',
+        location: 'Greater Houston Area, TX',
+        category: 'Production Builder',
+        website: 'perryhomes.com',
+        email: 'info@perryhomes.com',
+        phone: '(281) 555-0100',
+        established: '1985',
+        description: `Perry Homes is a premier home builder in the Greater Houston Area, dedicated to creating exceptional living experiences for families across Southeast Texas. With nearly 40 years of experience, we have built over 5,400 homes and developed 42 thriving communities.
+
+Our commitment to quality craftsmanship, innovative design, and customer satisfaction has earned us 23 industry awards including Builder of the Year, Best Customer Service, and Excellence in Design. We specialize in energy-efficient homes featuring modern floor plans, premium finishes, and smart home technology.
+
+At Perry Homes, we don't just build houses—we create homes where families make lifelong memories. Our experienced team works closely with each homeowner to bring their vision to life, from initial design consultation through final walkthrough and beyond.`,
+        stats: {
+          homesBuilt: '5,420+',
+          communities: '42',
+          awards: '23',
+          rating: '4.8',
+          followers: '874',
+        },
+        coverType: 'video', // 'images' | 'video' | 'both'
+        coverImages: [
+          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=2564',
+          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2564',
+        ],
+        coverVideo: 'https://www.youtube.com/embed/V43L3yn_uUo?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&enablejsapi=1&hd=1&vq=hd1080&quality=highres',
+        coverVideoType: 'youtube', // 'youtube' | 'file'
+        avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop',
+        isActive: true,
+        ownerId: user?.id,
+        certifications: [
+          'EPA Energy Star Partner',
+          'National Association of Home Builders Member',
+          'Texas Association of Builders',
+          'BBB A+ Rating',
+        ],
+        specialties: [
+          'Energy-Efficient Homes',
+          'Smart Home Technology',
+          'Custom Design Options',
+          'First-Time Homebuyer Programs',
+          'Luxury Home Construction',
+        ],
+        contactInfo: {
+          headquarters: '3850 West Alabama Street, Suite 200, Houston, TX 77027',
+          hours: 'Monday - Saturday: 10AM - 6PM, Sunday: 12PM - 6PM',
+          salesOffice: '(281) 555-0100',
+          customerCare: '(281) 555-0101',
+        },
+      },
+    };
+
+    return builders[id] || builders['BLD-1'];
+  };
+
+  const builder = getBuilderData(params.id as string);
+
+  const canEdit = user?.id === builder.ownerId || (user?.role === 'community_admin' && adminMode);
+
+  // Authorization check - only allow builder role to access builder profiles
+  useEffect(() => {
+    if (user && user.role !== 'builder' && user.role !== 'community_admin') {
+      // Redirect non-builder users to home feed
+      router.push('/feed');
+    }
+  }, [user, router]);
+
+  // Return loading state while checking authorization
+  if (!user) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-brand-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Return unauthorized message if user is not a builder
+  if (user.role !== 'builder' && user.role !== 'community_admin') {
+    return null; // Will redirect in useEffect
+  }
+
+  // Handle profile image upload
+  const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfileImage(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Handle cover image upload
+  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      const filesArray = Array.from(files);
+      setSelectedCoverFiles(filesArray);
+      const newImages: string[] = [];
+      filesArray.forEach((file) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          newImages.push(reader.result as string);
+          if (newImages.length === files.length) {
+            setCoverImages(newImages);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  };
+
+  // Handle cover video upload
+  const handleCoverVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedVideoFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setCoverVideo(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Clear cover selections
+  const clearCoverSelections = () => {
+    setSelectedCoverFiles([]);
+    setCoverImages([]);
+    setSelectedVideoFile(null);
+    setCoverVideo(null);
+    if (coverInputRef.current) coverInputRef.current.value = '';
+    if (videoInputRef.current) videoInputRef.current.value = '';
+  };
+
+  // Load YouTube IFrame API
+  useEffect(() => {
+    if (builder.coverType === 'video' && builder.coverVideoType === 'youtube' && !playerInitialized.current) {
+      // Check if API is already loaded
+      if (!(window as any).YT) {
+        // Load YouTube IFrame API script
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        const firstScriptTag = document.getElementsByTagName('script')[0];
+        firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
+      }
+
+      // Extract video ID from URL
+      const videoId = 'V43L3yn_uUo';
+
+      // Create player when API is ready
+      const initPlayer = () => {
+        const playerElement = document.getElementById('youtube-cover-player');
+        if (playerElement && (window as any).YT && (window as any).YT.Player && !playerInitialized.current) {
+          try {
+            const player = new (window as any).YT.Player('youtube-cover-player', {
+              videoId: videoId,
+              playerVars: {
+                autoplay: 1,
+                mute: 1,
+                controls: 0,
+                rel: 0,
+                modestbranding: 1,
+                enablejsapi: 1,
+                hd: 1,
+                vq: 'hd1080',
+                playsinline: 1,
+              },
+              events: {
+                onReady: (event: any) => {
+                  event.target.playVideo();
+                },
+                onStateChange: (event: any) => {
+                  // When video ends (state 0), show carousel
+                  if (event.data === 0) {
+                    setShowCarousel(true);
+                    setVideoEnded(true);
+                  }
+                },
+              },
+            });
+            setVideoPlayer(player);
+            playerInitialized.current = true;
+          } catch (error) {
+            console.error('Error creating YouTube player:', error);
+          }
+        }
+      };
+
+      const timer = setTimeout(() => {
+        if ((window as any).YT && (window as any).YT.Player) {
+          initPlayer();
+        } else {
+          (window as any).onYouTubeIframeAPIReady = initPlayer;
+        }
+      }, 100);
+
+      return () => {
+        clearTimeout(timer);
+      };
+    }
+  }, [builder.coverType, builder.coverVideoType]);
+
+  // Auto-carousel effect when showing carousel
+  useEffect(() => {
+    if (showCarousel && builder.coverImages && builder.coverImages.length > 1) {
+      const interval = setInterval(() => {
+        setCoverSlideIndex((prev) => {
+          const nextIndex = prev === builder.coverImages.length - 1 ? 0 : prev + 1;
+          // After cycling through all images once, restart video
+          if (nextIndex === 0 && videoEnded) {
+            setTimeout(() => {
+              setShowCarousel(false);
+              setVideoEnded(false);
+              // Replay video if player exists
+              if (videoPlayer) {
+                videoPlayer.playVideo();
+              }
+            }, 3000); // Show first image for 3 seconds before restarting video
+          }
+          return nextIndex;
+        });
+      }, 4000); // Change image every 4 seconds
+
+      return () => clearInterval(interval);
+    }
+  }, [showCarousel, builder.coverImages, videoEnded, videoPlayer]);
+
+  // Mock portfolio projects
+  // Home Plans organized by lot size
+  const homePlans: HomePlan[] = [
+    // 45' Lot Plans
+    {
+      id: 'HP-45-1',
+      name: 'The Ashford',
+      image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+      sqft: '2,245',
+      beds: 3,
+      baths: 2.5,
+      garage: 2,
+      stories: 1,
+      lotSize: "45'",
+      startingPrice: '$385,900',
+      description: 'Charming single-story home perfect for first-time buyers and young families.',
+      features: ['Open Floor Plan', 'Covered Patio', 'Chef Kitchen', 'Walk-in Closets'],
+      availableCommunities: ['The Highlands', 'Oak Valley Estates', 'Riverstone'],
+    },
+    {
+      id: 'HP-45-2',
+      name: 'The Bellaire',
+      image: 'https://images.unsplash.com/photo-1600607686527-6fb886090705?w=800',
+      sqft: '2,580',
+      beds: 4,
+      baths: 2.5,
+      garage: 2,
+      stories: 2,
+      lotSize: "45'",
+      startingPrice: '$425,500',
+      description: 'Two-story design with spacious living areas and modern finishes.',
+      features: ['Game Room', 'Media Room Prep', 'Granite Countertops', 'Smart Home Package'],
+      availableCommunities: ['The Highlands', 'Riverstone'],
+    },
+    {
+      id: 'HP-45-3',
+      name: 'The Camden',
+      image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800',
+      sqft: '2,410',
+      beds: 4,
+      baths: 3,
+      garage: 2,
+      stories: 2,
+      lotSize: "45'",
+      startingPrice: '$415,000',
+      description: 'Family-friendly layout with dedicated home office space.',
+      features: ['Home Office', 'Upstairs Game Room', 'Covered Porch', 'Energy Efficient'],
+      availableCommunities: ['Oak Valley Estates', 'The Highlands'],
+    },
+    // 60' Lot Plans
+    {
+      id: 'HP-60-1',
+      name: 'The Devonshire',
+      image: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800',
+      sqft: '3,245',
+      beds: 4,
+      baths: 3.5,
+      garage: 3,
+      stories: 1,
+      lotSize: "60'",
+      startingPrice: '$545,900',
+      description: 'Expansive single-story with luxury master suite and gourmet kitchen.',
+      features: ['Luxury Master Suite', 'Gourmet Kitchen', 'Study', 'Extended Covered Patio'],
+      availableCommunities: ['The Highlands', 'Oak Valley Estates', 'Riverstone'],
+    },
+    {
+      id: 'HP-60-2',
+      name: 'The Ellsworth',
+      image: 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=800',
+      sqft: '3,680',
+      beds: 5,
+      baths: 4,
+      garage: 3,
+      stories: 2,
+      lotSize: "60'",
+      startingPrice: '$625,000',
+      description: 'Sophisticated two-story home with game room and media room.',
+      features: ['Media Room', 'Game Room', 'Chef Kitchen', 'Luxury Master Bath', 'Smart Home'],
+      availableCommunities: ['The Highlands', 'Riverstone'],
+    },
+    {
+      id: 'HP-60-3',
+      name: 'The Fairmont',
+      image: 'https://images.unsplash.com/photo-1613977257363-707ba9348227?w=800',
+      sqft: '3,420',
+      beds: 4,
+      baths: 3.5,
+      garage: 3,
+      stories: 2,
+      lotSize: "60'",
+      startingPrice: '$565,500',
+      description: 'Open-concept design with soaring ceilings and abundant natural light.',
+      features: ['Vaulted Ceilings', 'Bonus Room', 'Gourmet Kitchen', 'Outdoor Living'],
+      availableCommunities: ['Oak Valley Estates', 'Riverstone'],
+    },
+    {
+      id: 'HP-60-4',
+      name: 'The Georgetown',
+      image: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=800',
+      sqft: '3,560',
+      beds: 5,
+      baths: 3.5,
+      garage: 3,
+      stories: 2,
+      lotSize: "60'",
+      startingPrice: '$595,900',
+      description: 'Spacious family home with dedicated office and flex space.',
+      features: ['Home Office', 'Flex Space', 'Game Room', 'Covered Balcony'],
+      availableCommunities: ['The Highlands', 'Oak Valley Estates'],
+    },
+    // 65' Lot Plans
+    {
+      id: 'HP-65-1',
+      name: 'The Hartford',
+      image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
+      sqft: '4,125',
+      beds: 5,
+      baths: 4.5,
+      garage: 3,
+      stories: 2,
+      lotSize: "65'",
+      startingPrice: '$725,000',
+      description: 'Premier luxury home with resort-style master suite and entertainment spaces.',
+      features: ['Resort Master Suite', 'Media Room', 'Game Room', 'Outdoor Kitchen Prep', 'Wine Room'],
+      availableCommunities: ['The Highlands', 'Oak Valley Estates'],
+    },
+    {
+      id: 'HP-65-2',
+      name: 'The Kensington',
+      image: 'https://images.unsplash.com/photo-1600607687644-c7171b42498b?w=800',
+      sqft: '4,380',
+      beds: 6,
+      baths: 5,
+      garage: 3,
+      stories: 2,
+      lotSize: "65'",
+      startingPrice: '$795,500',
+      description: 'Grand estate home with multiple living areas and premium upgrades throughout.',
+      features: ['Dual Master Suites', 'Butler Pantry', 'Game Room', 'Media Room', 'Mud Room'],
+      availableCommunities: ['The Highlands', 'Riverstone'],
+    },
+    {
+      id: 'HP-65-3',
+      name: 'The Lexington',
+      image: 'https://images.unsplash.com/photo-1600607687920-4e2a09cf159d?w=800',
+      sqft: '3,985',
+      beds: 5,
+      baths: 4.5,
+      garage: 3,
+      stories: 1,
+      lotSize: "65'",
+      startingPrice: '$685,900',
+      description: 'Luxurious single-story living with grand entertaining spaces.',
+      features: ['Open Concept', 'Study', 'Bonus Room', 'Outdoor Living', 'Premium Finishes'],
+      availableCommunities: ['Oak Valley Estates', 'Riverstone'],
+    },
+  ];
+
+  const portfolioProjects: PortfolioProject[] = [
+    {
+      id: '1',
+      title: 'Lakeside Estates',
+      community: 'Lakeside Estates',
+      location: 'Katy, TX',
+      image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+      completionDate: new Date('2024-06-15'),
+      homeCount: 147,
+      description: 'Luxury lakefront community featuring custom homes with premium finishes and resort-style amenities.',
+      category: 'Luxury',
+    },
+    {
+      id: '2',
+      title: 'Meadowbrook Village',
+      community: 'Meadowbrook Village',
+      location: 'Sugar Land, TX',
+      image: 'https://images.unsplash.com/photo-1600607686527-6fb886090705?w=800',
+      completionDate: new Date('2024-03-20'),
+      homeCount: 234,
+      description: 'Family-friendly master-planned community with top-rated schools and parks.',
+      category: 'Residential',
+    },
+    {
+      id: '3',
+      title: 'The Highlands at Cedar Creek',
+      community: 'Cedar Creek Highlands',
+      location: 'The Woodlands, TX',
+      image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800',
+      completionDate: new Date('2023-11-10'),
+      homeCount: 189,
+      description: 'Upscale residential development with modern architecture and green spaces.',
+      category: 'Residential',
+    },
+    {
+      id: '4',
+      title: 'Sunset Ridge Townhomes',
+      community: 'Sunset Ridge',
+      location: 'Pearland, TX',
+      image: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800',
+      completionDate: new Date('2024-01-05'),
+      homeCount: 76,
+      description: 'Contemporary townhome community perfect for young professionals and families.',
+      category: 'Townhome',
+    },
+  ];
+
+  // Mock available homes
+  const availableHomes: BuilderHome[] = [
+    {
+      id: '1',
+      address: '123 Highland Drive',
+      community: 'The Highlands',
+      price: '$485,900',
+      beds: 4,
+      baths: 3,
+      sqft: '3,245',
+      garage: 2,
+      image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+      status: 'available',
+      features: ['Smart Home', 'Energy Star', 'Granite Countertops', 'Hardwood Floors'],
+      lotSize: "60'",
+      completionDate: 'Ready Now',
+    },
+    {
+      id: '2',
+      address: '456 Oakmont Circle',
+      community: 'Oak Valley Estates',
+      price: '$529,000',
+      beds: 5,
+      baths: 3.5,
+      sqft: '3,680',
+      garage: 3,
+      image: 'https://images.unsplash.com/photo-1600607686527-6fb886090705?w=800',
+      status: 'available',
+      features: ['Media Room', 'Game Room', 'Chef Kitchen', 'Master Suite'],
+      lotSize: "60'",
+      completionDate: 'February 2025',
+    },
+    {
+      id: '3',
+      address: '789 Maple Ridge Lane',
+      community: 'Meadowbrook',
+      price: '$412,500',
+      beds: 3,
+      baths: 2.5,
+      sqft: '2,890',
+      garage: 2,
+      image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800',
+      status: 'under-contract',
+      features: ['Open Floor Plan', 'Study', 'Covered Patio', 'Upgraded Appliances'],
+      lotSize: "45'",
+      completionDate: 'January 2025',
+    },
+    {
+      id: '4',
+      address: '321 Willow Creek Drive',
+      community: 'Lakeside Estates',
+      price: '$675,000',
+      beds: 5,
+      baths: 4.5,
+      sqft: '4,520',
+      garage: 3,
+      image: 'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800',
+      status: 'available',
+      features: ['Pool Ready Yard', 'Wine Cellar', 'Butler Pantry', 'Guest Suite'],
+      lotSize: "65'",
+      completionDate: 'March 2025',
+    },
+  ];
+
+  // Mock floor plans
+  const floorPlans: FloorPlan[] = [
+    {
+      id: '1',
+      name: 'The Savannah',
+      image: 'https://images.unsplash.com/photo-1600585154526-990dced4db0d?w=800',
+      sqft: '3,245',
+      beds: 4,
+      baths: 3,
+      garage: 2,
+      stories: 2,
+      startingPrice: '$475,000',
+      description: 'Popular two-story design with open concept living, spacious master suite, and flex room.',
+      features: ['Open Floor Plan', 'Master Down', 'Game Room', 'Study', 'Covered Patio'],
+    },
+    {
+      id: '2',
+      name: 'The Ashton',
+      image: 'https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=800',
+      sqft: '3,680',
+      beds: 5,
+      baths: 3.5,
+      garage: 3,
+      stories: 2,
+      startingPrice: '$515,000',
+      description: 'Spacious family home with media room, chef kitchen, and luxury master retreat.',
+      features: ['Media Room', 'Chef Kitchen', 'Butler Pantry', 'Game Room', 'Extended Patio'],
+    },
+    {
+      id: '3',
+      name: 'The Madison',
+      image: 'https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?w=800',
+      sqft: '2,890',
+      beds: 3,
+      baths: 2.5,
+      garage: 2,
+      stories: 1,
+      startingPrice: '$395,000',
+      description: 'Single-story living at its finest with split bedroom layout and open living space.',
+      features: ['Single Story', 'Split Bedrooms', 'Office', 'Breakfast Nook', 'Mud Room'],
+    },
+    {
+      id: '4',
+      name: 'The Wellington',
+      image: 'https://images.unsplash.com/photo-1600573472592-401b489a3cdc?w=800',
+      sqft: '4,520',
+      beds: 5,
+      baths: 4.5,
+      garage: 3,
+      stories: 2,
+      startingPrice: '$645,000',
+      description: 'Luxury estate home with resort-style master, wine cellar, and outdoor living.',
+      features: ['Wine Cellar', 'Master Retreat', 'Guest Suite', 'Exercise Room', 'Outdoor Kitchen'],
+    },
+  ];
+
+  // Mock communities
+  const builderCommunities: BuilderCommunity[] = [
+    {
+      id: '1',
+      name: 'The Highlands',
+      location: 'Spring, TX',
+      image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800',
+      totalHomes: 250,
+      availableHomes: 23,
+      priceRange: '$425K - $595K',
+      amenities: ['Pool', 'Clubhouse', 'Playground', 'Walking Trails', 'Dog Park'],
+      salesRep: {
+        name: 'Jennifer Martinez',
+        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
+        phone: '(281) 555-0150',
+        email: 'j.martinez@perryhomes.com',
+      },
+    },
+    {
+      id: '2',
+      name: 'Oak Valley Estates',
+      location: 'Cypress, TX',
+      image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800',
+      totalHomes: 180,
+      availableHomes: 15,
+      priceRange: '$485K - $675K',
+      amenities: ['Resort Pool', 'Fitness Center', 'Tennis Courts', 'Community Garden'],
+      salesRep: {
+        name: 'Michael Chen',
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
+        phone: '(281) 555-0151',
+        email: 'm.chen@perryhomes.com',
+      },
+    },
+    {
+      id: '3',
+      name: 'Meadowbrook Village',
+      location: 'League City, TX',
+      image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
+      totalHomes: 320,
+      availableHomes: 42,
+      priceRange: '$395K - $525K',
+      amenities: ['Splash Pad', 'Parks', 'Event Lawn', 'BBQ Areas', 'Sport Court'],
+      salesRep: {
+        name: 'Sarah Johnson',
+        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop',
+        phone: '(281) 555-0152',
+        email: 's.johnson@perryhomes.com',
+      },
+    },
+  ];
+
+  // Mock reviews
+  const builderReviews: BuilderReview[] = [
+    {
+      id: '1',
+      homeowner: {
+        name: 'Sarah & John Miller',
+        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
+        address: 'The Highlands',
+      },
+      rating: 5,
+      date: new Date('2024-11-20'),
+      review: 'Perry Homes exceeded our expectations in every way! From the initial design consultation to the final walkthrough, their team was professional, responsive, and dedicated to making our dream home a reality. The quality of craftsmanship is outstanding, and we love our new home!',
+      homeModel: 'The Savannah',
+      verified: true,
+    },
+    {
+      id: '2',
+      homeowner: {
+        name: 'Michael & Jennifer Chen',
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
+        address: 'Oak Valley Estates',
+      },
+      rating: 5,
+      date: new Date('2024-10-15'),
+      review: 'We couldn\'t be happier with our Perry home! The attention to detail, modern finishes, and energy-efficient features make it perfect for our family. The customer service team was amazing throughout the entire process.',
+      homeModel: 'The Ashton',
+      verified: true,
+    },
+    {
+      id: '3',
+      homeowner: {
+        name: 'David & Amanda Rodriguez',
+        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop',
+        address: 'Meadowbrook Village',
+      },
+      rating: 4,
+      date: new Date('2024-09-28'),
+      review: 'Great experience building with Perry Homes. The process was smooth, and they were very accommodating with our custom requests. Minor delays during construction, but overall very satisfied with our beautiful new home.',
+      homeModel: 'The Madison',
+      verified: true,
+    },
+    {
+      id: '4',
+      homeowner: {
+        name: 'Robert & Lisa Thompson',
+        avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop',
+        address: 'Lakeside Estates',
+      },
+      rating: 5,
+      date: new Date('2024-08-12'),
+      review: 'Building our luxury home with Perry was an incredible experience. Their design team helped us create exactly what we envisioned, and the build quality is exceptional. We love showing off our home to friends and family!',
+      homeModel: 'The Wellington',
+      verified: true,
+    },
+  ];
+
+  // Mock posts feed
+  const builderPosts: BuilderPost[] = [
+    {
+      id: '1',
+      type: 'new-listing',
+      author: {
+        type: 'sales-rep',
+        name: 'Jennifer Martinez',
+        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
+        title: 'Sales Representative',
+        phone: '(281) 555-0150',
+        email: 'j.martinez@perryhomes.com',
+      },
+      content: {
+        text: 'Exciting new listing in The Highlands! This stunning 4-bedroom home features modern finishes, a gourmet kitchen, and a resort-style backyard. Perfect for families looking for luxury living in Spring, TX.',
+        images: [
+          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?w=800',
+          'https://images.unsplash.com/photo-1600607686527-6fb886090705?w=800',
+        ],
+        listing: {
+          address: '123 Highland Drive',
+          community: 'The Highlands, Spring TX',
+          price: '$485,900',
+          beds: 4,
+          baths: 3,
+          sqft: '3,245',
+          features: ['Smart Home', 'Energy Star', 'Granite Countertops', 'Hardwood Floors'],
+        },
+      },
+      timestamp: new Date('2024-12-28T10:30:00'),
+      stats: {
+        likes: 47,
+        comments: 12,
+        shares: 8,
+        views: 342,
+      },
+      isLiked: false,
+      isBookmarked: false,
+    },
+    {
+      id: '2',
+      type: 'promotion',
+      author: {
+        type: 'builder',
+        name: 'Perry Homes',
+        avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop',
+        title: 'Home Builder',
+      },
+      content: {
+        text: 'Limited Time Offer! Get $15,000 in design upgrades when you purchase a home in Oak Valley Estates before December 31st. Upgrade your kitchen, bathrooms, flooring, and more!',
+        images: ['https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?w=800'],
+        promotion: {
+          title: '$15,000 Design Upgrades',
+          description: 'Choose from premium countertops, hardwood floors, upgraded appliances, and designer lighting packages.',
+          validUntil: 'December 31, 2024',
+        },
+      },
+      timestamp: new Date('2024-12-27T14:15:00'),
+      stats: {
+        likes: 89,
+        comments: 23,
+        shares: 34,
+        views: 567,
+      },
+      isLiked: true,
+      isBookmarked: true,
+    },
+    {
+      id: '3',
+      type: 'community-news',
+      author: {
+        type: 'builder',
+        name: 'Perry Homes',
+        avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop',
+        title: 'Home Builder',
+      },
+      content: {
+        text: 'We\'re thrilled to announce that Meadowbrook Village has been awarded "Community of the Year" by the Greater Houston Builders Association! Thank you to all our homeowners for making this community amazing.',
+        images: ['https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800'],
+      },
+      timestamp: new Date('2024-12-25T16:45:00'),
+      stats: {
+        likes: 124,
+        comments: 31,
+        shares: 22,
+        views: 678,
+      },
+      isLiked: true,
+      isBookmarked: false,
+    },
+    {
+      id: '4',
+      type: 'new-listing',
+      author: {
+        type: 'sales-rep',
+        name: 'Sarah Johnson',
+        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop',
+        title: 'Sales Representative',
+        phone: '(281) 555-0152',
+        email: 's.johnson@perryhomes.com',
+      },
+      content: {
+        text: 'Just listed! Beautiful single-story home in Meadowbrook Village. Open floor plan, spacious master suite, and a large backyard perfect for entertaining. Move-in ready!',
+        images: ['https://images.unsplash.com/photo-1600585154340-be6161a56a0c?w=800'],
+        listing: {
+          address: '789 Maple Ridge Lane',
+          community: 'Meadowbrook Village, League City TX',
+          price: '$412,500',
+          beds: 3,
+          baths: 2.5,
+          sqft: '2,890',
+          features: ['Open Floor Plan', 'Study', 'Covered Patio', 'Upgraded Appliances'],
+        },
+      },
+      timestamp: new Date('2024-12-24T11:20:00'),
+      stats: {
+        likes: 38,
+        comments: 9,
+        shares: 6,
+        views: 289,
+      },
+      isLiked: false,
+      isBookmarked: true,
+    },
+  ];
+
+  const getPostTypeLabel = (type: PostType) => {
+    const labels = {
+      'new-listing': 'New Listing',
+      'promotion': 'Promotion',
+      'update': 'Update',
+      'open-house': 'Open House',
+      'community-news': 'Community News',
+    };
+    return labels[type];
+  };
+
+  const getPostTypeColor = (type: PostType) => {
+    const colors = {
+      'new-listing': 'bg-blue-100 text-blue-700',
+      'promotion': 'bg-purple-100 text-purple-700',
+      'update': 'bg-green-100 text-green-700',
+      'open-house': 'bg-orange-100 text-orange-700',
+      'community-news': 'bg-yellow-100 text-yellow-700',
+    };
+    return colors[type];
+  };
+
+  const formatTimestamp = (date: Date) => {
+    const now = new Date();
+    const diff = now.getTime() - date.getTime();
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    const minutes = Math.floor(diff / (1000 * 60));
+
+    if (days > 0) return `${days}d ago`;
+    if (hours > 0) return `${hours}h ago`;
+    if (minutes > 0) return `${minutes}m ago`;
+    return 'Just now';
+  };
+
+  const handleTabClick = (tab: Tab) => {
+    setActiveTab(tab);
+  };
+
+  return (
+    <div className="flex h-screen overflow-hidden bg-white">
+      <BuilderSideNav
+        user={user}
+        currentBuilder={{
+          id: builder.id,
+          name: builder.name,
+          location: builder.location,
+          avatar: builder.avatar,
+        }}
+        collapsed={sidebarCollapsed}
+        onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+      />
+
+      <div className={`flex-1 flex flex-col min-w-0 ${themeClasses.containerBg}`}>
+        <main className={`flex-1 flex flex-col h-full overflow-hidden ${themeClasses.mainBg} relative`}>
+          {/* Top Navigation */}
+          <header className="absolute top-0 left-0 right-0 z-30 h-16 px-8 flex items-center justify-between pointer-events-none">
+            <div className="flex items-center gap-2 pointer-events-auto">
+              <Link
+                href="/feed"
+                className="w-8 h-8 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+              >
+                <ChevronLeft size={16} />
+              </Link>
+              <span className="text-sm text-white/80 font-medium drop-shadow-md">Builders</span>
+            </div>
+
+            <div className="flex items-center gap-3 pointer-events-auto">
+              <button
+                onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
+                className="px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 text-white rounded-full text-xs font-medium hover:bg-zinc-800 transition-colors"
+                title="Toggle Theme"
+              >
+                {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
+              </button>
+              <div className="relative">
+                <Search size={16} className="absolute left-3 top-2.5 text-zinc-400" />
+                <input
+                  type="text"
+                  placeholder="Search builders..."
+                  className="bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
+                />
+              </div>
+              <button className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors">
+                <Building size={16} />
+              </button>
+            </div>
+          </header>
+
+        <div className="flex-1 overflow-y-auto">
+          {/* Enhanced Cover Section - Carousel/Video */}
+          <div className="h-96 w-full bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 relative overflow-hidden group border-b-2 border-brand-400">
+            {/* YouTube Video Player - Always in DOM, visibility toggled */}
+            {!coverVideo && builder.coverType === 'video' && builder.coverVideoType === 'youtube' && (
+              <div
+                id="youtube-cover-player"
+                className={`absolute inset-0 w-full h-full pointer-events-none opacity-85 transition-opacity duration-500 ${
+                  showCarousel ? 'opacity-0 invisible' : 'opacity-85 visible'
+                }`}
+                style={{ backgroundColor: '#000' }}
+              />
+            )}
+
+            {/* Uploaded Video Player */}
+            {coverVideo && (
+              <div className={`absolute inset-0 transition-opacity duration-500 ${
+                showCarousel ? 'opacity-0 invisible' : 'opacity-85 visible'
+              }`}>
+                <video
+                  src={coverVideo}
+                  className="w-full h-full object-cover"
+                  controls
+                  autoPlay
+                  muted
+                  loop
+                />
+              </div>
+            )}
+
+            {/* Image Carousel - Always in DOM, visibility toggled */}
+            <div className={`absolute inset-0 transition-opacity duration-500 ${
+              showCarousel ? 'opacity-100 visible' : 'opacity-0 invisible'
+            }`}>
+              {(coverImages.length > 0 ? coverImages : builder.coverImages)?.map((image: string, index: number) => (
+                <div
+                  key={index}
+                  className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ${
+                    index === coverSlideIndex ? 'opacity-60' : 'opacity-0'
+                  }`}
+                  style={{ backgroundImage: `url('${image}')` }}
+                />
+              ))}
+
+              {/* Carousel Navigation Arrows */}
+              {builder.coverImages && builder.coverImages.length > 1 && (
+                <>
+                  <button
+                    onClick={() => setCoverSlideIndex((prev) =>
+                      prev === 0 ? builder.coverImages.length - 1 : prev - 1
+                    )}
+                    className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                  >
+                    <ChevronLeft size={24} />
+                  </button>
+                  <button
+                    onClick={() => setCoverSlideIndex((prev) =>
+                      prev === builder.coverImages.length - 1 ? 0 : prev + 1
+                    )}
+                    className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                  >
+                    <ChevronRight size={24} />
+                  </button>
+                </>
+              )}
+
+              {/* Carousel Dots Indicator */}
+              {builder.coverImages && builder.coverImages.length > 1 && (
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-20">
+                  {builder.coverImages.map((_: any, index: number) => (
+                    <button
+                      key={index}
+                      onClick={() => setCoverSlideIndex(index)}
+                      className={`transition-all rounded-full pointer-events-auto ${
+                        index === coverSlideIndex
+                          ? 'w-8 h-2 bg-white'
+                          : 'w-2 h-2 bg-white/50 hover:bg-white/75'
+                      }`}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Skip to Carousel Button */}
+            {!showCarousel && builder.coverType === 'video' && (
+              <div className="absolute top-4 right-4 flex gap-2 z-20 pointer-events-auto">
+                <button
+                  onClick={() => {
+                    setShowCarousel(true);
+                    setVideoEnded(true);
+                  }}
+                  className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 flex items-center gap-2 transition-colors"
+                >
+                  <ImageIcon size={14} />
+                  View Photos
+                </button>
+              </div>
+            )}
+
+            {/* Back to Video Button */}
+            {showCarousel && builder.coverType === 'video' && videoEnded && (
+              <div className="absolute top-4 right-4 flex gap-2 z-20 pointer-events-auto">
+                <button
+                  onClick={() => {
+                    setShowCarousel(false);
+                    setVideoEnded(false);
+                    // Replay video if player exists
+                    if (videoPlayer) {
+                      videoPlayer.playVideo();
+                    }
+                  }}
+                  className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 flex items-center gap-2 transition-colors"
+                >
+                  <Play size={14} />
+                  Play Video
+                </button>
+              </div>
+            )}
+
+            {/* Gradient Overlay */}
+            <div className={`absolute inset-0 ${themeClasses.coverGradient} pointer-events-none`} />
+
+            {/* Edit Button */}
+            {canEdit && (
+              <>
+                {/* File Inputs */}
+                <input
+                  ref={coverInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  onChange={handleCoverImageChange}
+                  className="hidden"
+                />
+                <input
+                  ref={videoInputRef}
+                  type="file"
+                  accept="video/*"
+                  onChange={handleCoverVideoChange}
+                  className="hidden"
+                />
+
+                {/* Edit Buttons */}
+                <div className="absolute bottom-4 right-4 flex gap-2 z-20 pointer-events-auto">
+                  <button
+                    onClick={() => coverInputRef.current?.click()}
+                    className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors"
+                  >
+                    <Camera size={14} />
+                    Add Photos
+                  </button>
+                  <button
+                    onClick={() => videoInputRef.current?.click()}
+                    className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors"
+                  >
+                    <Film size={14} />
+                    Add Video
+                  </button>
+                </div>
+
+                {/* Selected Files Preview */}
+                {(selectedCoverFiles.length > 0 || selectedVideoFile) && (
+                  <div className="absolute top-4 right-4 bg-white/95 backdrop-blur-md rounded-lg shadow-lg p-3 max-w-xs z-20 pointer-events-auto">
+                    <div className="flex items-center justify-between mb-2">
+                      <h4 className="text-xs font-semibold text-gray-900">Selected Files</h4>
+                      <button
+                        onClick={clearCoverSelections}
+                        className="text-gray-400 hover:text-gray-600 transition-colors"
+                      >
+                        <X size={14} />
+                      </button>
+                    </div>
+
+                    {selectedCoverFiles.length > 0 && (
+                      <div className="mb-2">
+                        <div className="flex items-center gap-2 text-xs text-gray-600 mb-1">
+                          <ImageIcon size={12} />
+                          <span className="font-medium">{selectedCoverFiles.length} Image{selectedCoverFiles.length > 1 ? 's' : ''}</span>
+                        </div>
+                        <div className="space-y-1 max-h-32 overflow-y-auto">
+                          {selectedCoverFiles.map((file, idx) => (
+                            <div key={idx} className="text-xs text-gray-500 truncate bg-gray-50 px-2 py-1 rounded">
+                              {file.name}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {selectedVideoFile && (
+                      <div>
+                        <div className="flex items-center gap-2 text-xs text-gray-600 mb-1">
+                          <Film size={12} />
+                          <span className="font-medium">Video</span>
+                        </div>
+                        <div className="text-xs text-gray-500 truncate bg-gray-50 px-2 py-1 rounded">
+                          {selectedVideoFile.name}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+
+          {/* Profile Info Container */}
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className={`relative -mt-20 ${themeClasses.cardBg} border rounded-xl shadow-xl p-6`}>
+              <div className="flex flex-col md:flex-row md:items-center gap-6">
+                {/* Avatar */}
+                <div className="relative group">
+                  <div className={`w-40 h-40 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
+                    <div className="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
+                      {profileImage || builder.avatar ? (
+                        <Image
+                          src={profileImage || builder.avatar}
+                          alt={builder.name}
+                          fill
+                          className="object-cover"
+                        />
+                      ) : (
+                        <Hammer size={48} className="text-white" />
+                      )}
+                      {canEdit && (
+                        <>
+                          <input
+                            ref={profileInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={handleProfileImageChange}
+                            className="hidden"
+                          />
+                          <div
+                            onClick={() => profileInputRef.current?.click()}
+                            className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+                          >
+                            <Upload size={24} />
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  {builder.isActive && (
+                    <div
+                      className={`absolute -bottom-2 -right-2 w-10 h-10 bg-green-500 border-4 ${themeClasses.avatarRing === 'bg-white' ? 'border-white' : 'border-zinc-950'} rounded-full flex items-center justify-center text-white shadow-sm`}
+                      title="Active"
+                    >
+                      <Check size={16} />
+                    </div>
+                  )}
+                </div>
+
+                {/* Text Info */}
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div className="min-w-0">
+                      <h1 className={`text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-1`}>
+                        {builder.name}
+                      </h1>
+                      <p className={`${themeClasses.metaText} font-medium text-sm flex items-center gap-2 flex-wrap`}>
+                        <Globe size={14} />
+                        {builder.tagline}
+                        <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
+                        <span>created {builder.established}</span>
+                        <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
+                        <Heart size={14} className="text-red-500" />
+                        <span>{`${builder.stats.followers || '0'} followers`}</span>
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3 flex-shrink-0">
+                      <button className={`px-4 py-2 border rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${themeClasses.buttonPrimary}`}>
+                        <Share2 size={16} />
+                        Share
+                      </button>
+                      <button
+                        onClick={() => setIsFollowing(!isFollowing)}
+                        className={`px-4 py-2 rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${
+                          isFollowing
+                            ? 'bg-gray-900 text-white hover:bg-gray-800'
+                            : themeClasses.buttonPrimary
+                        }`}
+                      >
+                        <CheckCircle size={16} />
+                        {isFollowing ? 'Joined' : 'Join'}
+                      </button>
+                      <button className={`p-2 border rounded-md transition-all ${themeClasses.buttonPrimary}`}>
+                        <MoreHorizontal size={18} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+            {/* Tabs */}
+            <div className={`border-b ${themeClasses.tabBorder} mb-8 sticky top-0 ${themeClasses.tabBg} backdrop-blur z-20`}>
+              <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
+                <TabLink active={activeTab === 'feed'} onClick={() => handleTabClick('feed')} badge={builderPosts.length}>
+                  Feed
+                </TabLink>
+                <TabLink active={activeTab === 'about'} onClick={() => handleTabClick('about')}>
+                  About
+                </TabLink>
+                <TabLink active={activeTab === 'home-plans'} onClick={() => handleTabClick('home-plans')} badge={homePlans.length}>
+                  Home Plans
+                </TabLink>
+                <TabLink active={activeTab === 'available-homes'} onClick={() => handleTabClick('available-homes')} badge={availableHomes.filter(h => h.status === 'available').length}>
+                  Available Homes
+                </TabLink>
+                <TabLink active={activeTab === 'communities'} onClick={() => handleTabClick('communities')}>
+                  Communities
+                </TabLink>
+              </div>
+            </div>
+
+            {/* Tab Content */}
+            {/* Feed Tab */}
+            {activeTab === 'feed' && (
+              <div>
+                <div className="mb-8">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Latest Updates</h2>
+                  <p className="text-gray-600">News, listings, and updates from Perry Homes and our sales team</p>
+                </div>
+
+                <div className="space-y-6">
+                  {builderPosts.map((post) => (
+                    <div key={post.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                      {/* Post Header */}
+                      <div className="p-6 pb-4">
+                        <div className="flex items-start gap-4">
+                          <div className="relative w-12 h-12 rounded-full overflow-hidden flex-shrink-0">
+                            <Image
+                              src={post.author.avatar}
+                              alt={post.author.name}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-4">
+                              <div>
+                                <h3 className="font-bold text-gray-900">{post.author.name}</h3>
+                                <p className="text-sm text-gray-600">{post.author.title}</p>
+                                <div className="flex items-center gap-2 mt-1">
+                                  <span className="text-xs text-gray-500">{formatTimestamp(post.timestamp)}</span>
+                                  <span className="w-1 h-1 bg-gray-300 rounded-full" />
+                                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getPostTypeColor(post.type)}`}>
+                                    {getPostTypeLabel(post.type)}
+                                  </span>
+                                </div>
+                              </div>
+                              {post.author.type === 'sales-rep' && post.author.phone && (
+                                <div className="flex gap-2">
+                                  <a
+                                    href={`tel:${post.author.phone}`}
+                                    className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                                    title="Call"
+                                  >
+                                    <Phone size={16} className="text-gray-600" />
+                                  </a>
+                                  <a
+                                    href={`mailto:${post.author.email}`}
+                                    className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                                    title="Email"
+                                  >
+                                    <Mail size={16} className="text-gray-600" />
+                                  </a>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Post Content */}
+                      <div className="px-6 pb-4">
+                        <p className="text-gray-800 whitespace-pre-line">{post.content.text}</p>
+                      </div>
+
+                      {/* Images */}
+                      {post.content.images && post.content.images.length > 0 && (
+                        <div className={`grid gap-2 ${post.content.images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                          {post.content.images.map((image, idx) => (
+                            <div key={idx} className="relative h-64">
+                              <Image
+                                src={image}
+                                alt={`Post image ${idx + 1}`}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Listing Details */}
+                      {post.content.listing && (
+                        <div className="mx-6 my-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                          <div className="flex items-start justify-between mb-3">
+                            <div>
+                              <h4 className="font-bold text-gray-900 mb-1">{post.content.listing.address}</h4>
+                              <div className="flex items-center gap-1.5 text-sm text-gray-600">
+                                <MapPin size={14} />
+                                <span>{post.content.listing.community}</span>
+                              </div>
+                            </div>
+                            <div className="text-right">
+                              <div className="text-2xl font-bold text-gray-900">{post.content.listing.price}</div>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-3 gap-4 py-3 border-t border-gray-200 mb-3">
+                            <div className="text-center">
+                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
+                                <Bed size={16} />
+                                <span className="font-semibold">{post.content.listing.beds}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">Bedrooms</p>
+                            </div>
+                            <div className="text-center">
+                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
+                                <Bath size={16} />
+                                <span className="font-semibold">{post.content.listing.baths}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">Bathrooms</p>
+                            </div>
+                            <div className="text-center">
+                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
+                                <Maximize2 size={16} />
+                                <span className="font-semibold">{post.content.listing.sqft}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">Sq Ft</p>
+                            </div>
+                          </div>
+                          <div className="flex flex-wrap gap-2">
+                            {post.content.listing.features.map((feature, idx) => (
+                              <span key={idx} className="bg-white text-gray-700 px-3 py-1 rounded-full text-xs border border-gray-200">
+                                {feature}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Promotion Details */}
+                      {post.content.promotion && (
+                        <div className="mx-6 my-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Tag className="text-purple-600" size={18} />
+                            <h4 className="font-bold text-purple-900">{post.content.promotion.title}</h4>
+                          </div>
+                          <p className="text-gray-700 mb-3">{post.content.promotion.description}</p>
+                          <div className="flex items-center gap-2 text-sm text-purple-700">
+                            <Calendar size={14} />
+                            <span>Valid until {post.content.promotion.validUntil}</span>
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Post Actions */}
+                      <div className="px-6 py-4 border-t border-gray-100">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1 text-sm text-gray-500">
+                            <Eye size={14} />
+                            <span>{post.stats.views} views</span>
+                          </div>
+                          <div className="flex items-center gap-6">
+                            <button className={`flex items-center gap-2 text-sm font-medium transition-colors ${post.isLiked ? 'text-red-600' : 'text-gray-600 hover:text-red-600'}`}>
+                              <Heart size={18} fill={post.isLiked ? 'currentColor' : 'none'} />
+                              <span>{post.stats.likes}</span>
+                            </button>
+                            <button className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
+                              <MessageCircle size={18} />
+                              <span>{post.stats.comments}</span>
+                            </button>
+                            <button className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">
+                              <Share2 size={18} />
+                              <span>{post.stats.shares}</span>
+                            </button>
+                            <button className={`flex items-center gap-2 text-sm font-medium transition-colors ${post.isBookmarked ? 'text-yellow-600' : 'text-gray-600 hover:text-yellow-600'}`}>
+                              <Bookmark size={18} fill={post.isBookmarked ? 'currentColor' : 'none'} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Home Plans Tab */}
+            {activeTab === 'home-plans' && (
+              <div>
+                <div className="mb-6 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Home Plans by Lot Size</h2>
+                    <p className="text-gray-600">Explore our collection of thoughtfully designed floor plans across Houston area communities</p>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <Filter size={18} className="text-gray-400" />
+                    <select
+                      value={homePlanCommunityFilter}
+                      onChange={(e) => setHomePlanCommunityFilter(e.target.value)}
+                      className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    >
+                      <option value="all">All Communities</option>
+                      <option value="The Highlands">The Highlands</option>
+                      <option value="Oak Valley Estates">Oak Valley Estates</option>
+                      <option value="Riverstone">Riverstone</option>
+                    </select>
+                  </div>
+                </div>
+
+                {/* Filter plans by community */}
+                {['45\'', '60\'', '65\''].map((lotSize) => {
+                  const filteredPlans = homePlans.filter(plan =>
+                    plan.lotSize === lotSize &&
+                    (homePlanCommunityFilter === 'all' || plan.availableCommunities.includes(homePlanCommunityFilter))
+                  );
+
+                  if (filteredPlans.length === 0) return null;
+
+                  return (
+                    <div key={lotSize} className="mb-12">
+                      <div className="mb-6">
+                        <h3 className="text-xl font-bold text-gray-900 mb-1">{lotSize} Lot Plans</h3>
+                        <p className="text-sm text-gray-600">{filteredPlans.length} plan{filteredPlans.length !== 1 ? 's' : ''} available</p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {filteredPlans.map((plan) => (
+                          <div key={plan.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200">
+                            <div className="relative h-56">
+                              <Image
+                                src={plan.image}
+                                alt={plan.name}
+                                fill
+                                className="object-cover"
+                              />
+                              <div className="absolute top-4 left-4">
+                                <span className="bg-gradient-to-r from-brand-400 to-brand-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-sm">
+                                  {plan.lotSize} Lot
+                                </span>
+                              </div>
+                              <div className="absolute top-4 right-4">
+                                <span className="bg-white/95 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-gray-900">
+                                  {plan.stories} Story
+                                </span>
+                              </div>
+                            </div>
+                            <div className="p-5">
+                              <h4 className="text-lg font-bold text-gray-900 mb-1">{plan.name}</h4>
+                              <p className="text-sm text-gray-600 mb-4 line-clamp-2">{plan.description}</p>
+
+                              {/* Key Details */}
+                              <div className="grid grid-cols-4 gap-2 mb-4 pb-4 border-b border-gray-100">
+                                <div className="text-center">
+                                  <Bed size={16} className="text-gray-400 mx-auto mb-1" />
+                                  <p className="text-xs font-semibold text-gray-900">{plan.beds}</p>
+                                  <p className="text-xs text-gray-500">Beds</p>
+                                </div>
+                                <div className="text-center">
+                                  <Bath size={16} className="text-gray-400 mx-auto mb-1" />
+                                  <p className="text-xs font-semibold text-gray-900">{plan.baths}</p>
+                                  <p className="text-xs text-gray-500">Baths</p>
+                                </div>
+                                <div className="text-center">
+                                  <Home size={16} className="text-gray-400 mx-auto mb-1" />
+                                  <p className="text-xs font-semibold text-gray-900">{plan.garage}</p>
+                                  <p className="text-xs text-gray-500">Garage</p>
+                                </div>
+                                <div className="text-center">
+                                  <Maximize2 size={16} className="text-gray-400 mx-auto mb-1" />
+                                  <p className="text-xs font-semibold text-gray-900">{plan.sqft}</p>
+                                  <p className="text-xs text-gray-500">Sq Ft</p>
+                                </div>
+                              </div>
+
+                              {/* Features */}
+                              <div className="mb-4">
+                                <p className="text-xs font-semibold text-gray-700 mb-2">Features</p>
+                                <div className="flex flex-wrap gap-1">
+                                  {plan.features.slice(0, 3).map((feature, idx) => (
+                                    <span key={idx} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                                      {feature}
+                                    </span>
+                                  ))}
+                                  {plan.features.length > 3 && (
+                                    <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                                      +{plan.features.length - 3} more
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+
+                              {/* Available Communities */}
+                              <div className="mb-4">
+                                <p className="text-xs font-semibold text-gray-700 mb-2">Available in</p>
+                                <div className="flex flex-wrap gap-1">
+                                  {plan.availableCommunities.map((community, idx) => (
+                                    <span key={idx} className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded flex items-center gap-1">
+                                      <MapPin size={10} />
+                                      {community}
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* Price and CTA */}
+                              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                                <div>
+                                  <p className="text-xs text-gray-500">Starting at</p>
+                                  <p className="text-xl font-bold text-gray-900">{plan.startingPrice}</p>
+                                </div>
+                                <button className="px-4 py-2.5 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium rounded-lg transition-colors">
+                                  View Details
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })}
+
+                {/* No results message */}
+                {homePlans.filter(plan =>
+                  homePlanCommunityFilter === 'all' || plan.availableCommunities.includes(homePlanCommunityFilter)
+                ).length === 0 && (
+                  <div className="text-center py-16">
+                    <Building size={48} className="text-gray-300 mx-auto mb-4" />
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No plans available</h3>
+                    <p className="text-gray-600">Try selecting a different community filter</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* Available Homes Tab */}
+            {activeTab === 'available-homes' && (
+              <div>
+                <div className="mb-6 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Available Homes</h2>
+                    <p className="text-gray-600">Find your dream home - Move-in ready and under construction</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1 bg-gray-100 p-1 rounded-lg">
+                      <button
+                        onClick={() => setViewMode('grid')}
+                        className={`p-2 rounded ${viewMode === 'grid' ? 'bg-white shadow-sm' : 'text-gray-500'}`}
+                      >
+                        <Grid size={18} />
+                      </button>
+                      <button
+                        onClick={() => setViewMode('list')}
+                        className={`p-2 rounded ${viewMode === 'list' ? 'bg-white shadow-sm' : 'text-gray-500'}`}
+                      >
+                        <List size={18} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Filters */}
+                <div className="bg-white rounded-xl border border-gray-200 p-4 mb-6">
+                  <div className="flex items-center gap-3">
+                    <Filter size={18} className="text-gray-400" />
+                    <div className="flex gap-2 flex-wrap">
+                      <button
+                        onClick={() => setHomeFilter('all')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          homeFilter === 'all'
+                            ? 'bg-gray-900 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        All Homes
+                      </button>
+                      <button
+                        onClick={() => setHomeFilter('available')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          homeFilter === 'available'
+                            ? 'bg-gray-900 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Available
+                      </button>
+                      <button
+                        onClick={() => setHomeFilter('ready-now')}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                          homeFilter === 'ready-now'
+                            ? 'bg-gray-900 text-white'
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        }`}
+                      >
+                        Move-In Ready
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Homes Grid */}
+                <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-6' : 'space-y-4'}>
+                  {availableHomes
+                    .filter((home) => {
+                      if (homeFilter === 'available') return home.status === 'available';
+                      if (homeFilter === 'ready-now') return home.completionDate === 'Ready Now';
+                      return true;
+                    })
+                    .map((home) => (
+                      <div
+                        key={home.id}
+                        className={`bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow ${
+                          viewMode === 'list' ? 'flex' : ''
+                        }`}
+                      >
+                        <div className={`relative ${viewMode === 'grid' ? 'h-64' : 'w-80 h-56'}`}>
+                          <Image
+                            src={home.image}
+                            alt={home.address}
+                            fill
+                            className="object-cover"
+                          />
+                          <div className="absolute top-4 left-4">
+                            <span
+                              className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                                home.status === 'available'
+                                  ? 'bg-green-100 text-green-700'
+                                  : home.status === 'under-contract'
+                                  ? 'bg-yellow-100 text-yellow-700'
+                                  : 'bg-gray-100 text-gray-700'
+                              }`}
+                            >
+                              {home.status === 'available' ? 'Available' : home.status === 'under-contract' ? 'Under Contract' : 'Sold'}
+                            </span>
+                          </div>
+                          {home.completionDate === 'Ready Now' && (
+                            <div className="absolute top-4 right-4">
+                              <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-semibold">
+                                Move-In Ready
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                        <div className="p-6 flex-1">
+                          <div className="flex items-start justify-between mb-3">
+                            <div>
+                              <h3 className="text-xl font-bold text-gray-900 mb-1">{home.address}</h3>
+                              <p className="text-sm text-gray-600">{home.community}</p>
+                            </div>
+                            <div className="text-right">
+                              <p className="text-2xl font-bold text-gray-900">{home.price}</p>
+                            </div>
+                          </div>
+
+                          <div className="grid grid-cols-5 gap-3 py-4 border-y border-gray-100 mb-4">
+                            <div className="text-center">
+                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
+                                <Bed size={16} />
+                                <span className="font-semibold">{home.beds}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">Beds</p>
+                            </div>
+                            <div className="text-center">
+                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
+                                <Bath size={16} />
+                                <span className="font-semibold">{home.baths}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">Baths</p>
+                            </div>
+                            <div className="text-center">
+                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
+                                <Maximize2 size={16} />
+                                <span className="font-semibold">{home.sqft}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">Sq Ft</p>
+                            </div>
+                            <div className="text-center">
+                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
+                                <Layers size={16} />
+                                <span className="font-semibold">{home.lotSize}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">Lot Size</p>
+                            </div>
+                            <div className="text-center">
+                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
+                                <Home size={16} />
+                                <span className="font-semibold">{home.garage}</span>
+                              </div>
+                              <p className="text-xs text-gray-500">Garage</p>
+                            </div>
+                          </div>
+
+                          <div className="mb-4">
+                            <div className="flex flex-wrap gap-2">
+                              {home.features.slice(0, 3).map((feature, idx) => (
+                                <span
+                                  key={idx}
+                                  className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-medium"
+                                >
+                                  {feature}
+                                </span>
+                              ))}
+                              {home.features.length > 3 && (
+                                <span className="text-gray-500 px-2 py-1 text-xs">
+                                  +{home.features.length - 3} more
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex gap-2">
+                            <button className="flex-1 bg-gray-900 hover:bg-gray-800 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
+                              Schedule Tour
+                            </button>
+                            <button className="px-4 py-2.5 border border-gray-200 hover:bg-gray-50 rounded-lg transition-colors">
+                              <Heart size={18} className="text-gray-600" />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              </div>
+            )}
+
+            {/* Communities Tab */}
+            {activeTab === 'communities' && (
+              <div>
+                <div className="mb-8">
+                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Our Communities</h2>
+                  <p className="text-gray-600">Discover the communities where we build</p>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  {builderCommunities.map((community) => (
+                    <div key={community.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                      <div className="relative h-48">
+                        <Image
+                          src={community.image}
+                          alt={community.name}
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="p-5">
+                        <h3 className="text-lg font-bold text-gray-900 mb-1">{community.name}</h3>
+                        <div className="flex items-center gap-1.5 text-sm text-gray-600 mb-4">
+                          <MapPin size={14} />
+                          <span>{community.location}</span>
+                        </div>
+
+                        <div className="space-y-3 mb-4">
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-gray-600">Price Range</span>
+                            <span className="font-semibold text-gray-900">{community.priceRange}</span>
+                          </div>
+                          <div className="flex items-center justify-between text-sm">
+                            <span className="text-gray-600">Available Homes</span>
+                            <span className="font-semibold text-green-600">{community.availableHomes} of {community.totalHomes}</span>
+                          </div>
+                        </div>
+
+                        <div className="mb-4">
+                          <p className="text-xs text-gray-500 mb-2">Amenities</p>
+                          <div className="flex flex-wrap gap-1">
+                            {community.amenities.slice(0, 3).map((amenity, idx) => (
+                              <span
+                                key={idx}
+                                className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs"
+                              >
+                                {amenity}
+                              </span>
+                            ))}
+                            {community.amenities.length > 3 && (
+                              <span className="text-gray-500 px-2 py-1 text-xs">
+                                +{community.amenities.length - 3}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Sales Representative */}
+                        <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                          <p className="text-xs font-semibold text-gray-700 mb-2">Sales Representative</p>
+                          <div className="flex items-center gap-3">
+                            <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                              <Image
+                                src={community.salesRep.avatar}
+                                alt={community.salesRep.name}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="font-semibold text-sm text-gray-900 truncate">{community.salesRep.name}</p>
+                              <div className="flex items-center gap-2 text-xs text-gray-600">
+                                <a href={`tel:${community.salesRep.phone}`} className="hover:text-blue-600 transition-colors flex items-center gap-1">
+                                  <Phone size={12} />
+                                  {community.salesRep.phone}
+                                </a>
+                              </div>
+                            </div>
+                            <a
+                              href={`mailto:${community.salesRep.email}`}
+                              className="p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                              title="Send email"
+                            >
+                              <Mail size={14} className="text-gray-600" />
+                            </a>
+                          </div>
+                        </div>
+
+                        <button className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                          View Community
+                          <ArrowRight size={14} />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* About Tab */}
+            {activeTab === 'about' && (
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* Main Content */}
+                <div className="lg:col-span-2 space-y-6">
+                  {/* Company Description */}
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 className="text-xl font-bold text-gray-900 mb-4">About {builder.name}</h3>
+                    <div className="prose prose-sm max-w-none text-gray-600">
+                      {builder.description.split('\n\n').map((paragraph: string, idx: number) => (
+                        <p key={idx} className="mb-4 last:mb-0">
+                          {paragraph}
+                        </p>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Certifications */}
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <div className="flex items-center gap-2 mb-4">
+                      <Award className="text-gray-900" size={20} />
+                      <h3 className="text-lg font-bold text-gray-900">Certifications & Memberships</h3>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {builder.certifications.map((cert: string, idx: number) => (
+                        <div key={idx} className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
+                          <ShieldCheck className="text-green-600 flex-shrink-0" size={18} />
+                          <span className="text-sm text-gray-700">{cert}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Specialties */}
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <div className="flex items-center gap-2 mb-4">
+                      <Sparkles className="text-gray-900" size={20} />
+                      <h3 className="text-lg font-bold text-gray-900">Our Specialties</h3>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {builder.specialties.map((specialty: string, idx: number) => (
+                        <span
+                          key={idx}
+                          className="bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 px-4 py-2 rounded-lg text-sm font-medium border border-blue-200"
+                        >
+                          {specialty}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Awards & Recognition */}
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <div className="flex items-center gap-2 mb-6">
+                      <Award className="text-brand-500" size={20} />
+                      <h3 className="text-lg font-bold text-gray-900">Awards & Recognition</h3>
+                    </div>
+                    <div className="space-y-3">
+                      {/* Builder of the Year - Featured with Gold */}
+                      <div className="group relative overflow-hidden rounded-lg border-2 border-brand-400/20 bg-gradient-to-r from-brand-50/50 to-white hover:border-brand-400/30 transition-all duration-200">
+                        <div className="absolute inset-0 bg-gradient-to-r from-brand-100/30 to-transparent opacity-40"></div>
+                        <div className="relative flex items-start gap-4 p-4">
+                          <div className="w-14 h-14 bg-gradient-to-br from-brand-400 to-brand-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md">
+                            <Award size={24} className="text-white" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <h4 className="font-semibold text-gray-900 leading-tight">Builder of the Year</h4>
+                              <span className="text-xs font-semibold text-brand-700 bg-brand-100 px-2 py-1 rounded whitespace-nowrap">2024</span>
+                            </div>
+                            <p className="text-sm text-gray-700 font-medium mb-1">Greater Houston Builders Association</p>
+                            <p className="text-xs text-gray-500 leading-relaxed">Recognized for excellence in quality and customer satisfaction</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Customer Service Award */}
+                      <div className="group relative overflow-hidden rounded-lg border border-gray-200 bg-white hover:border-brand-400/20 transition-all duration-200">
+                        <div className="absolute inset-0 bg-gradient-to-r from-gray-50 to-transparent opacity-50"></div>
+                        <div className="relative flex items-start gap-4 p-4">
+                          <div className="w-14 h-14 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors">
+                            <Star size={24} className="text-gray-700" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <h4 className="font-semibold text-gray-900 leading-tight">Top Customer Service Award</h4>
+                              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded whitespace-nowrap">2024</span>
+                            </div>
+                            <p className="text-sm text-gray-700 font-medium mb-1">Texas Home Builders Network</p>
+                            <p className="text-xs text-gray-500 leading-relaxed">Highest customer satisfaction ratings in the Houston area</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Green Building Award */}
+                      <div className="group relative overflow-hidden rounded-lg border border-gray-200 bg-white hover:border-brand-400/20 transition-all duration-200">
+                        <div className="absolute inset-0 bg-gradient-to-r from-gray-50 to-transparent opacity-50"></div>
+                        <div className="relative flex items-start gap-4 p-4">
+                          <div className="w-14 h-14 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors">
+                            <ShieldCheck size={24} className="text-gray-700" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <h4 className="font-semibold text-gray-900 leading-tight">Green Building Excellence</h4>
+                              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded whitespace-nowrap">2023</span>
+                            </div>
+                            <p className="text-sm text-gray-700 font-medium mb-1">Energy Star Partner of the Year</p>
+                            <p className="text-xs text-gray-500 leading-relaxed">Leading sustainable and energy-efficient home construction</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Professional Certifications */}
+                      <div className="group relative overflow-hidden rounded-lg border border-gray-200 bg-white hover:border-brand-400/20 transition-all duration-200">
+                        <div className="absolute inset-0 bg-gradient-to-r from-gray-50 to-transparent opacity-50"></div>
+                        <div className="relative flex items-start gap-4 p-4">
+                          <div className="w-14 h-14 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors">
+                            <CheckCircle size={24} className="text-gray-700" />
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2 mb-1">
+                              <h4 className="font-semibold text-gray-900 leading-tight">Quality Assurance Certified</h4>
+                              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded whitespace-nowrap">Active</span>
+                            </div>
+                            <p className="text-sm text-gray-700 font-medium mb-1">National Association of Home Builders</p>
+                            <p className="text-xs text-gray-500 leading-relaxed">Certified in construction quality and industry best practices</p>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Customer Reviews */}
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <div className="flex items-center justify-between mb-6">
+                      <div>
+                        <h3 className="text-lg font-bold text-gray-900 mb-1">Customer Reviews</h3>
+                        <p className="text-sm text-gray-600">See what our homeowners are saying</p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="text-center bg-gray-50 rounded-lg px-4 py-2">
+                          <div className="flex items-center gap-1 mb-0.5">
+                            <span className="text-2xl font-bold text-gray-900">{builder.stats.rating}</span>
+                            <Star size={20} className="text-yellow-500 fill-yellow-500" />
+                          </div>
+                          <p className="text-xs text-gray-600">{builderReviews.length} reviews</p>
+                        </div>
+                        <select
+                          value={reviewFilter}
+                          onChange={(e) => setReviewFilter(e.target.value)}
+                          className="px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        >
+                          <option value="all">All Reviews</option>
+                          {builderReviews.map((review) => (
+                            <option key={review.id} value={review.homeowner.name}>
+                              {review.homeowner.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+
+                    <div className="space-y-4">
+                      {builderReviews
+                        .filter((review) => reviewFilter === 'all' || review.homeowner.name === reviewFilter)
+                        .map((review) => (
+                          <div key={review.id} className="border-b border-gray-100 pb-4 last:border-0 last:pb-0">
+                            <div className="flex items-start gap-3">
+                              <Image
+                                src={review.homeowner.avatar}
+                                alt={review.homeowner.name}
+                                width={48}
+                                height={48}
+                                className="rounded-full"
+                              />
+                              <div className="flex-1">
+                                <div className="flex items-start justify-between mb-2">
+                                  <div>
+                                    <div className="flex items-center gap-2">
+                                      <h4 className="font-semibold text-gray-900 text-sm">{review.homeowner.name}</h4>
+                                      {review.verified && (
+                                        <span className="flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-medium">
+                                          <CheckCircle2 size={10} />
+                                          Verified
+                                        </span>
+                                      )}
+                                    </div>
+                                    <p className="text-xs text-gray-600">{review.homeowner.address}</p>
+                                  </div>
+                                  <div className="flex items-center gap-0.5">
+                                    {[...Array(5)].map((_, idx) => (
+                                      <Star
+                                        key={idx}
+                                        size={14}
+                                        className={idx < review.rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}
+                                      />
+                                    ))}
+                                  </div>
+                                </div>
+
+                                <p className="text-sm text-gray-700 mb-2">{review.review}</p>
+
+                                <div className="flex items-center justify-between text-xs text-gray-500">
+                                  <div className="flex items-center gap-3">
+                                    <span>Model: {review.homeModel}</span>
+                                    <span>
+                                      {review.date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })}
+                                    </span>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                    </div>
+
+                    {/* No reviews message */}
+                    {builderReviews.filter((review) => reviewFilter === 'all' || review.homeowner.name === reviewFilter).length === 0 && (
+                      <div className="text-center py-8">
+                        <MessageSquare size={32} className="text-gray-300 mx-auto mb-2" />
+                        <p className="text-sm text-gray-600">No reviews found for this filter</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Sidebar */}
+                <div className="space-y-6">
+                  {/* Contact Information */}
+                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    <h3 className="text-lg font-bold text-gray-900 mb-4">Contact Information</h3>
+                    <div className="space-y-4">
+                      <div>
+                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                          <MapPin size={14} />
+                          <span>Headquarters</span>
+                        </div>
+                        <p className="text-sm text-gray-900">{builder.contactInfo.headquarters}</p>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                          <Phone size={14} />
+                          <span>Sales Office</span>
+                        </div>
+                        <a href={`tel:${builder.contactInfo.salesOffice}`} className="text-sm text-blue-600 hover:text-blue-700">
+                          {builder.contactInfo.salesOffice}
+                        </a>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                          <Phone size={14} />
+                          <span>Customer Care</span>
+                        </div>
+                        <a href={`tel:${builder.contactInfo.customerCare}`} className="text-sm text-blue-600 hover:text-blue-700">
+                          {builder.contactInfo.customerCare}
+                        </a>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                          <Mail size={14} />
+                          <span>Email</span>
+                        </div>
+                        <a href={`mailto:${builder.email}`} className="text-sm text-blue-600 hover:text-blue-700">
+                          {builder.email}
+                        </a>
+                      </div>
+                      <div>
+                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                          <Clock size={14} />
+                          <span>Hours</span>
+                        </div>
+                        <p className="text-sm text-gray-900">{builder.contactInfo.hours}</p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Quick Actions */}
+                  <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl p-6 text-white">
+                    <h3 className="text-lg font-bold mb-2">Ready to Start Building?</h3>
+                    <p className="text-sm text-gray-300 mb-4">
+                      Schedule a consultation with our team today!
+                    </p>
+                    <div className="space-y-2">
+                      <button className="w-full bg-white text-gray-900 hover:bg-gray-100 py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                        <Calendar size={16} />
+                        Schedule Consultation
+                      </button>
+                      <button className="w-full bg-white/10 hover:bg-white/20 text-white py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2">
+                        <Download size={16} />
+                        Download Brochure
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+// Tab Link Component
+function TabLink({
+  active,
+  children,
+  badge,
+  onClick,
+}: {
+  active: boolean;
+  children: React.ReactNode;
+  badge?: number;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      onClick={onClick}
+      className={`py-3 border-b-2 text-sm font-medium whitespace-nowrap transition-all flex items-center gap-2 ${
+        active
+          ? 'border-gray-900 text-gray-900'
+          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+      }`}
+    >
+      {children}
+      {badge && (
+        <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-[10px] font-semibold">
+          {badge.toLocaleString()}
+        </span>
+      )}
+    </button>
+  );
+}

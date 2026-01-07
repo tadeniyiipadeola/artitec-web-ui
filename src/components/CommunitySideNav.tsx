@@ -113,7 +113,7 @@ export default function CommunitySideNav({
 
       {/* Logo */}
       <div className="h-16 flex items-center px-5 border-b border-gray-800/50 flex-shrink-0">
-        <Link href="/homefeed" className="flex items-center gap-3 text-white overflow-hidden">
+        <Link href="/feed" className="flex items-center gap-3 text-white overflow-hidden">
           <div className="w-8 h-8 flex-shrink-0 relative">
             <Image
               src="/artitec_logo.png"
@@ -136,7 +136,7 @@ export default function CommunitySideNav({
               Platform
             </p>
           )}
-          <NavLink href="/homefeed" icon={<Home size={18} />} active={activePage === 'homefeed'} collapsed={sidebarCollapsed}>
+          <NavLink href="/feed" icon={<Home size={18} />} active={activePage === 'homefeed'} collapsed={sidebarCollapsed}>
             Home Feed
           </NavLink>
           <NavLink href="/explore" icon={<Search size={18} />} active={activePage === 'explore'} collapsed={sidebarCollapsed}>
@@ -215,7 +215,7 @@ export default function CommunitySideNav({
                   {allCommunities.map((community) => (
                     <Link
                       key={community.id}
-                      href={`/homefeed/profiles/community/${community.id}`}
+                      href={`/profile/community/${community.id}`}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                         community.id === currentCommunity.id
                           ? 'bg-brand-400/20 text-brand-400'
@@ -268,7 +268,7 @@ export default function CommunitySideNav({
               </p>
             )}
             <NavLink
-              href={`/homefeed/profiles/community/${currentCommunity.id}/messages`}
+              href={`/profile/community/${currentCommunity.id}/messages`}
               icon={<Mail size={18} />}
               collapsed={sidebarCollapsed}
             >

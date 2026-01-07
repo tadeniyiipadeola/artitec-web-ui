@@ -1034,7 +1034,7 @@ export default function ExplorePage() {
                         return (
                           <div
                             key={item.id}
-                            onClick={() => router.push(`/builder/${item.id}`)}
+                            onClick={() => router.push(`/profile/profile/builder/${item.id}`)}
                             className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
                           >
                             <img

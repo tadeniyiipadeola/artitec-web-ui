@@ -33,14 +33,14 @@ export default function ArtitecBottomNav({ onCreateClick }: ArtitecBottomNavProp
 
   // Get profile path based on user role
   const getProfilePath = () => {
-    if (!user) return '/homefeed';
+    if (!user) return '/feed';
 
     switch (user.role) {
       case 'community':
-        return `/homefeed/profiles/community/${user.id}`;
+        return `/profile/community/${user.id}`;
       default:
         // For now, other roles go to home until their profile pages are created
-        return '/homefeed';
+        return '/feed';
     }
   };
 
@@ -48,7 +48,7 @@ export default function ArtitecBottomNav({ onCreateClick }: ArtitecBottomNavProp
     {
       id: 'home',
       label: 'Home',
-      path: '/homefeed',
+      path: '/feed',
       icon: (isActive) => (
         <svg className="w-7 h-7" fill={isActive ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
           <path
@@ -63,7 +63,7 @@ export default function ArtitecBottomNav({ onCreateClick }: ArtitecBottomNavProp
     {
       id: 'search',
       label: 'Explore',
-      path: '/homefeed/explore',
+      path: '/feed/explore',
       icon: (isActive) => (
         <svg className="w-7 h-7" fill={isActive ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
           <path
@@ -78,7 +78,7 @@ export default function ArtitecBottomNav({ onCreateClick }: ArtitecBottomNavProp
     {
       id: 'activity',
       label: 'Activity',
-      path: '/homefeed/activity',
+      path: '/feed/activity',
       icon: (isActive) => (
         <svg className="w-7 h-7" fill={isActive ? 'currentColor' : 'none'} stroke="currentColor" viewBox="0 0 24 24">
           <path
@@ -109,7 +109,7 @@ export default function ArtitecBottomNav({ onCreateClick }: ArtitecBottomNavProp
 
   const isTabActive = (tab: TabConfig) => {
     // Special handling for home tab - exact match only
-    if (tab.path === '/homefeed') {
+    if (tab.path === '/feed') {
       return pathname === tab.path;
     }
 
