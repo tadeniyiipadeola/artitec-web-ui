@@ -252,7 +252,7 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
       {/* HEADER - Cover Photo + Overlapping Logo */}
       {/* ============================================================ */}
       <div className="bg-white">
-        {/* Cover Photo - 200px height */}
+        {/* Cover Photo */}
         <div className="relative w-full h-[200px] bg-gradient-to-br from-gold-mid to-gold-deep">
           {communityData.coverPhoto ? (
             <Image src={communityData.coverPhoto} alt="Cover" fill className="object-cover" />
@@ -292,10 +292,9 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
             </div>
           </div>
 
-          {/* Action Buttons - Right aligned */}
+          {/* Action Buttons */}
           <div className="flex justify-end items-center gap-3 pt-4">
             {isOwner ? (
-              // Resident Mode - Edit Button
               <button
                 onClick={handleEdit}
                 className="px-6 py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800 transition-colors flex items-center gap-2"
@@ -311,7 +310,6 @@ export default function CommunityProfile({ profileId, isOwner, data }: Community
                 Edit
               </button>
             ) : (
-              // Visitor Mode - Follow + Contact Buttons
               <>
                 <button
                   onClick={handleFollow}

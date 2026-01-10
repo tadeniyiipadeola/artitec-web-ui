@@ -103,12 +103,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         });
         router.push('/onboarding');
       } else {
-        logger.navigation('/login', '/feed', {
+        // Redirect based on user role to their profile page
+        let redirectPath = '/feed';
+
+        // Role-based redirects to profile pages
+        switch (user.role) {
+          case 'builder':
+            redirectPath = `/profile/builder/${user.public_id}`;
+            break;
+          case 'sales_rep':
+            redirectPath = `/profile/builder/sales-rep`;
+            break;
+          case 'community_admin':
+            redirectPath = `/profile/${user.public_id}`;
+            break;
+          case 'buyer':
+            redirectPath = '/feed';
+            break;
+          default:
+            redirectPath = '/feed';
+        }
+
+        logger.navigation('/login', redirectPath, {
           ...context,
           userId: user.id,
           userRole: user.role,
         });
-        router.push('/feed');
+        router.push(redirectPath);
       }
     } catch (err: any) {
       const errorMessage = err.response?.data?.message || 'Login failed. Please check your credentials.';

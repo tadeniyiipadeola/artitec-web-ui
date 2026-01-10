@@ -21,6 +21,10 @@ import {
   MessageSquare,
   Share2,
   Send,
+  Upload,
+  Trash2,
+  X,
+  Edit,
 } from 'lucide-react';
 
 /**
@@ -45,6 +49,44 @@ export default function AdminProfile({ profileId, isOwner, data }: AdminProfileP
   const [newPost, setNewPost] = useState('');
   const [newComment, setNewComment] = useState('');
 
+  // Photo management state
+  const [photosList, setPhotosList] = useState<string[]>([]);
+  const [showPhotoUpload, setShowPhotoUpload] = useState(false);
+  const photoInputRef = useState<HTMLInputElement | null>(null)[0];
+
+  // Event management state
+  const [eventsList, setEventsList] = useState<Array<{
+    id: string;
+    title: string;
+    date: string;
+    time: string;
+    location: string;
+    description: string;
+  }>>([]);
+  const [showEventForm, setShowEventForm] = useState(false);
+  const [eventForm, setEventForm] = useState({
+    title: '',
+    date: '',
+    time: '',
+    location: '',
+    description: ''
+  });
+
+  // Post management state
+  const [postsList, setPostsList] = useState<Array<any>>([]);
+  const [showPostForm, setShowPostForm] = useState(false);
+  const [postContent, setPostContent] = useState('');
+  const [postType, setPostType] = useState<'regular' | 'announcement'>('regular');
+
+  // About section editing state
+  const [isEditingAbout, setIsEditingAbout] = useState(false);
+  const [aboutForm, setAboutForm] = useState({
+    bio: '',
+    title: '',
+    location: '',
+    tenure: ''
+  });
+
   // Read tab from URL parameter
   useEffect(() => {
     const tabParam = searchParams.get('tab');
@@ -52,6 +94,135 @@ export default function AdminProfile({ profileId, isOwner, data }: AdminProfileP
       setSelectedTab(tabParam as Tab);
     }
   }, [searchParams]);
+
+  // Handler functions for photo management
+  const handlePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      Array.from(files).forEach(file => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          setPhotosList(prev => [...prev, reader.result as string]);
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+    setShowPhotoUpload(false);
+  };
+
+  const handleDeletePhoto = (photoIndex: number) => {
+    setPhotosList(prev => prev.filter((_, idx) => idx !== photoIndex));
+  };
+
+  // Handler functions for event management
+  const handleCreateEvent = () => {
+    if (eventForm.title && eventForm.date) {
+      const newEvent = {
+        id: Date.now().toString(),
+        ...eventForm
+      };
+      setEventsList(prev => [...prev, newEvent]);
+      setEventForm({ title: '', date: '', time: '', location: '', description: '' });
+      setShowEventForm(false);
+    }
+  };
+
+  const handleDeleteEvent = (eventId: string) => {
+    setEventsList(prev => prev.filter(event => event.id !== eventId));
+  };
+
+  // Handler functions for post management
+  const handleCreatePost = () => {
+    if (postContent.trim()) {
+      const newPost = {
+        id: Date.now().toString(),
+        type: postType,
+        ...(postType === 'announcement' ? {
+          title: postContent.split('\n')[0],
+          content: postContent,
+          date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
+          seenBy: 0,
+        } : {
+          content: postContent,
+          timestamp: 'Just now',
+          likes: 0,
+          comments: 0,
+        })
+      };
+      setPostsList(prev => [newPost, ...prev]);
+      setPostContent('');
+      setShowPostForm(false);
+    }
+  };
+
+  const handleDeletePost = (postId: string) => {
+    setPostsList(prev => prev.filter(post => post.id !== postId));
+  };
+
+  // Handler for saving About section
+  const handleSaveAbout = () => {
+    // In a real app, this would call an API to save the data
+    // For now, we just update the local profile state
+    console.log('Saving about info:', aboutForm);
+    setIsEditingAbout(false);
+    // TODO: Update profile data with aboutForm values
+  };
+
+  // Initialize with mock data on mount
+  useEffect(() => {
+    const initialPhotos = [
+      'https://images.unsplash.com/photo-1600596542815-27838d51e47d?q=80&w=200&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=200&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=200&auto=format&fit=crop',
+      'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=200&auto=format&fit=crop',
+    ];
+    setPhotosList(initialPhotos);
+
+    const initialPosts = [
+      {
+        id: '1',
+        type: 'announcement',
+        title: 'Winter Maintenance Schedule',
+        content: 'Please be advised that road salting and snow plow services will begin next week. Ensure all vehicles are removed from street parking during scheduled maintenance hours (8 AM - 12 PM).',
+        date: 'Oct 24, 2023',
+        seenBy: 42,
+      },
+      {
+        id: '2',
+        type: 'post',
+        content: 'Phase 3 landscaping is nearly complete! The new park area looks fantastic and will be open to residents starting this Saturday. Big thanks to the GreenThumb team for their hard work. 🌳🌿',
+        image: 'https://images.unsplash.com/photo-1558036117-15d82a90b9b1?q=80&w=1000&auto=format&fit=crop',
+        likes: 48,
+        comments: 12,
+        timestamp: 'Yesterday at 2:30 PM',
+      },
+      {
+        id: '3',
+        type: 'post',
+        content: 'Just a reminder that the HOA board meeting is happening this Thursday at 7 PM in the Community Center. We will be discussing the new security gate proposals. Hope to see you there!',
+        timestamp: '3 days ago',
+        commentPreview: {
+          author: 'Emily Watson',
+          avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?q=80&w=100&auto=format&fit=crop',
+          content: 'Will there be a Zoom link for those who can\'t attend in person?',
+          time: '2d ago',
+        },
+      },
+    ];
+    setPostsList(initialPosts);
+  }, []);
+
+  // Initialize aboutForm when profile data is available
+  useEffect(() => {
+    if (data) {
+      setAboutForm({
+        bio: data.bio || 'Passionate about building sustainable neighborhoods. Managing development phases and community outreach for The Highlands since 2019.',
+        title: data.title || 'Head of Community Operations',
+        location: data.location || 'Portland, Oregon',
+        tenure: data.tenure || '4 Years at The Highlands'
+      });
+    }
+  }, [data]);
 
   // Mock data - replace with actual data from props
   const profile = {
@@ -259,7 +430,8 @@ export default function AdminProfile({ profileId, isOwner, data }: AdminProfileP
           </div>
         </div>
 
-        {/* Layout Grid */}
+        {/* Tab Content */}
+        {selectedTab === 'timeline' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
           {/* Sidebar (Left) */}
           <div className="lg:col-span-4 space-y-6">
@@ -353,45 +525,92 @@ export default function AdminProfile({ profileId, isOwner, data }: AdminProfileP
             {/* Create Post Widget */}
             {isOwner && (
               <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm p-4">
-                <div className="flex gap-4">
-                  <Image
-                    src={profile.avatar}
-                    alt={profile.name}
-                    width={40}
-                    height={40}
-                    className="w-10 h-10 rounded-full object-cover"
-                  />
-                  <div className="flex-1">
-                    <input
-                      type="text"
-                      placeholder={`What's happening in ${profile.community}?`}
-                      value={newPost}
-                      onChange={(e) => setNewPost(e.target.value)}
-                      className="w-full h-10 bg-slate-50 hover:bg-slate-100 focus:bg-white border-0 rounded-lg px-4 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-1 focus:ring-gray-200 transition-all outline-none"
+                {!showPostForm ? (
+                  <button
+                    onClick={() => setShowPostForm(true)}
+                    className="w-full flex items-center gap-4 text-left"
+                  >
+                    <Image
+                      src={profile.avatar}
+                      alt={profile.name}
+                      width={40}
+                      height={40}
+                      className="w-10 h-10 rounded-full object-cover"
                     />
-                    <div className="flex items-center justify-between mt-3">
+                    <div className="flex-1 h-10 bg-slate-50 hover:bg-slate-100 rounded-lg px-4 flex items-center text-sm text-slate-400 transition-colors">
+                      What's happening in {profile.community}?
+                    </div>
+                  </button>
+                ) : (
+                  <div>
+                    <div className="flex gap-4 mb-4">
+                      <Image
+                        src={profile.avatar}
+                        alt={profile.name}
+                        width={40}
+                        height={40}
+                        className="w-10 h-10 rounded-full object-cover"
+                      />
+                      <div className="flex-1">
+                        <textarea
+                          autoFocus
+                          placeholder={`What's happening in ${profile.community}?`}
+                          value={postContent}
+                          onChange={(e) => setPostContent(e.target.value)}
+                          className="w-full bg-white border border-gray-200 rounded-lg px-4 py-3 text-sm text-slate-900 placeholder:text-slate-400 focus:ring-2 focus:ring-slate-900 focus:border-transparent transition-all outline-none resize-none"
+                          rows={4}
+                        />
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between">
                       <div className="flex gap-2">
-                        <button className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-slate-50 transition-colors text-xs font-medium text-slate-500">
-                          <ImageIcon size={16} className="text-emerald-500" />
-                          Photo
+                        <button
+                          onClick={() => setPostType('regular')}
+                          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                            postType === 'regular'
+                              ? 'bg-slate-900 text-white'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}
+                        >
+                          Post
                         </button>
-                        <button className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-slate-50 transition-colors text-xs font-medium text-slate-500">
-                          <Video size={16} className="text-blue-500" />
-                          Video
+                        <button
+                          onClick={() => setPostType('announcement')}
+                          className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                            postType === 'announcement'
+                              ? 'bg-slate-900 text-white'
+                              : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                          }`}
+                        >
+                          Announcement
                         </button>
-                        <button className="flex items-center gap-1.5 px-2 py-1.5 rounded-md hover:bg-slate-50 transition-colors text-xs font-medium text-slate-500">
-                          <Calendar size={16} className="text-orange-500" />
-                          Event
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => {
+                            setShowPostForm(false);
+                            setPostContent('');
+                          }}
+                          className="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          onClick={handleCreatePost}
+                          disabled={!postContent.trim()}
+                          className="px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          Post
                         </button>
                       </div>
                     </div>
                   </div>
-                </div>
+                )}
               </div>
             )}
 
             {/* Posts */}
-            {posts.map((post) => (
+            {postsList.map((post) => (
               <div key={post.id} className="bg-white rounded-xl border border-gray-200/80 shadow-sm overflow-hidden">
                 {post.type === 'announcement' ? (
                   <div className="p-6 relative overflow-hidden">
@@ -403,9 +622,18 @@ export default function AdminProfile({ profileId, isOwner, data }: AdminProfileP
                         </span>
                         <span className="text-xs text-slate-400">{post.date}</span>
                       </div>
-                      <button className="text-slate-400 hover:text-slate-600">
-                        <MoreHorizontal size={16} />
-                      </button>
+                      {isOwner ? (
+                        <button
+                          onClick={() => handleDeletePost(post.id)}
+                          className="text-red-500 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      ) : (
+                        <button className="text-slate-400 hover:text-slate-600">
+                          <MoreHorizontal size={16} />
+                        </button>
+                      )}
                     </div>
                     <h3 className="text-base font-semibold text-slate-900 mb-2">{post.title}</h3>
                     <p className="text-sm text-slate-600 mb-4">{post.content}</p>
@@ -434,9 +662,18 @@ export default function AdminProfile({ profileId, isOwner, data }: AdminProfileP
                           <p className="text-xs text-slate-500">{post.timestamp}</p>
                         </div>
                       </div>
-                      <button className="text-slate-400 hover:text-slate-600">
-                        <MoreHorizontal size={18} />
-                      </button>
+                      {isOwner ? (
+                        <button
+                          onClick={() => handleDeletePost(post.id)}
+                          className="text-red-500 hover:text-red-600 transition-colors"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+                      ) : (
+                        <button className="text-slate-400 hover:text-slate-600">
+                          <MoreHorizontal size={18} />
+                        </button>
+                      )}
                     </div>
 
                     <div className="px-4 pb-3">
@@ -532,6 +769,313 @@ export default function AdminProfile({ profileId, isOwner, data }: AdminProfileP
             ))}
           </div>
         </div>
+        )}
+
+        {/* About Tab */}
+        {selectedTab === 'about' && (
+          <div className="max-w-4xl mx-auto">
+            <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm p-8">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-slate-900">About</h2>
+                {isOwner && !isEditingAbout && (
+                  <button
+                    onClick={() => setIsEditingAbout(true)}
+                    className="flex items-center gap-2 px-4 py-2 text-sm font-medium text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors"
+                  >
+                    <Edit size={16} />
+                    Edit
+                  </button>
+                )}
+              </div>
+
+              {!isEditingAbout ? (
+                <div className="space-y-6">
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-2">Bio</h3>
+                    <p className="text-sm text-slate-600 leading-relaxed">{aboutForm.bio || profile.bio}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-2">Role</h3>
+                    <p className="text-sm text-slate-600">{aboutForm.title || profile.title}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-2">Community</h3>
+                    <p className="text-sm text-slate-600">{profile.community}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-2">Location</h3>
+                    <p className="text-sm text-slate-600">{aboutForm.location || profile.location}</p>
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-900 mb-2">Experience</h3>
+                    <p className="text-sm text-slate-600">{aboutForm.tenure || profile.tenure}</p>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-900 mb-2">Bio</label>
+                    <textarea
+                      value={aboutForm.bio}
+                      onChange={(e) => setAboutForm({...aboutForm, bio: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm text-slate-600 leading-relaxed"
+                      rows={4}
+                      placeholder="Tell us about yourself..."
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-900 mb-2">Role</label>
+                    <input
+                      type="text"
+                      value={aboutForm.title}
+                      onChange={(e) => setAboutForm({...aboutForm, title: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm text-slate-600"
+                      placeholder="Your role or title"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-900 mb-2">Community</label>
+                    <p className="text-sm text-slate-600 px-3 py-2 bg-gray-50 rounded-lg">{profile.community}</p>
+                    <p className="text-xs text-slate-500 mt-1">Community cannot be changed here</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-900 mb-2">Location</label>
+                    <input
+                      type="text"
+                      value={aboutForm.location}
+                      onChange={(e) => setAboutForm({...aboutForm, location: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm text-slate-600"
+                      placeholder="City, State"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-semibold text-slate-900 mb-2">Experience</label>
+                    <input
+                      type="text"
+                      value={aboutForm.tenure}
+                      onChange={(e) => setAboutForm({...aboutForm, tenure: e.target.value})}
+                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent text-sm text-slate-600"
+                      placeholder="e.g., 4 Years at The Highlands"
+                    />
+                  </div>
+
+                  <div className="flex gap-3 pt-4 border-t border-gray-200">
+                    <button
+                      onClick={handleSaveAbout}
+                      className="flex-1 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors text-sm font-medium"
+                    >
+                      Save Changes
+                    </button>
+                    <button
+                      onClick={() => {
+                        setIsEditingAbout(false);
+                        // Reset form to current profile values
+                        setAboutForm({
+                          bio: data?.bio || profile.bio,
+                          title: data?.title || profile.title,
+                          location: data?.location || profile.location,
+                          tenure: data?.tenure || profile.tenure
+                        });
+                      }}
+                      className="flex-1 px-4 py-2 bg-gray-200 text-slate-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Photos Tab */}
+        {selectedTab === 'photos' && (
+          <div className="max-w-6xl mx-auto">
+            <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm p-6">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-slate-900">Community Photos</h2>
+                {isOwner && (
+                  <label className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors cursor-pointer text-sm font-medium">
+                    <Upload size={16} />
+                    Upload Photos
+                    <input
+                      type="file"
+                      multiple
+                      accept="image/*"
+                      onChange={handlePhotoUpload}
+                      className="hidden"
+                    />
+                  </label>
+                )}
+              </div>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+                {photosList.map((photo, idx) => (
+                  <div key={idx} className="aspect-square rounded-lg overflow-hidden hover:opacity-90 transition-opacity cursor-pointer relative group">
+                    <Image
+                      src={photo}
+                      alt={`Community photo ${idx + 1}`}
+                      fill
+                      className="object-cover"
+                    />
+                    {isOwner && (
+                      <button
+                        onClick={() => handleDeletePhoto(idx)}
+                        className="absolute top-2 right-2 p-2 bg-red-500 text-white rounded-full opacity-0 group-hover:opacity-100 transition-opacity hover:bg-red-600"
+                      >
+                        <Trash2 size={14} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {photosList.length === 0 && (
+                <div className="text-center py-12">
+                  <ImageIcon size={48} className="mx-auto text-gray-300 mb-4" />
+                  <p className="text-sm text-slate-500">No photos yet. Upload some to get started!</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Events Tab */}
+        {selectedTab === 'events' && (
+          <div className="max-w-4xl mx-auto space-y-6">
+            <div className="bg-white rounded-xl border border-gray-200/80 shadow-sm p-8">
+              <div className="flex items-center justify-between mb-6">
+                <h2 className="text-2xl font-bold text-slate-900">Community Events</h2>
+                {isOwner && (
+                  <button
+                    onClick={() => setShowEventForm(!showEventForm)}
+                    className="flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors text-sm font-medium"
+                  >
+                    <Plus size={16} />
+                    Create Event
+                  </button>
+                )}
+              </div>
+
+              {/* Event Creation Form */}
+              {showEventForm && (
+                <div className="mb-6 p-6 bg-gray-50 rounded-lg border border-gray-200">
+                  <h3 className="text-lg font-semibold text-slate-900 mb-4">New Event</h3>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Event Title</label>
+                      <input
+                        type="text"
+                        value={eventForm.title}
+                        onChange={(e) => setEventForm({...eventForm, title: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        placeholder="Enter event title"
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Date</label>
+                        <input
+                          type="date"
+                          value={eventForm.date}
+                          onChange={(e) => setEventForm({...eventForm, date: e.target.value})}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-slate-700 mb-1">Time</label>
+                        <input
+                          type="time"
+                          value={eventForm.time}
+                          onChange={(e) => setEventForm({...eventForm, time: e.target.value})}
+                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Location</label>
+                      <input
+                        type="text"
+                        value={eventForm.location}
+                        onChange={(e) => setEventForm({...eventForm, location: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        placeholder="Enter location"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium text-slate-700 mb-1">Description</label>
+                      <textarea
+                        value={eventForm.description}
+                        onChange={(e) => setEventForm({...eventForm, description: e.target.value})}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent"
+                        rows={3}
+                        placeholder="Enter event description"
+                      />
+                    </div>
+                    <div className="flex gap-3">
+                      <button
+                        onClick={handleCreateEvent}
+                        className="flex-1 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors text-sm font-medium"
+                      >
+                        Create Event
+                      </button>
+                      <button
+                        onClick={() => {
+                          setShowEventForm(false);
+                          setEventForm({ title: '', date: '', time: '', location: '', description: '' });
+                        }}
+                        className="flex-1 px-4 py-2 bg-gray-200 text-slate-700 rounded-lg hover:bg-gray-300 transition-colors text-sm font-medium"
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Events List */}
+              {eventsList.length > 0 ? (
+                <div className="space-y-4">
+                  {eventsList.map((event) => (
+                    <div key={event.id} className="p-4 border border-gray-200 rounded-lg hover:border-gray-300 transition-colors">
+                      <div className="flex items-start justify-between">
+                        <div className="flex-1">
+                          <h3 className="text-lg font-semibold text-slate-900 mb-2">{event.title}</h3>
+                          <div className="space-y-1 text-sm text-slate-600">
+                            <div className="flex items-center gap-2">
+                              <Calendar size={14} />
+                              <span>{event.date} {event.time && `at ${event.time}`}</span>
+                            </div>
+                            {event.location && (
+                              <div className="flex items-center gap-2">
+                                <MapPin size={14} />
+                                <span>{event.location}</span>
+                              </div>
+                            )}
+                          </div>
+                          {event.description && (
+                            <p className="text-sm text-slate-600 mt-2">{event.description}</p>
+                          )}
+                        </div>
+                        {isOwner && (
+                          <button
+                            onClick={() => handleDeleteEvent(event.id)}
+                            className="p-2 text-red-500 hover:bg-red-50 rounded-lg transition-colors"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <Calendar size={48} className="mx-auto text-gray-300 mb-4" />
+                  <p className="text-sm text-slate-600">No upcoming events at this time.</p>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
           </div>
         </main>
       </div>

@@ -100,16 +100,21 @@ export default function ProfileFormPage() {
         throw new Error('Failed to create profile');
       }
 
-      // Redirect to appropriate homefeed based on role
+      // Redirect to user's profile page based on role
+      const userId = user?.public_id || user?.id;
+
       const roleRoutes: Record<string, string> = {
-        buyer: '/feed/buyer',
-        builder: '/feed/builder',
-        community: '/feed/community',
-        sales_rep: '/feed/sales',
-        admin: '/feed/admin',
+        buyer: `/profile/buyer/${userId}`,
+        builder: `/profile/builder/${userId}`,
+        community_admin: `/profile/community/administrator/${userId}`,
+        community_developer: `/profile/community/developer/${userId}`,
+        sales_rep: `/profile/builder/sales-rep/${userId}`,
+        admin: `/profile/community/administrator/${userId}`,
       };
 
-      router.push(roleRoutes[userRole] || '/feed');
+      // Map generic 'community' role to administrator (default)
+      const profileRoute = roleRoutes[userRole] || roleRoutes['community_admin'] || '/feed';
+      router.push(profileRoute);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to create profile');
     } finally {

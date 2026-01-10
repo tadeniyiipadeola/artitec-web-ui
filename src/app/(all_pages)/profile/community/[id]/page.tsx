@@ -1561,6 +1561,10 @@ export default function CommunityProfilePage() {
 
   const handleTabClick = (tab: Tab) => {
     setActiveTab(tab);
+    // Update URL to reflect the active tab
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', tab);
+    router.push(url.pathname + url.search, { scroll: false });
   };
 
   return (

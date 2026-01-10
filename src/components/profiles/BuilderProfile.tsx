@@ -35,6 +35,7 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
   const router = useRouter();
   const [selectedTab, setSelectedTab] = useState<Tab>('profile');
   const [isFollowing, setIsFollowing] = useState(false);
+  const [showFullAbout, setShowFullAbout] = useState(false);
   const [builderData, setBuilderData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
 
@@ -307,7 +308,7 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
                   strokeLinecap="round"
                   strokeLinejoin="round"
                   strokeWidth={2}
-                  d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"
+                  d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"
                 />
               </svg>
             </div>
@@ -318,7 +319,7 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
         <div className="relative px-6 pb-6">
           {/* Overlapping Logo */}
           <div className="absolute -top-[55px] left-6">
-            <div className="relative w-[110px] h-[110px] rounded-lg border-4 border-white bg-white shadow-lg overflow-hidden">
+            <div className="relative w-[110px] h-[110px] rounded-full border-4 border-white bg-white shadow-lg overflow-hidden">
               {builderData.logo ? (
                 <Image src={builderData.logo} alt={builderData.companyName} fill className="object-cover" />
               ) : (
@@ -361,12 +362,6 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
                   {isFollowing ? 'Following' : 'Follow'}
                 </button>
                 <button
-                  onClick={handleScheduleVisit}
-                  className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  Schedule Visit
-                </button>
-                <button
                   onClick={handleContact}
                   className="px-6 py-2 border-2 border-gray-900 text-gray-900 rounded-lg hover:bg-gray-50 transition-colors"
                 >
@@ -386,8 +381,13 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
             )}
           </div>
 
-          {/* Location + Founded + Rating */}
+          {/* Followers + Location */}
           <div className="mt-2 flex items-center gap-4 text-sm text-gray-600">
+            <span>
+              <span className="font-semibold text-gray-900">{builderData.followers.toLocaleString()}</span>{' '}
+              followers
+            </span>
+            <span>•</span>
             <span className="flex items-center gap-1">
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
@@ -396,28 +396,42 @@ export default function BuilderProfile({ profileId, isOwner, data }: BuilderProf
                   strokeWidth={2}
                   d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"
                 />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"
+                />
               </svg>
               {builderData.location}
             </span>
-            <span>•</span>
-            <span>Founded {builderData.founded}</span>
-            <span>•</span>
-            <span className="flex items-center gap-1">
-              <svg className="w-4 h-4 text-yellow-500" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z" />
-              </svg>
-              {builderData.rating}
-            </span>
           </div>
 
-          {/* Followers */}
-          <div className="mt-2 text-sm text-gray-600">
-            <span className="font-semibold text-gray-900">{builderData.followers.toLocaleString()}</span>{' '}
-            followers
-          </div>
-
-          {/* About */}
-          {builderData.about && <p className="mt-4 text-gray-700 leading-relaxed">{builderData.about}</p>}
+          {/* About Text - Expandable */}
+          {builderData.about && (
+            <div className="mt-4">
+              <p className="text-gray-700 leading-relaxed">
+                {(() => {
+                  const aboutText = builderData.about || '';
+                  const shouldTruncate = aboutText.length > 150;
+                  const displayAbout = showFullAbout || !shouldTruncate ? aboutText : `${aboutText.slice(0, 150)}...`;
+                  return (
+                    <>
+                      {displayAbout}
+                      {shouldTruncate && (
+                        <button
+                          onClick={() => setShowFullAbout(!showFullAbout)}
+                          className="text-gold-mid hover:text-gold-deep ml-2 font-medium"
+                        >
+                          {showFullAbout ? 'Show less' : 'more'}
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
+              </p>
+            </div>
+          )}
         </div>
       </div>
 

@@ -76,6 +76,7 @@ import {
 } from 'lucide-react';
 import BuilderSideNav from './components/BuilderSideNav';
 import BuilderHeader from './components/BuilderHeader';
+import { TabLink } from '@/components/profile';
 
 type Tab = 'feed' | 'home-plans' | 'available-homes' | 'communities' | 'about';
 
@@ -1357,12 +1358,11 @@ At Perry Homes, we don't just build houses—we create homes where families make
           </div>
 
           {/* Profile Info Container */}
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className={`relative -mt-20 ${themeClasses.cardBg} border rounded-xl shadow-xl p-6`}>
-              <div className="flex flex-col md:flex-row md:items-center gap-6">
-                {/* Avatar */}
-                <div className="relative group">
-                  <div className={`w-40 h-40 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
+          <div className="max-w-6xl mx-auto px-6 pb-12">
+            <div className="relative -mt-12 mb-6 flex flex-col md:flex-row md:items-end gap-6">
+              {/* Avatar */}
+              <div className="relative group">
+                <div className={`w-36 h-36 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
                     <div className="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
                       {profileImage || builder.avatar ? (
                         <Image
@@ -1395,32 +1395,34 @@ At Perry Homes, we don't just build houses—we create homes where families make
                   </div>
                   {builder.isActive && (
                     <div
-                      className={`absolute -bottom-2 -right-2 w-10 h-10 bg-green-500 border-4 ${themeClasses.avatarRing === 'bg-white' ? 'border-white' : 'border-zinc-950'} rounded-full flex items-center justify-center text-white shadow-sm`}
-                      title="Active"
+                      className={`absolute -bottom-2 right-0 w-12 h-12 flex items-center justify-center`}
+                      title="Verified"
                     >
-                      <Check size={16} />
+                      <svg className="w-12 h-12 text-green-600" fill="currentColor" viewBox="0 0 20 20">
+                        <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                      </svg>
                     </div>
                   )}
-                </div>
+              </div>
 
-                {/* Text Info */}
-                <div className="flex-1 min-w-0">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="min-w-0">
+              {/* Text Info */}
+              <div className="flex-1 pb-1">
+                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
                       <h1 className={`text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-1`}>
                         {builder.name}
                       </h1>
-                      <p className={`${themeClasses.metaText} font-medium text-sm flex items-center gap-2 flex-wrap`}>
+                      <p className={`${themeClasses.metaText} font-medium text-sm flex items-center gap-2`}>
                         <Globe size={14} />
                         {builder.tagline}
-                        <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
+                        <span className="w-1 h-1 bg-slate-300 rounded-full" />
                         <span>created {builder.established}</span>
-                        <span className="w-1 h-1 bg-slate-300 rounded-full hidden sm:inline" />
+                        <span className="w-1 h-1 bg-slate-300 rounded-full" />
                         <Heart size={14} className="text-red-500" />
-                        <span>{`${builder.stats.followers || '0'} followers`}</span>
+                        <span>{builder.stats.followers || '0'} followers</span>
                       </p>
                     </div>
-                    <div className="flex items-center gap-3 flex-shrink-0">
+                    <div className="flex items-center gap-3">
                       <button className={`px-4 py-2 border rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${themeClasses.buttonPrimary}`}>
                         <Share2 size={16} />
                         Share
@@ -1441,15 +1443,12 @@ At Perry Homes, we don't just build houses—we create homes where families make
                       </button>
                     </div>
                   </div>
-                </div>
               </div>
             </div>
           </div>
 
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-
-            {/* Tabs */}
-            <div className={`border-b ${themeClasses.tabBorder} mb-8 sticky top-0 ${themeClasses.tabBg} backdrop-blur z-20`}>
+          {/* Tabs */}
+            <div className={`border-b ${themeClasses.tabBorder} mb-8 sticky top-0 ${themeClasses.tabBg} backdrop-blur z-20 max-w-6xl mx-auto px-6`}>
               <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
                 <TabLink active={activeTab === 'feed'} onClick={() => handleTabClick('feed')} badge={builderPosts.length}>
                   Feed
@@ -1472,7 +1471,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
             {/* Tab Content */}
             {/* Feed Tab */}
             {activeTab === 'feed' && (
-              <div>
+              <div className="max-w-6xl mx-auto px-6 pb-12">
                 <div className="mb-8">
                   <h2 className="text-2xl font-bold text-gray-900 mb-2">Latest Updates</h2>
                   <p className="text-gray-600">News, listings, and updates from Perry Homes and our sales team</p>
@@ -1646,7 +1645,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
             {/* Home Plans Tab */}
             {activeTab === 'home-plans' && (
-              <div>
+              <div className="max-w-6xl mx-auto px-6 pb-12">
                 <div className="mb-6 flex items-center justify-between">
                   <div>
                     <h2 className="text-2xl font-bold text-gray-900 mb-2">Home Plans by Lot Size</h2>
@@ -1685,7 +1684,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {filteredPlans.map((plan) => (
-                          <div key={plan.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200">
+                          <div key={plan.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200">
                             <div className="relative h-56">
                               <Image
                                 src={plan.image}
@@ -1795,7 +1794,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
             {/* Available Homes Tab */}
             {activeTab === 'available-homes' && (
-              <div>
+              <div className="max-w-6xl mx-auto px-6 pb-12">
                 <div className="mb-6 flex items-center justify-between">
                   <div>
                     <h2 className="text-2xl font-bold text-gray-900 mb-2">Available Homes</h2>
@@ -1820,7 +1819,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
                 </div>
 
                 {/* Filters */}
-                <div className="bg-white rounded-xl border border-gray-200 p-4 mb-6">
+                <div className="bg-white rounded-2xl border border-gray-200 p-4 mb-6">
                   <div className="flex items-center gap-3">
                     <Filter size={18} className="text-gray-400" />
                     <div className="flex gap-2 flex-wrap">
@@ -1869,7 +1868,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
                     .map((home) => (
                       <div
                         key={home.id}
-                        className={`bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow ${
+                        className={`bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-shadow ${
                           viewMode === 'list' ? 'flex' : ''
                         }`}
                       >
@@ -1985,7 +1984,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
             {/* Communities Tab */}
             {activeTab === 'communities' && (
-              <div>
+              <div className="max-w-6xl mx-auto px-6 pb-12">
                 <div className="mb-8">
                   <h2 className="text-2xl font-bold text-gray-900 mb-2">Our Communities</h2>
                   <p className="text-gray-600">Discover the communities where we build</p>
@@ -1993,7 +1992,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                   {builderCommunities.map((community) => (
-                    <div key={community.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                    <div key={community.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-shadow">
                       <div className="relative h-48">
                         <Image
                           src={community.image}
@@ -2083,11 +2082,12 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
             {/* About Tab */}
             {activeTab === 'about' && (
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Main Content */}
-                <div className="lg:col-span-2 space-y-6">
-                  {/* Company Description */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+              <div className="max-w-6xl mx-auto px-6 pb-12">
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  {/* Main Content */}
+                  <div className="lg:col-span-2 space-y-6">
+                    {/* Company Description */}
+                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
                     <h3 className="text-xl font-bold text-gray-900 mb-4">About {builder.name}</h3>
                     <div className="prose prose-sm max-w-none text-gray-600">
                       {builder.description.split('\n\n').map((paragraph: string, idx: number) => (
@@ -2098,8 +2098,8 @@ At Perry Homes, we don't just build houses—we create homes where families make
                     </div>
                   </div>
 
-                  {/* Certifications */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    {/* Certifications */}
+                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
                     <div className="flex items-center gap-2 mb-4">
                       <Award className="text-gray-900" size={20} />
                       <h3 className="text-lg font-bold text-gray-900">Certifications & Memberships</h3>
@@ -2114,8 +2114,8 @@ At Perry Homes, we don't just build houses—we create homes where families make
                     </div>
                   </div>
 
-                  {/* Specialties */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    {/* Specialties */}
+                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
                     <div className="flex items-center gap-2 mb-4">
                       <Sparkles className="text-gray-900" size={20} />
                       <h3 className="text-lg font-bold text-gray-900">Our Specialties</h3>
@@ -2132,8 +2132,8 @@ At Perry Homes, we don't just build houses—we create homes where families make
                     </div>
                   </div>
 
-                  {/* Awards & Recognition */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    {/* Awards & Recognition */}
+                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
                     <div className="flex items-center gap-2 mb-6">
                       <Award className="text-brand-500" size={20} />
                       <h3 className="text-lg font-bold text-gray-900">Awards & Recognition</h3>
@@ -2213,8 +2213,8 @@ At Perry Homes, we don't just build houses—we create homes where families make
                     </div>
                   </div>
 
-                  {/* Customer Reviews */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                    {/* Customer Reviews */}
+                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
                     <div className="flex items-center justify-between mb-6">
                       <div>
                         <h3 className="text-lg font-bold text-gray-900 mb-1">Customer Reviews</h3>
@@ -2307,10 +2307,10 @@ At Perry Homes, we don't just build houses—we create homes where families make
                   </div>
                 </div>
 
-                {/* Sidebar */}
-                <div className="space-y-6">
+                  {/* Sidebar */}
+                  <div className="space-y-6">
                   {/* Contact Information */}
-                  <div className="bg-white rounded-xl border border-gray-200 p-6">
+                  <div className="bg-white rounded-2xl border border-gray-200 p-6">
                     <h3 className="text-lg font-bold text-gray-900 mb-4">Contact Information</h3>
                     <div className="space-y-4">
                       <div>
@@ -2358,7 +2358,7 @@ At Perry Homes, we don't just build houses—we create homes where families make
                   </div>
 
                   {/* Quick Actions */}
-                  <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl p-6 text-white">
+                  <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-6 text-white">
                     <h3 className="text-lg font-bold mb-2">Ready to Start Building?</h3>
                     <p className="text-sm text-gray-300 mb-4">
                       Schedule a consultation with our team today!
@@ -2376,42 +2376,11 @@ At Perry Homes, we don't just build houses—we create homes where families make
                   </div>
                 </div>
               </div>
+            </div>
             )}
-          </div>
         </div>
         </main>
       </div>
     </div>
-  );
-}
-
-// Tab Link Component
-function TabLink({
-  active,
-  children,
-  badge,
-  onClick,
-}: {
-  active: boolean;
-  children: React.ReactNode;
-  badge?: number;
-  onClick?: () => void;
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`py-3 border-b-2 text-sm font-medium whitespace-nowrap transition-all flex items-center gap-2 ${
-        active
-          ? 'border-gray-900 text-gray-900'
-          : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-      }`}
-    >
-      {children}
-      {badge && (
-        <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-[10px] font-semibold">
-          {badge.toLocaleString()}
-        </span>
-      )}
-    </button>
   );
 }
