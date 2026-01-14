@@ -39,6 +39,11 @@ export default function ProfileFormPage() {
   const [title, setTitle] = useState('');
   const [employerType, setEmployerType] = useState('');
 
+  // Corporate Management-specific fields
+  const [department, setDepartment] = useState('');
+  const [jobTitle, setJobTitle] = useState('');
+  const [companyId, setCompanyId] = useState('');
+
   const userRole = user?.role || 'buyer';
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -87,6 +92,13 @@ export default function ProfileFormPage() {
           title,
           employer_type: employerType,
         };
+      } else if (userRole === 'corporate_management') {
+        profileData = {
+          ...profileData,
+          department,
+          job_title: jobTitle,
+          company_id: companyId,
+        };
       }
 
       // TODO: Implement actual API call
@@ -109,6 +121,7 @@ export default function ProfileFormPage() {
         community_admin: `/profile/community/administrator/${userId}`,
         community_developer: `/profile/community/developer/${userId}`,
         sales_rep: `/profile/builder/sales-rep/${userId}`,
+        corporate_management: `/profile/corporate-management/${userId}`,
         admin: `/profile/community/administrator/${userId}`,
       };
 
@@ -521,6 +534,59 @@ export default function ProfileFormPage() {
                   <option value="community">Community</option>
                   <option value="independent">Independent</option>
                 </select>
+              </div>
+            </div>
+          )}
+
+          {/* Corporate Management-Specific Fields */}
+          {userRole === 'corporate_management' && (
+            <div className="space-y-6 pt-6 border-t border-gray-200 dark:border-zinc-700">
+              <h2 className="text-xl font-bold text-gray-900 dark:text-white pb-2 border-b border-gray-200 dark:border-zinc-700">
+                Corporate Information
+              </h2>
+
+              <div>
+                <label htmlFor="jobTitle" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
+                  Job Title *
+                </label>
+                <input
+                  id="jobTitle"
+                  type="text"
+                  required
+                  value={jobTitle}
+                  onChange={(e) => setJobTitle(e.target.value)}
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
+                  placeholder="Vice President of Operations"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="department" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
+                  Department *
+                </label>
+                <input
+                  id="department"
+                  type="text"
+                  required
+                  value={department}
+                  onChange={(e) => setDepartment(e.target.value)}
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all"
+                  placeholder="Operations"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="companyId" className="block text-sm font-medium text-gray-700 dark:text-zinc-300 mb-2">
+                  Company ID
+                </label>
+                <input
+                  id="companyId"
+                  type="text"
+                  value={companyId}
+                  onChange={(e) => setCompanyId(e.target.value.toUpperCase())}
+                  className="block w-full rounded-lg border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-3 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-zinc-500 focus:border-gold-mid dark:focus:border-gold-light focus:outline-none focus:ring-2 focus:ring-gold-mid/20 dark:focus:ring-gold-light/20 transition-all font-mono"
+                  placeholder="ORG-XXXX-XXXX"
+                />
               </div>
             </div>
           )}

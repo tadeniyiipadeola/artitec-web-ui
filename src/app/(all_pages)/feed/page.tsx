@@ -11,7 +11,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { logger, createLogContext } from '@/utils/logger';
-import ArtitecSideNav from '@/components/ArtitecSideNav';
+import { DynamicSideNav } from '@/components/DynamicSideNav';
 import ArtitecHeader from '@/components/ArtitecHeader';
 import MobileBottomNav from '@/components/MobileBottomNav';
 import {
@@ -97,8 +97,23 @@ interface Story {
   seen?: boolean;
 }
 
+interface BuilderLocation {
+  id: string;
+  name: string;
+  location: string;
+  avatar?: string;
+}
+
+// Mock Perry Homes locations - replace with actual API data
+const perryHomesLocations: BuilderLocation[] = [
+  { id: 'BLD-1', name: 'Perry Homes', location: 'Greater Houston Area', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
+  { id: 'BLD-1-DFW', name: 'Perry Homes', location: 'Dallas-Fort Worth', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
+  { id: 'BLD-1-AUS', name: 'Perry Homes', location: 'Austin', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
+  { id: 'BLD-1-SAT', name: 'Perry Homes', location: 'San Antonio', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
+];
+
 export default function ModernHomeFeed() {
-  const { user, loading } = useAuth();
+  const { user, loading, logout } = useAuth();
   const router = useRouter();
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [page, setPage] = useState(0);
@@ -205,11 +220,18 @@ export default function ModernHomeFeed() {
       {/* DESKTOP LAYOUT (lg and above) */}
       <div className="hidden lg:flex h-screen overflow-hidden bg-white dark:bg-black">
         {/* Sidebar */}
-        <ArtitecSideNav
+        <DynamicSideNav
           user={user}
           activePage="homefeed"
+          context="platform"
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+          onLogout={logout}
+          builderLocations={
+            user?.role === 'sales_rep' || user?.role === 'corporate_management'
+              ? perryHomesLocations
+              : undefined
+          }
         />
 
         {/* Main Content */}
@@ -296,15 +318,15 @@ export default function ModernHomeFeed() {
                     onSave={() => toggleSave(post.id)}
                   />
                 ))}
-
-                {isLoading && (
-                  <div className="flex justify-center py-8">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-400"></div>
-                  </div>
-                )}
-
-                <div ref={observerTarget} className="h-4" />
               </div>
+
+              {isLoading && (
+                <div className="flex justify-center py-8">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-brand-400"></div>
+                </div>
+              )}
+
+              <div ref={observerTarget} className="h-4" />
             </div>
 
             {/* Right Sidebar - Recommendations */}
@@ -531,16 +553,18 @@ export default function ModernHomeFeed() {
             </div>
 
             {/* Feed Section */}
-            <div className="px-5 py-6 space-y-6">
-              {posts.map((post, idx) => (
-                <FeedCard
-                  key={post.id}
-                  post={post}
-                  idx={idx}
-                  onLike={() => toggleLike(post.id)}
-                  onSave={() => toggleSave(post.id)}
-                />
-              ))}
+            <div className="px-5 py-6">
+              <div className="space-y-6">
+                {posts.map((post, idx) => (
+                  <FeedCard
+                    key={post.id}
+                    post={post}
+                    idx={idx}
+                    onLike={() => toggleLike(post.id)}
+                    onSave={() => toggleSave(post.id)}
+                  />
+                ))}
+              </div>
 
               {isLoading && (
                 <div className="flex justify-center py-8">

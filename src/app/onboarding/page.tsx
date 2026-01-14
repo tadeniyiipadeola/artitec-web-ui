@@ -26,10 +26,11 @@ import {
   ChevronRight,
   Home,
   TrendingUp,
+  Briefcase,
 } from 'lucide-react';
 
-type RoleType = 'user' | 'builder' | 'community';
-type PlanType = 'User Free' | 'User Buyer' | 'Builder Pro' | 'Builder Enterprise' | 'Sales Rep' | 'Community Admin' | 'Community Enterprise';
+type RoleType = 'user' | 'builder' | 'community' | 'corporate';
+type PlanType = 'User Free' | 'User Buyer' | 'Builder Pro' | 'Builder Enterprise' | 'Sales Rep' | 'Community Admin' | 'Community Enterprise' | 'Corporate Management';
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -98,6 +99,10 @@ export default function OnboardingPage() {
           roleKey = 'community';
           subRole = 'comm-org';
         }
+      } else if (activeRole === 'corporate') {
+        category = 'corporate';
+        roleKey = 'corporate_management';
+        subRole = 'corporate-mgmt';
       } else {
         roleKey = 'buyer';
         category = 'user';
@@ -262,7 +267,7 @@ export default function OnboardingPage() {
 
           {/* Tabs */}
           <div className="mb-6">
-            <div className="grid grid-cols-3 gap-2 p-1.5 bg-zinc-900/60 rounded-2xl border border-zinc-800/50">
+            <div className="grid grid-cols-4 gap-2 p-1.5 bg-zinc-900/60 rounded-2xl border border-zinc-800/50">
               <TabButton
                 active={activeRole === 'user'}
                 onClick={() => switchRole('user')}
@@ -280,6 +285,12 @@ export default function OnboardingPage() {
                 onClick={() => switchRole('community')}
                 icon={<Users size={16} />}
                 label="Community"
+              />
+              <TabButton
+                active={activeRole === 'corporate'}
+                onClick={() => switchRole('corporate')}
+                icon={<Briefcase size={16} />}
+                label="Corporate"
               />
             </div>
           </div>
@@ -601,6 +612,63 @@ export default function OnboardingPage() {
               </div>
             )}
 
+            {/* Corporate View */}
+            {activeRole === 'corporate' && (
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <span className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Enterprise Management</span>
+                </div>
+
+                <div className="space-y-3">
+                  {/* Corporate Management */}
+                  <div
+                    onClick={() => selectPlan('Corporate Management')}
+                    className={`plan-card group bg-zinc-900/40 border rounded-2xl cursor-pointer hover:border-zinc-700 transition-all ${
+                      selectedPlan === 'Corporate Management' ? 'border-brand-400 bg-zinc-900/80' : 'border-zinc-800'
+                    }`}
+                  >
+                    <div className="p-5">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="w-8 h-8 rounded-lg bg-brand-400/10 flex items-center justify-center text-brand-400 ring-1 ring-brand-400/20">
+                          <Briefcase size={16} />
+                        </div>
+                        <div>
+                          <h3 className="text-sm font-semibold text-white">Corporate Management</h3>
+                          <p className="text-[10px] text-zinc-500">Enterprise-wide oversight</p>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-zinc-400 leading-relaxed mb-5">Access company-wide data, manage multiple organizations, and oversee enterprise operations.</p>
+
+                      <ul className="space-y-3 border-t border-dashed border-zinc-800 pt-4">
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Full organization access
+                        </li>
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Enterprise analytics & reporting
+                        </li>
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Multi-site management
+                        </li>
+                        <li className="flex items-center gap-3 text-xs text-zinc-300">
+                          <Check size={14} className="text-brand-400" />
+                          Advanced permissions & controls
+                        </li>
+                      </ul>
+
+                      <div className="flex items-center justify-between pt-4 mt-4 border-t border-zinc-800/50">
+                        <span className="text-xs text-zinc-300 font-medium">Contact for Access</span>
+                        <ArrowUpRight size={16} className="text-zinc-500 group-hover:translate-x-1 transition-transform" />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )}
+
           </div>
         </main>
 
@@ -624,6 +692,7 @@ export default function OnboardingPage() {
                 {activeRole === 'builder' && selectedPlan === 'Builder Enterprise' && 'Builder • Enterprise'}
                 {activeRole === 'community' && selectedPlan === 'Community Admin' && 'Community • Admin'}
                 {activeRole === 'community' && selectedPlan === 'Community Enterprise' && 'Community • HOA'}
+                {activeRole === 'corporate' && selectedPlan === 'Corporate Management' && 'Corporate • Management'}
               </span>
             </div>
             <button

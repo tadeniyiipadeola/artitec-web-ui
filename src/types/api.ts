@@ -2,7 +2,7 @@
 // User & Auth Types
 // ============================================================================
 
-export type UserRole = 'buyer' | 'builder' | 'community' | 'community_admin' | 'sales_rep' | 'admin';
+export type UserRole = 'buyer' | 'builder' | 'community' | 'community_admin' | 'sales_rep' | 'admin' | 'corporate_management';
 
 export interface User {
   id: string;

@@ -31,4 +31,5 @@ export type UserRole =
   | 'community'
   | 'community_admin'
   | 'sales_rep'
+  | 'corporate_management'
   | 'admin';

@@ -117,6 +117,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           case 'community_admin':
             redirectPath = `/profile/${user.public_id}`;
             break;
+          case 'corporate_management':
+            // Redirect to Perry Homes builder profile (ORG-PH01)
+            redirectPath = `/profile/builder/USR-11CF01A81A08`;
+            break;
           case 'buyer':
             redirectPath = '/feed';
             break;

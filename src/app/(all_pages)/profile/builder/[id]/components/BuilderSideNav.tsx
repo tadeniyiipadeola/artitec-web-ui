@@ -21,6 +21,11 @@ import {
   Building,
   Settings,
   LogOut,
+  MapPin,
+  Users,
+  Info,
+  Mail,
+  Briefcase,
 } from 'lucide-react';
 
 interface Builder {
@@ -30,11 +35,20 @@ interface Builder {
   avatar?: string;
 }
 
+interface BuilderLocation {
+  id: string;
+  name: string;
+  location: string;
+  avatar?: string;
+}
+
 interface BuilderSideNavProps {
   user: any;
   currentBuilder: Builder;
+  activeTab?: string;
   collapsed?: boolean;
   onToggleCollapse?: () => void;
+  builderLocations?: BuilderLocation[];
 }
 
 interface NavLinkProps {
@@ -67,8 +81,10 @@ function NavLink({ href, icon, active = false, collapsed = false, children }: Na
 export default function BuilderSideNav({
   user,
   currentBuilder,
+  activeTab,
   collapsed = false,
-  onToggleCollapse
+  onToggleCollapse,
+  builderLocations: propBuilderLocations
 }: BuilderSideNavProps) {
   const [showBuilderSwitcher, setShowBuilderSwitcher] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -87,9 +103,8 @@ export default function BuilderSideNav({
     }
   };
 
-  // Mock list of builder locations - replace with actual data
-  // Shows different cities/markets for the same builder company
-  const builderLocations = [
+  // Use provided builder locations or fallback to mock data
+  const builderLocations: BuilderLocation[] = propBuilderLocations || [
     { id: 'BLD-1', name: 'Perry Homes', location: 'Greater Houston Area', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
     { id: 'BLD-1-DFW', name: 'Perry Homes', location: 'Dallas-Fort Worth', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
     { id: 'BLD-1-AUS', name: 'Perry Homes', location: 'Austin', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
@@ -216,7 +231,7 @@ export default function BuilderSideNav({
                   {builderLocations.map((location) => (
                     <Link
                       key={location.id}
-                      href={`/profile/profile/builder/${location.id}`}
+                      href={`/profile/builder/${location.id}`}
                       className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
                         location.id === currentBuilder.id
                           ? 'bg-brand-400/20 text-brand-400'
@@ -252,33 +267,85 @@ export default function BuilderSideNav({
             )}
           </div>
         </div>
+
       </nav>
 
       {/* User Profile */}
-      <div className="p-3 border-t border-gray-800/50 flex-shrink-0" ref={profileMenuRef}>
+      <div className="p-4 border-t border-gray-800/50 flex-shrink-0" ref={profileMenuRef}>
         <div className="relative">
           <button
             onClick={() => !sidebarCollapsed && setShowProfileMenu(!showProfileMenu)}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-white/5 transition-all ${
-              sidebarCollapsed ? 'justify-center' : ''
-            }`}
+            className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-3'} w-full p-2 rounded-md hover:bg-white/5 transition-colors`}
             title={sidebarCollapsed ? user?.name || 'User Menu' : undefined}
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 flex-shrink-0 flex items-center justify-center text-white text-sm font-semibold">
-              {user?.name?.charAt(0) || 'U'}
+            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] shadow-lg flex-shrink-0">
+              <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                {user?.avatar ? (
+                  <Image
+                    src={user.avatar}
+                    alt={user.name || user.firstName || 'User'}
+                    width={40}
+                    height={40}
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-white text-sm font-semibold">
+                    {(user?.name?.charAt(0) || user?.firstName?.charAt(0) || 'U').toUpperCase()}
+                  </div>
+                )}
+              </div>
             </div>
             {!sidebarCollapsed && (
               <div className="flex-1 min-w-0 text-left">
-                <p className="text-sm font-medium text-white truncate">{user?.name || 'User'}</p>
-                <p className="text-xs text-gray-500 truncate">{user?.email}</p>
+                <p className="text-sm font-medium text-white truncate">
+                  {user?.name || (user?.firstName && user?.lastName ? `${user.firstName} ${user.lastName}` : user?.firstName || 'User')}
+                </p>
+                <p className="text-xs text-gray-500 truncate capitalize">{user?.role?.replace(/_/g, ' ') || 'User'}</p>
               </div>
             )}
           </button>
 
           {/* Profile Menu Dropdown */}
           {showProfileMenu && !sidebarCollapsed && (
-            <div className="absolute bottom-full left-0 right-0 mb-2 bg-gray-900 border border-gray-700 rounded-lg shadow-xl overflow-hidden">
+            <div className="absolute bottom-full left-0 right-0 mb-2 bg-gray-900 border border-gray-700 rounded-lg shadow-xl z-50 overflow-hidden">
               <div className="p-2">
+                {user?.role === 'corporate_management' && user?.id && (
+                  <>
+                    <Link
+                      href={`/profile/corporate-management/${user.id}`}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
+                      onClick={() => setShowProfileMenu(false)}
+                    >
+                      <Info size={18} />
+                      <span className="text-sm">About</span>
+                    </Link>
+                    <Link
+                      href={`/profile/corporate-management/${user.id}?tab=experience`}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
+                      onClick={() => setShowProfileMenu(false)}
+                    >
+                      <Briefcase size={18} />
+                      <span className="text-sm">Experience</span>
+                    </Link>
+                    <Link
+                      href={`/profile/corporate-management/${user.id}?tab=contact`}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
+                      onClick={() => setShowProfileMenu(false)}
+                    >
+                      <Mail size={18} />
+                      <span className="text-sm">Contact</span>
+                    </Link>
+                    <Link
+                      href={`/messages`}
+                      className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
+                      onClick={() => setShowProfileMenu(false)}
+                    >
+                      <Mail size={18} />
+                      <span className="text-sm">Messages</span>
+                    </Link>
+                    <div className="my-1 border-t border-gray-700"></div>
+                  </>
+                )}
                 <Link
                   href="/settings"
                   className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
@@ -295,7 +362,7 @@ export default function BuilderSideNav({
                   className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
                 >
                   <LogOut size={18} />
-                  <span className="text-sm">Logout</span>
+                  <span className="text-sm">Sign Out</span>
                 </button>
               </div>
             </div>

@@ -13,8 +13,15 @@ class BuildersService {
     return apiClient.get<BuildersResponse>(`/builders?page=${page}&limit=${limit}`);
   }
 
-  async getBuilder(id: string): Promise<BuilderProfile> {
-    return apiClient.get<BuilderProfile>(`/builders/${id}`);
+  async getBuilder(id: string): Promise<any> {
+    // Use the profiles endpoint with credentials included
+    // Note: /v1 is already in the base URL from client.ts
+    return apiClient.get<any>(`/profiles/builders/${id}?include=credentials`);
+  }
+
+  async getMyBuilderProfiles(): Promise<any[]> {
+    // Get all builder profiles owned by or accessible to the current user
+    return apiClient.get<any[]>(`/profiles/builders/me/profiles`);
   }
 
   async getBuilderProperties(builderId: string): Promise<Property[]> {
@@ -58,6 +65,24 @@ class BuildersService {
     };
   }> {
     return apiClient.get(`/v1/profiles/builders/by-id/${builderId}/lots`);
+  }
+
+  async uploadBuilderAvatar(userId: string, file: File): Promise<{ success: boolean; avatar_url: string; message: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/profiles/builders/${userId}/upload-avatar`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || 'Failed to upload avatar');
+    }
+
+    return response.json();
   }
 }
 

@@ -6,9 +6,11 @@
  * Customized for builder companies showcasing homes, communities, and portfolio
  */
 
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { buildersService } from '@/services/api/builders.service';
 import Image from 'next/image';
 import Link from 'next/link';
 import {
@@ -240,13 +242,20 @@ export default function BuilderProfilePage() {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
+  // Create Post State
+  const [showCreatePost, setShowCreatePost] = useState(false);
+  const [postContent, setPostContent] = useState('');
+  const [postType, setPostType] = useState<'update' | 'listing' | 'promotion'>('update');
+  const [postImages, setPostImages] = useState<File[]>([]);
+  const postImageInputRef = useRef<HTMLInputElement>(null);
+
   // Theme classes
   const themeClasses = {
     mainBg: theme === 'light' ? 'bg-white' : 'bg-black',
     containerBg: theme === 'light' ? 'bg-gray-50' : 'bg-zinc-950',
     coverGradient: theme === 'light'
-      ? 'bg-gradient-to-t from-gray-50 via-gray-50/40 to-gray-900/30'
-      : 'bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-black/30',
+      ? 'bg-gradient-to-t from-gray-50/30 via-gray-50/12 to-gray-900/9'
+      : 'bg-gradient-to-t from-zinc-950/30 via-zinc-950/12 to-black/9',
     avatarRing: theme === 'light' ? 'bg-white' : 'bg-zinc-950',
     headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
     bodyText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
@@ -262,156 +271,105 @@ export default function BuilderProfilePage() {
       : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-800',
   };
 
-  // Mock builder data - replace with actual API call
-  const getBuilderData = (id: string) => {
-    const builders: Record<string, any> = {
-      'BLD-1': {
-        id: 'BLD-1',
-        name: 'Perry Homes',
-        tagline: 'Building Dream Homes',
-        location: 'Greater Houston Area, TX',
-        category: 'Production Builder',
-        website: 'perryhomes.com',
-        email: 'info@perryhomes.com',
-        phone: '(281) 555-0100',
-        established: '1985',
-        description: `Perry Homes is a premier home builder in the Greater Houston Area, dedicated to creating exceptional living experiences for families across Southeast Texas. With nearly 40 years of experience, we have built over 5,400 homes and developed 42 thriving communities.
+  // Fetch builder data from API
+  const userId = params.id as string;
+  const queryClient = useQueryClient();
 
-Our commitment to quality craftsmanship, innovative design, and customer satisfaction has earned us 23 industry awards including Builder of the Year, Best Customer Service, and Excellence in Design. We specialize in energy-efficient homes featuring modern floor plans, premium finishes, and smart home technology.
+  const {
+    data: builderData,
+    isLoading: isLoadingBuilder,
+    error: builderError
+  } = useQuery({
+    queryKey: ['builder-profile', userId],
+    queryFn: async () => {
+      try {
+        // Fetch builder profile with credentials included
+        return await buildersService.getBuilder(userId);
+      } catch (err: any) {
+        console.error('Failed to fetch builder profile:', err);
+        throw err;
+      }
+    },
+    enabled: !!userId,
+  });
 
-At Perry Homes, we don't just build houses—we create homes where families make lifelong memories. Our experienced team works closely with each homeowner to bring their vision to life, from initial design consultation through final walkthrough and beyond.`,
-        stats: {
-          homesBuilt: '5,420+',
-          communities: '42',
-          awards: '23',
-          rating: '4.8',
-          followers: '874',
-        },
-        coverType: 'video', // 'images' | 'video' | 'both'
-        coverImages: [
-          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2564',
-          'https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=2564',
-          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
-          'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=2564',
-          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2564',
-        ],
-        coverVideo: 'https://www.youtube.com/embed/V43L3yn_uUo?autoplay=1&mute=1&controls=0&rel=0&modestbranding=1&enablejsapi=1&hd=1&vq=hd1080&quality=highres',
-        coverVideoType: 'youtube', // 'youtube' | 'file'
-        avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop',
-        isActive: true,
-        ownerId: user?.id,
-        certifications: [
-          'EPA Energy Star Partner',
-          'National Association of Home Builders Member',
-          'Texas Association of Builders',
-          'BBB A+ Rating',
-        ],
-        specialties: [
-          'Energy-Efficient Homes',
-          'Smart Home Technology',
-          'Custom Design Options',
-          'First-Time Homebuyer Programs',
-          'Luxury Home Construction',
-        ],
-        contactInfo: {
-          headquarters: '3850 West Alabama Street, Suite 200, Houston, TX 77027',
-          hours: 'Monday - Saturday: 10AM - 6PM, Sunday: 12PM - 6PM',
-          salesOffice: '(281) 555-0100',
-          customerCare: '(281) 555-0101',
-        },
+  // Fetch all builder profiles for the current user
+  const { data: myProfiles = [] } = useQuery({
+    queryKey: ['my-builder-profiles'],
+    queryFn: async () => {
+      try {
+        return await buildersService.getMyBuilderProfiles();
+      } catch (err: any) {
+        console.error('Failed to fetch my builder profiles:', err);
+        return [];
+      }
+    },
+    enabled: !!user,
+  });
+
+  // Transform API data to match page expectations
+  const builder = useMemo(() => {
+    if (!builderData) return null;
+
+    return {
+      id: builderData.builder_id || builderData.id,
+      user_id: builderData.user_id,
+      name: builderData.name || 'Builder',
+      tagline: builderData.title || 'Building Dream Homes',
+      location: builderData.city && builderData.state ? `${builderData.city}, ${builderData.state}` : 'Location',
+      category: 'Production Builder',
+      website: builderData.website || '',
+      email: builderData.email || '',
+      phone: builderData.phone || '',
+      established: builderData.founded_year || '2000',
+      description: builderData.about || 'Quality home builder dedicated to creating exceptional living experiences.',
+      stats: {
+        homesBuilt: '0',
+        communities: builderData.communities?.length?.toString() || '0',
+        awards: '0',
+        rating: builderData.rating?.toFixed(1) || '0.0',
+        followers: '0',
       },
+      coverType: 'images', // Default to images
+      coverImages: [
+        'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2564',
+        'https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=2564',
+        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
+        'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=2564',
+        'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2564',
+      ],
+      coverVideo: null,
+      coverVideoType: null,
+      avatar: builderData.avatar || '/artitec-logo.png',
+      isActive: builderData.verified || false,
+      ownerId: builderData.user_id,
+      certifications: builderData.certifications || [],
+      specialties: builderData.specialties || [],
+      licenses: builderData.licenses || [],
+      memberships: builderData.memberships || [],
+      contactInfo: {
+        headquarters: builderData.headquarters_address || builderData.address || '',
+        hours: 'Monday - Saturday: 10AM - 6PM, Sunday: 12PM - 6PM',
+        salesOffice: builderData.phone || '',
+        customerCare: builderData.phone || '',
+      },
+      communities: builderData.communities || [],
     };
+  }, [builderData]);
 
-    return builders[id] || builders['BLD-1'];
-  };
-
-  const builder = getBuilderData(params.id as string);
-
-  const canEdit = user?.id === builder.ownerId || (user?.role === 'community_admin' && adminMode);
-
-  // Authorization check - only allow builder role to access builder profiles
-  useEffect(() => {
-    if (user && user.role !== 'builder' && user.role !== 'community_admin') {
-      // Redirect non-builder users to home feed
-      router.push('/feed');
-    }
-  }, [user, router]);
-
-  // Return loading state while checking authorization
-  if (!user) {
-    return (
-      <div className="flex h-screen items-center justify-center bg-gray-50">
-        <div className="text-center">
-          <div className="w-12 h-12 border-4 border-brand-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  // Return unauthorized message if user is not a builder
-  if (user.role !== 'builder' && user.role !== 'community_admin') {
-    return null; // Will redirect in useEffect
-  }
-
-  // Handle profile image upload
-  const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  // Handle cover image upload
-  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (files) {
-      const filesArray = Array.from(files);
-      setSelectedCoverFiles(filesArray);
-      const newImages: string[] = [];
-      filesArray.forEach((file) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          newImages.push(reader.result as string);
-          if (newImages.length === files.length) {
-            setCoverImages(newImages);
-          }
-        };
-        reader.readAsDataURL(file);
-      });
-    }
-  };
-
-  // Handle cover video upload
-  const handleCoverVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      setSelectedVideoFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setCoverVideo(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  // Clear cover selections
-  const clearCoverSelections = () => {
-    setSelectedCoverFiles([]);
-    setCoverImages([]);
-    setSelectedVideoFile(null);
-    setCoverVideo(null);
-    if (coverInputRef.current) coverInputRef.current.value = '';
-    if (videoInputRef.current) videoInputRef.current.value = '';
-  };
+  // Transform profiles for sidebar locations dropdown
+  const builderLocations = useMemo(() => {
+    return myProfiles.map((profile: any) => ({
+      id: profile.user_id,
+      name: profile.name || 'Perry Homes',
+      location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
+      avatar: profile.avatar || '/artitec-logo.png',
+    }));
+  }, [myProfiles]);
 
   // Load YouTube IFrame API
   useEffect(() => {
-    if (builder.coverType === 'video' && builder.coverVideoType === 'youtube' && !playerInitialized.current) {
+    if (builder?.coverType === 'video' && builder?.coverVideoType === 'youtube' && !playerInitialized.current) {
       // Check if API is already loaded
       if (!(window as any).YT) {
         // Load YouTube IFrame API script
@@ -475,11 +433,11 @@ At Perry Homes, we don't just build houses—we create homes where families make
         clearTimeout(timer);
       };
     }
-  }, [builder.coverType, builder.coverVideoType]);
+  }, [builder?.coverType, builder?.coverVideoType]);
 
   // Auto-carousel effect when showing carousel
   useEffect(() => {
-    if (showCarousel && builder.coverImages && builder.coverImages.length > 1) {
+    if (showCarousel && builder?.coverImages && builder.coverImages.length > 1) {
       const interval = setInterval(() => {
         setCoverSlideIndex((prev) => {
           const nextIndex = prev === builder.coverImages.length - 1 ? 0 : prev + 1;
@@ -500,7 +458,116 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
       return () => clearInterval(interval);
     }
-  }, [showCarousel, builder.coverImages, videoEnded, videoPlayer]);
+  }, [showCarousel, builder?.coverImages, videoEnded, videoPlayer]);
+
+  const canEdit = user?.id === builder?.user_id || (user?.role === 'community_admin' && adminMode);
+
+  // Return loading state while checking authorization
+  if (!user || isLoadingBuilder) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="w-12 h-12 border-4 border-brand-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Handle error state
+  if (builderError || !builder) {
+    return (
+      <div className="flex h-screen items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+            <X size={32} className="text-red-600" />
+          </div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-2">Error Loading Profile</h2>
+          <p className="text-gray-600 mb-4">Unable to load builder profile. Please try again later.</p>
+          <button
+            onClick={() => router.back()}
+            className="px-4 py-2 bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors"
+          >
+            Go Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  // Handle profile image upload
+  const handleProfileImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file || !userId) return;
+
+    // Show preview immediately
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setProfileImage(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    try {
+      // Upload to server and MinIO S3
+      const result = await buildersService.uploadBuilderAvatar(userId, file);
+
+      console.log('Upload successful:', result);
+
+      // Invalidate and refetch the builder profile to get updated avatar
+      queryClient.invalidateQueries({ queryKey: ['builder-profile', userId] });
+
+      // Show success message (optional)
+      alert('Profile picture updated successfully!');
+    } catch (error: any) {
+      console.error('Failed to upload profile picture:', error);
+      alert(`Failed to upload profile picture: ${error.message}`);
+      // Revert preview on error
+      setProfileImage(null);
+    }
+  };
+
+  // Handle cover image upload
+  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      const filesArray = Array.from(files);
+      setSelectedCoverFiles(filesArray);
+      const newImages: string[] = [];
+      filesArray.forEach((file) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+          newImages.push(reader.result as string);
+          if (newImages.length === files.length) {
+            setCoverImages(newImages);
+          }
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+  };
+
+  // Handle cover video upload
+  const handleCoverVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      setSelectedVideoFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setCoverVideo(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Clear cover selections
+  const clearCoverSelections = () => {
+    setSelectedCoverFiles([]);
+    setCoverImages([]);
+    setSelectedVideoFile(null);
+    setCoverVideo(null);
+    if (coverInputRef.current) coverInputRef.current.value = '';
+    if (videoInputRef.current) videoInputRef.current.value = '';
+  };
 
   // Mock portfolio projects
   // Home Plans organized by lot size
@@ -935,6 +1002,32 @@ At Perry Homes, we don't just build houses—we create homes where families make
     },
   ];
 
+  // Create Post Handlers
+  const handlePostImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    setPostImages(prev => [...prev, ...files]);
+  };
+
+  const removePostImage = (index: number) => {
+    setPostImages(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const handleCreatePost = () => {
+    if (!postContent.trim()) return;
+
+    // TODO: Implement API call to create post
+    console.log('Creating post:', {
+      content: postContent,
+      type: postType,
+      images: postImages,
+    });
+
+    // Reset form
+    setPostContent('');
+    setPostImages([]);
+    setShowCreatePost(false);
+  };
+
   // Mock posts feed
   const builderPosts: BuilderPost[] = [
     {
@@ -1110,6 +1203,8 @@ At Perry Homes, we don't just build houses—we create homes where families make
           location: builder.location,
           avatar: builder.avatar,
         }}
+        activeTab={activeTab}
+        builderLocations={builderLocations}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
       />
@@ -1477,13 +1572,169 @@ At Perry Homes, we don't just build houses—we create homes where families make
                   <p className="text-gray-600">News, listings, and updates from Perry Homes and our sales team</p>
                 </div>
 
-                <div className="space-y-6">
+                {/* Create Post Section */}
+                <div className="mb-6">
+                  {!showCreatePost ? (
+                    <button
+                      onClick={() => setShowCreatePost(true)}
+                      className="w-full bg-white rounded-xl border-2 border-dashed border-gray-300 hover:border-brand-400 hover:bg-brand-50/30 transition-all p-6 flex items-center justify-center gap-3 group"
+                    >
+                      <PlusCircle size={24} className="text-gray-400 group-hover:text-brand-500 transition-colors" />
+                      <span className="text-gray-600 group-hover:text-brand-600 font-medium">Create New Post</span>
+                    </button>
+                  ) : (
+                    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+                      {/* Create Post Header */}
+                      <div className="p-4 border-b border-gray-100 flex items-center justify-between">
+                        <div className="flex items-center gap-3">
+                          <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                            {user?.avatar ? (
+                              <Image
+                                src={user.avatar}
+                                alt={user.name || 'User'}
+                                fill
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-white text-sm font-semibold">
+                                {(user?.name?.charAt(0) || 'U').toUpperCase()}
+                              </div>
+                            )}
+                          </div>
+                          <div>
+                            <h3 className="font-bold text-sm text-gray-900">Create Post</h3>
+                            <p className="text-xs text-gray-500">Share an update with your audience</p>
+                          </div>
+                        </div>
+                        <button
+                          onClick={() => {
+                            setShowCreatePost(false);
+                            setPostContent('');
+                            setPostImages([]);
+                          }}
+                          className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                        >
+                          <X size={18} className="text-gray-500" />
+                        </button>
+                      </div>
+
+                      {/* Post Type Selector */}
+                      <div className="px-4 py-3 border-b border-gray-100 flex gap-2">
+                        <button
+                          onClick={() => setPostType('update')}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                            postType === 'update'
+                              ? 'bg-brand-500 text-white'
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          }`}
+                        >
+                          Update
+                        </button>
+                        <button
+                          onClick={() => setPostType('listing')}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                            postType === 'listing'
+                              ? 'bg-brand-500 text-white'
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          }`}
+                        >
+                          New Listing
+                        </button>
+                        <button
+                          onClick={() => setPostType('promotion')}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                            postType === 'promotion'
+                              ? 'bg-brand-500 text-white'
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                          }`}
+                        >
+                          Promotion
+                        </button>
+                      </div>
+
+                      {/* Post Content */}
+                      <div className="p-4">
+                        <textarea
+                          value={postContent}
+                          onChange={(e) => setPostContent(e.target.value)}
+                          placeholder="What would you like to share?"
+                          className="w-full min-h-[120px] resize-none text-gray-800 placeholder-gray-400 focus:outline-none text-sm"
+                        />
+
+                        {/* Image Previews */}
+                        {postImages.length > 0 && (
+                          <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3">
+                            {postImages.map((file, index) => (
+                              <div key={index} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100 group">
+                                <Image
+                                  src={URL.createObjectURL(file)}
+                                  alt={`Preview ${index + 1}`}
+                                  fill
+                                  className="object-cover"
+                                />
+                                <button
+                                  onClick={() => removePostImage(index)}
+                                  className="absolute top-2 right-2 p-1.5 bg-red-500 hover:bg-red-600 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                                >
+                                  <X size={14} className="text-white" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Post Actions */}
+                      <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between">
+                        <div className="flex items-center gap-2">
+                          <input
+                            ref={postImageInputRef}
+                            type="file"
+                            accept="image/*"
+                            multiple
+                            onChange={handlePostImageSelect}
+                            className="hidden"
+                          />
+                          <button
+                            onClick={() => postImageInputRef.current?.click()}
+                            className="p-2 rounded-lg hover:bg-gray-100 transition-colors group"
+                            title="Add images"
+                          >
+                            <ImageIcon size={20} className="text-gray-600 group-hover:text-brand-500" />
+                          </button>
+                          <button
+                            className="p-2 rounded-lg hover:bg-gray-100 transition-colors group"
+                            title="Add listing details"
+                          >
+                            <Home size={20} className="text-gray-600 group-hover:text-brand-500" />
+                          </button>
+                          <button
+                            className="p-2 rounded-lg hover:bg-gray-100 transition-colors group"
+                            title="Add promotion"
+                          >
+                            <Tag size={20} className="text-gray-600 group-hover:text-brand-500" />
+                          </button>
+                        </div>
+                        <button
+                          onClick={handleCreatePost}
+                          disabled={!postContent.trim()}
+                          className="px-6 py-2 bg-brand-500 hover:bg-brand-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors flex items-center gap-2"
+                        >
+                          <Send size={16} />
+                          Post
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div className="columns-1 md:columns-2 lg:columns-3 gap-6">
                   {builderPosts.map((post) => (
-                    <div key={post.id} className="bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                    <div key={post.id} className="break-inside-avoid mb-6 inline-block w-full bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
                       {/* Post Header */}
-                      <div className="p-6 pb-4">
-                        <div className="flex items-start gap-4">
-                          <div className="relative w-12 h-12 rounded-full overflow-hidden flex-shrink-0">
+                      <div className="p-4">
+                        <div className="flex items-start gap-3">
+                          <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
                             <Image
                               src={post.author.avatar}
                               alt={post.author.name}
@@ -1492,51 +1743,47 @@ At Perry Homes, we don't just build houses—we create homes where families make
                             />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="flex items-start justify-between gap-4">
-                              <div>
-                                <h3 className="font-bold text-gray-900">{post.author.name}</h3>
-                                <p className="text-sm text-gray-600">{post.author.title}</p>
-                                <div className="flex items-center gap-2 mt-1">
-                                  <span className="text-xs text-gray-500">{formatTimestamp(post.timestamp)}</span>
-                                  <span className="w-1 h-1 bg-gray-300 rounded-full" />
-                                  <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getPostTypeColor(post.type)}`}>
-                                    {getPostTypeLabel(post.type)}
-                                  </span>
-                                </div>
-                              </div>
-                              {post.author.type === 'sales-rep' && post.author.phone && (
-                                <div className="flex gap-2">
-                                  <a
-                                    href={`tel:${post.author.phone}`}
-                                    className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-                                    title="Call"
-                                  >
-                                    <Phone size={16} className="text-gray-600" />
-                                  </a>
-                                  <a
-                                    href={`mailto:${post.author.email}`}
-                                    className="p-2 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
-                                    title="Email"
-                                  >
-                                    <Mail size={16} className="text-gray-600" />
-                                  </a>
-                                </div>
-                              )}
+                            <h3 className="font-bold text-gray-900 text-sm truncate">{post.author.name}</h3>
+                            <p className="text-xs text-gray-600 truncate">{post.author.title}</p>
+                            <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                              <span className="text-xs text-gray-500">{formatTimestamp(post.timestamp)}</span>
+                              <span className="w-1 h-1 bg-gray-300 rounded-full" />
+                              <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getPostTypeColor(post.type)}`}>
+                                {getPostTypeLabel(post.type)}
+                              </span>
                             </div>
                           </div>
+                          {post.author.type === 'sales-rep' && post.author.phone && (
+                            <div className="flex gap-1.5 flex-shrink-0">
+                              <a
+                                href={`tel:${post.author.phone}`}
+                                className="p-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                                title="Call"
+                              >
+                                <Phone size={14} className="text-gray-600" />
+                              </a>
+                              <a
+                                href={`mailto:${post.author.email}`}
+                                className="p-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                                title="Email"
+                              >
+                                <Mail size={14} className="text-gray-600" />
+                              </a>
+                            </div>
+                          )}
                         </div>
                       </div>
 
                       {/* Post Content */}
-                      <div className="px-6 pb-4">
-                        <p className="text-gray-800 whitespace-pre-line">{post.content.text}</p>
+                      <div className="px-4 pb-3">
+                        <p className="text-gray-800 text-sm line-clamp-2">{post.content.text}</p>
                       </div>
 
                       {/* Images */}
                       {post.content.images && post.content.images.length > 0 && (
-                        <div className={`grid gap-2 ${post.content.images.length === 1 ? 'grid-cols-1' : 'grid-cols-2'}`}>
+                        <div className="space-y-2">
                           {post.content.images.map((image, idx) => (
-                            <div key={idx} className="relative h-64">
+                            <div key={idx} className="relative w-full aspect-[4/3]">
                               <Image
                                 src={image}
                                 alt={`Post image ${idx + 1}`}
@@ -1550,45 +1797,34 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
                       {/* Listing Details */}
                       {post.content.listing && (
-                        <div className="mx-6 my-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
-                          <div className="flex items-start justify-between mb-3">
-                            <div>
-                              <h4 className="font-bold text-gray-900 mb-1">{post.content.listing.address}</h4>
-                              <div className="flex items-center gap-1.5 text-sm text-gray-600">
-                                <MapPin size={14} />
-                                <span>{post.content.listing.community}</span>
+                        <div className="mx-4 my-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                          <div className="mb-2">
+                            <h4 className="font-bold text-sm text-gray-900 mb-1 line-clamp-1">{post.content.listing.address}</h4>
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1 text-xs text-gray-600">
+                                <MapPin size={12} />
+                                <span className="truncate">{post.content.listing.community}</span>
                               </div>
-                            </div>
-                            <div className="text-right">
-                              <div className="text-2xl font-bold text-gray-900">{post.content.listing.price}</div>
+                              <div className="text-lg font-bold text-gray-900 flex-shrink-0">{post.content.listing.price}</div>
                             </div>
                           </div>
-                          <div className="grid grid-cols-3 gap-4 py-3 border-t border-gray-200 mb-3">
-                            <div className="text-center">
-                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
-                                <Bed size={16} />
-                                <span className="font-semibold">{post.content.listing.beds}</span>
-                              </div>
-                              <p className="text-xs text-gray-500">Bedrooms</p>
+                          <div className="flex items-center justify-around py-2 border-t border-gray-200 mb-2">
+                            <div className="flex items-center gap-1 text-xs">
+                              <Bed size={14} className="text-gray-600" />
+                              <span className="font-semibold text-gray-900">{post.content.listing.beds}</span>
                             </div>
-                            <div className="text-center">
-                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
-                                <Bath size={16} />
-                                <span className="font-semibold">{post.content.listing.baths}</span>
-                              </div>
-                              <p className="text-xs text-gray-500">Bathrooms</p>
+                            <div className="flex items-center gap-1 text-xs">
+                              <Bath size={14} className="text-gray-600" />
+                              <span className="font-semibold text-gray-900">{post.content.listing.baths}</span>
                             </div>
-                            <div className="text-center">
-                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
-                                <Maximize2 size={16} />
-                                <span className="font-semibold">{post.content.listing.sqft}</span>
-                              </div>
-                              <p className="text-xs text-gray-500">Sq Ft</p>
+                            <div className="flex items-center gap-1 text-xs">
+                              <Maximize2 size={14} className="text-gray-600" />
+                              <span className="font-semibold text-gray-900">{post.content.listing.sqft}</span>
                             </div>
                           </div>
-                          <div className="flex flex-wrap gap-2">
-                            {post.content.listing.features.map((feature, idx) => (
-                              <span key={idx} className="bg-white text-gray-700 px-3 py-1 rounded-full text-xs border border-gray-200">
+                          <div className="flex flex-wrap gap-1.5">
+                            {post.content.listing.features.slice(0, 3).map((feature, idx) => (
+                              <span key={idx} className="bg-white text-gray-700 px-2 py-0.5 rounded-full text-xs border border-gray-200">
                                 {feature}
                               </span>
                             ))}
@@ -1598,43 +1834,38 @@ At Perry Homes, we don't just build houses—we create homes where families make
 
                       {/* Promotion Details */}
                       {post.content.promotion && (
-                        <div className="mx-6 my-4 p-4 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
-                          <div className="flex items-center gap-2 mb-2">
-                            <Tag className="text-purple-600" size={18} />
-                            <h4 className="font-bold text-purple-900">{post.content.promotion.title}</h4>
+                        <div className="mx-4 my-3 p-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+                          <div className="flex items-center gap-1.5 mb-1.5">
+                            <Tag className="text-purple-600" size={14} />
+                            <h4 className="font-bold text-sm text-purple-900 line-clamp-1">{post.content.promotion.title}</h4>
                           </div>
-                          <p className="text-gray-700 mb-3">{post.content.promotion.description}</p>
-                          <div className="flex items-center gap-2 text-sm text-purple-700">
-                            <Calendar size={14} />
+                          <p className="text-xs text-gray-700 mb-2 line-clamp-2">{post.content.promotion.description}</p>
+                          <div className="flex items-center gap-1.5 text-xs text-purple-700">
+                            <Calendar size={12} />
                             <span>Valid until {post.content.promotion.validUntil}</span>
                           </div>
                         </div>
                       )}
 
                       {/* Post Actions */}
-                      <div className="px-6 py-4 border-t border-gray-100">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1 text-sm text-gray-500">
-                            <Eye size={14} />
-                            <span>{post.stats.views} views</span>
-                          </div>
-                          <div className="flex items-center gap-6">
-                            <button className={`flex items-center gap-2 text-sm font-medium transition-colors ${post.isLiked ? 'text-red-600' : 'text-gray-600 hover:text-red-600'}`}>
-                              <Heart size={18} fill={post.isLiked ? 'currentColor' : 'none'} />
-                              <span>{post.stats.likes}</span>
+                      <div className="px-4 py-2.5 border-t border-gray-100">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-3">
+                            <button className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${post.isLiked ? 'text-red-600' : 'text-gray-600 hover:text-red-600'}`}>
+                              <Heart size={16} fill={post.isLiked ? 'currentColor' : 'none'} />
+                              <span className="text-xs">{post.stats.likes}</span>
                             </button>
-                            <button className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
-                              <MessageCircle size={18} />
-                              <span>{post.stats.comments}</span>
+                            <button className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
+                              <MessageCircle size={16} />
+                              <span className="text-xs">{post.stats.comments}</span>
                             </button>
-                            <button className="flex items-center gap-2 text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">
-                              <Share2 size={18} />
-                              <span>{post.stats.shares}</span>
-                            </button>
-                            <button className={`flex items-center gap-2 text-sm font-medium transition-colors ${post.isBookmarked ? 'text-yellow-600' : 'text-gray-600 hover:text-yellow-600'}`}>
-                              <Bookmark size={18} fill={post.isBookmarked ? 'currentColor' : 'none'} />
+                            <button className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">
+                              <Share2 size={16} />
                             </button>
                           </div>
+                          <button className={`flex items-center transition-colors ${post.isBookmarked ? 'text-yellow-600' : 'text-gray-600 hover:text-yellow-600'}`}>
+                            <Bookmark size={16} fill={post.isBookmarked ? 'currentColor' : 'none'} />
+                          </button>
                         </div>
                       </div>
                     </div>
