@@ -78,6 +78,16 @@ import {
   BarChart2,
   ChevronDown,
   Settings,
+  Bell,
+  CreditCard,
+  Code,
+  Puzzle,
+  Key,
+  Lock,
+  Smartphone,
+  LogOut,
+  Info,
+  RefreshCw,
 } from 'lucide-react';
 import BuilderSideNav from './components/BuilderSideNav';
 import BuilderHeader from './components/BuilderHeader';
@@ -289,7 +299,7 @@ export default function BuilderProfilePage() {
 
   // Settings Modal State
   const [showSettingsModal, setShowSettingsModal] = useState(false);
-  const [activeSettingsTab, setActiveSettingsTab] = useState('profile');
+  const [activeSettingsTab, setActiveSettingsTab] = useState('general');
 
   // Create Post State (now handled by CreatePostCard component)
 
@@ -488,7 +498,7 @@ export default function BuilderProfilePage() {
       website: builderData.website || '',
       email: builderData.email || '',
       phone: builderData.phone || '',
-      established: builderData.founded_year || '2000',
+      established: builderData.founded_year,
       description: builderData.about || 'Quality home builder dedicated to creating exceptional living experiences.',
       stats: {
         homesBuilt: '0',
@@ -1596,10 +1606,10 @@ export default function BuilderProfilePage() {
 
           {/* Profile Info Container */}
           <div className="max-w-6xl mx-auto px-6 pb-6">
-            <div className="relative -mt-12 mb-6 flex flex-col md:flex-row md:items-end gap-6">
+            <div className="relative -mt-6 mb-6 flex flex-col md:flex-row md:items-end gap-6">
               {/* Avatar */}
               <div className="relative group">
-                <div className={`w-36 h-36 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
+                <div className={`relative w-36 h-36 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
                     <div className="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
                       {profileImage || builder.avatar ? (
                         <Image
@@ -1629,40 +1639,49 @@ export default function BuilderProfilePage() {
                         </>
                       )}
                     </div>
+                    {builder.isActive && (
+                      <div
+                        className="absolute -bottom-1 -right-1 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center"
+                        title="Verified"
+                      >
+                        <svg className="w-full h-full text-green-600 drop-shadow-md" fill="currentColor" viewBox="0 0 20 20">
+                          <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                        </svg>
+                      </div>
+                    )}
                   </div>
-                  {builder.isActive && (
-                    <div
-                      className={`absolute -bottom-2 right-0 w-12 h-12 flex items-center justify-center`}
-                      title="Verified"
-                    >
-                      <svg className="w-12 h-12 text-green-600" fill="currentColor" viewBox="0 0 20 20">
-                        <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                  )}
               </div>
 
               {/* Text Info */}
               <div className="flex-1 pb-1">
-                  <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div>
-                      <h1 className={`text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-1`}>
+                      <h1 className={`text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-2`}>
                         {builder.name}
                       </h1>
-                      <p className={`${themeClasses.metaText} font-medium text-sm flex items-center gap-2`}>
-                        <Globe size={14} />
-                        {builder.tagline}
-                        <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                        <span>created {builder.established}</span>
-                        <span className="w-1 h-1 bg-slate-300 rounded-full" />
-                        <Heart size={14} className="text-red-500" />
-                        <button
-                          onClick={() => setShowFollowersModal(true)}
-                          className="hover:underline cursor-pointer transition-all"
-                        >
-                          {builder.stats.followers || '0'} followers
-                        </button>
-                      </p>
+
+                      <div className="flex flex-col gap-1.5">
+                        {/* Community */}
+                        {builderData?.community_name && (
+                          <p className={`${themeClasses.metaText} text-base font-medium flex items-center gap-1.5`}>
+                            <MapPin size={16} className="text-gray-400" />
+                            {builderData.community_name}
+                          </p>
+                        )}
+
+                        {/* Tier & Followers */}
+                        <div className="flex items-center gap-3 text-sm text-gray-600">
+                          <span>{builder.tagline}</span>
+                          <span className="text-gray-300">·</span>
+                          <button
+                            onClick={() => setShowFollowersModal(true)}
+                            className="flex items-center gap-1.5 hover:text-gray-900 transition-colors"
+                          >
+                            <Heart size={14} className="text-red-500" />
+                            {builder.stats.followers || '0'} followers
+                          </button>
+                        </div>
+                      </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <button className={`px-4 py-2 border rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${themeClasses.buttonPrimary}`}>
@@ -2747,245 +2766,1077 @@ export default function BuilderProfilePage() {
             {/* Modal Content - Two Column Layout */}
             <div className="flex-1 overflow-hidden flex">
               {/* Left Sidebar Navigation */}
-              <div className="w-64 border-r border-gray-200 bg-gray-50 p-4 overflow-y-auto">
-                <nav className="space-y-1">
-                  <button
-                    onClick={() => setActiveSettingsTab('profile')}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                      activeSettingsTab === 'profile'
-                        ? 'bg-brand-50 text-brand-700 border border-brand-200'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <Building size={18} />
-                    Profile
-                  </button>
-                  <button
-                    onClick={() => setActiveSettingsTab('contact')}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                      activeSettingsTab === 'contact'
-                        ? 'bg-brand-50 text-brand-700 border border-brand-200'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <Phone size={18} />
-                    Contact Information
-                  </button>
-                  <button
-                    onClick={() => setActiveSettingsTab('business')}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                      activeSettingsTab === 'business'
-                        ? 'bg-brand-50 text-brand-700 border border-brand-200'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <Briefcase size={18} />
-                    Business Details
-                  </button>
-                  <button
-                    onClick={() => setActiveSettingsTab('social')}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
-                      activeSettingsTab === 'social'
-                        ? 'bg-brand-50 text-brand-700 border border-brand-200'
-                        : 'text-gray-700 hover:bg-gray-100'
-                    }`}
-                  >
-                    <Share2 size={18} />
-                    Social Links
-                  </button>
-                </nav>
+              <div className="w-64 border-r border-gray-200 bg-white pt-8 pb-8 flex flex-col overflow-y-auto">
+                <div className="px-4 mb-2">
+                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-2">Account</h3>
+                  <nav className="space-y-0.5">
+                    <button
+                      onClick={() => setActiveSettingsTab('general')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                        activeSettingsTab === 'general'
+                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`}
+                    >
+                      <Users size={16} />
+                      General
+                    </button>
+                    <button
+                      onClick={() => setActiveSettingsTab('security')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                        activeSettingsTab === 'security'
+                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`}
+                    >
+                      <Shield size={16} />
+                      Security
+                    </button>
+                    <button
+                      onClick={() => setActiveSettingsTab('notifications')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                        activeSettingsTab === 'notifications'
+                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`}
+                    >
+                      <Bell size={16} />
+                      Notifications
+                    </button>
+                    <button
+                      onClick={() => setActiveSettingsTab('billing')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                        activeSettingsTab === 'billing'
+                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`}
+                    >
+                      <CreditCard size={16} />
+                      Billing &amp; Plans
+                    </button>
+                  </nav>
+                </div>
+
+                <div className="px-4 mt-6">
+                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-2">Workspace</h3>
+                  <nav className="space-y-0.5">
+                    <button
+                      onClick={() => setActiveSettingsTab('team')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                        activeSettingsTab === 'team'
+                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`}
+                    >
+                      <Users size={16} />
+                      Team Members
+                    </button>
+                    <button
+                      onClick={() => setActiveSettingsTab('integrations')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                        activeSettingsTab === 'integrations'
+                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`}
+                    >
+                      <Puzzle size={16} />
+                      Integrations
+                    </button>
+                    <button
+                      onClick={() => setActiveSettingsTab('api')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                        activeSettingsTab === 'api'
+                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                      }`}
+                    >
+                      <Code size={16} />
+                      API Keys
+                    </button>
+                  </nav>
+                </div>
               </div>
 
               {/* Right Content Area */}
-              <div className="flex-1 overflow-y-auto p-6">
-                {/* Profile Section */}
-                {activeSettingsTab === 'profile' && (
-                  <div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-6">Profile Information</h3>
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Company Name
-                          </label>
-                          <input
-                            type="text"
-                            defaultValue={builder?.name}
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="Enter company name"
+              <div className="flex-1 overflow-y-auto p-8 md:p-12">
+                {/* General Settings Section */}
+                {activeSettingsTab === 'general' && (
+                  <div className="animate-fade-in">
+                    <div className="mb-8 border-b border-gray-200 pb-6">
+                      <h1 className="text-2xl font-semibold text-gray-900 tracking-tight mb-2">General Settings</h1>
+                      <p className="text-gray-500 text-sm">Manage your personal details and workspace preferences.</p>
+                    </div>
+
+                    {/* Avatar Section */}
+                    <div className="mb-10 flex flex-col sm:flex-row items-start sm:items-center gap-6">
+                      <div className="w-20 h-20 rounded-full bg-gray-100 border border-gray-300 flex items-center justify-center shrink-0 overflow-hidden relative group">
+                        {builder?.avatar ? (
+                          <Image
+                            src={builder.avatar}
+                            alt={builder.name}
+                            width={80}
+                            height={80}
+                            className="w-full h-full object-cover"
                           />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Founded Year
-                          </label>
-                          <input
-                            type="number"
-                            defaultValue={builder?.established}
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="e.g., 2000"
-                          />
+                        ) : (
+                          <span className="font-serif text-2xl text-gray-400">
+                            {builder?.name?.charAt(0).toUpperCase()}
+                          </span>
+                        )}
+                        <div className="absolute inset-0 bg-black/50 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer">
+                          <Camera size={24} className="text-white" />
                         </div>
                       </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          About Your Company
-                        </label>
-                        <textarea
-                          defaultValue={builder?.description}
-                          rows={6}
-                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent resize-none"
-                          placeholder="Tell buyers about your company..."
-                        />
+                      <div className="flex-1">
+                        <h3 className="text-sm font-medium text-gray-900 mb-1">Profile Photo</h3>
+                        <p className="text-xs text-gray-500 mb-3">This will be displayed on your profile.</p>
+                        <div className="flex items-center gap-3">
+                          <button className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-900 text-xs font-medium rounded-md border border-gray-300 transition-colors">
+                            Change
+                          </button>
+                          <button className="px-3 py-1.5 text-red-400 hover:text-red-500 hover:bg-red-50 text-xs font-medium rounded-md transition-colors">
+                            Remove
+                          </button>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                )}
 
-                {/* Contact Information Section */}
-                {activeSettingsTab === 'contact' && (
-                  <div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-6">Contact Information</h3>
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Email Address
-                          </label>
+                    {/* Form Fields */}
+                    <form className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-gray-600">First Name</label>
+                          <input
+                            type="text"
+                            defaultValue={builder?.name?.split(' ')[0] || 'Perry'}
+                            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400"
+                          />
+                        </div>
+                        <div className="space-y-1.5">
+                          <label className="text-xs font-medium text-gray-600">Last Name</label>
+                          <input
+                            type="text"
+                            defaultValue={builder?.name?.split(' ').slice(1).join(' ') || 'Homes'}
+                            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-gray-600">Email Address</label>
+                        <div className="relative">
+                          <Mail className="absolute left-3 top-2.5 w-4 h-4 text-gray-500" />
                           <input
                             type="email"
-                            defaultValue={builder?.email}
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="contact@company.com"
+                            defaultValue={builder?.email || 'contact@perryhomes.com'}
+                            className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400"
                           />
                         </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Phone Number
-                          </label>
-                          <input
-                            type="tel"
-                            defaultValue={builder?.phone}
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="(XXX) XXX-XXXX"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Website
-                          </label>
-                          <input
-                            type="url"
-                            defaultValue={builder?.website}
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="https://www.yourcompany.com"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Location
-                          </label>
+                        <p className="text-[10px] text-gray-500 pt-0.5">This is the email address you use to sign in.</p>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-gray-600">Username</label>
+                        <div className="flex">
+                          <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-200 bg-gray-100 text-gray-500 text-sm">
+                            artitec.com/
+                          </span>
                           <input
                             type="text"
-                            defaultValue={builder?.location}
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="City, State"
+                            defaultValue={builder?.builder_id?.toLowerCase()}
+                            className="flex-1 min-w-0 block w-full bg-gray-50 border border-gray-200 rounded-none rounded-r-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
                           />
+                        </div>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <label className="text-xs font-medium text-gray-600">Bio</label>
+                        <textarea
+                          rows={4}
+                          defaultValue={
+                            builderData?.bio ||
+                            builderData?.about ||
+                            (builderData?.community_name
+                              ? `At ${builderData.community_name}. We are committed to providing exceptional value and service to our homebuyers.`
+                              : 'We are committed to providing exceptional value and service to our homebuyers.')
+                          }
+                          className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400 resize-none"
+                        />
+                        <div className="flex justify-between">
+                          <p className="text-[10px] text-gray-500">Brief description for your profile.</p>
+                          <span className="text-[10px] text-gray-500">
+                            {(builderData?.bio || builderData?.about || '')?.length || 0}/200
+                          </span>
+                        </div>
+                      </div>
+
+                      {/* Divider */}
+                      <div className="h-px bg-gray-200 my-8"></div>
+
+                      {/* Preferences */}
+                      <div>
+                        <h3 className="text-sm font-medium text-gray-900 mb-4">Preferences</h3>
+                        <div className="space-y-4">
+                          {/* Toggle Item */}
+                          <div className="flex items-center justify-between p-4 rounded-lg border border-gray-200 bg-gray-50">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-sm font-medium text-gray-900">Public Profile</span>
+                              <span className="text-xs text-gray-500">Make your profile visible to everyone.</span>
+                            </div>
+                            {/* Custom Toggle ON */}
+                            <button
+                              type="button"
+                              className="w-11 h-6 bg-brand-400 rounded-full relative transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-brand-400"
+                              role="switch"
+                              aria-checked="true"
+                            >
+                              <span className="translate-x-5 absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform"></span>
+                            </button>
+                          </div>
+
+                          {/* Toggle Item */}
+                          <div className="flex items-center justify-between p-4 rounded-lg border border-gray-200 bg-gray-50">
+                            <div className="flex flex-col gap-0.5">
+                              <span className="text-sm font-medium text-gray-900">Marketing Emails</span>
+                              <span className="text-xs text-gray-500">Receive updates about new features.</span>
+                            </div>
+                            {/* Custom Toggle OFF */}
+                            <button
+                              type="button"
+                              className="w-11 h-6 bg-gray-300 rounded-full relative transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
+                              role="switch"
+                              aria-checked="false"
+                            >
+                              <span className="translate-x-1 absolute left-1 top-1 w-4 h-4 bg-white rounded-full transition-transform"></span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </form>
+
+                    {/* Danger Zone */}
+                    <div className="mt-12 border border-red-200 rounded-xl overflow-hidden">
+                      <div className="bg-red-50 px-6 py-4 border-b border-red-200">
+                        <h3 className="text-sm font-semibold text-red-400">Danger Zone</h3>
+                      </div>
+                      <div className="p-6 flex items-center justify-between">
+                        <div className="pr-4">
+                          <h4 className="text-sm font-medium text-gray-900 mb-1">Delete Workspace</h4>
+                          <p className="text-xs text-gray-500">Permanently remove your workspace and all of its contents from the platform. This action is not reversible.</p>
+                        </div>
+                        <button className="shrink-0 px-4 py-2 bg-gray-100 hover:bg-red-50 text-red-400 border border-gray-200 hover:border-red-300 text-sm font-medium rounded-lg transition-all whitespace-nowrap">
+                          Delete Workspace
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Security Section */}
+                {activeSettingsTab === 'security' && (
+                  <div className="animate-fade-in">
+                    <div className="mb-8 border-b border-gray-200 pb-6">
+                      <h1 className="text-2xl font-semibold text-gray-900 tracking-tight mb-2">Security Settings</h1>
+                      <p className="text-gray-500 text-sm">Manage your account security and authentication methods.</p>
+                    </div>
+
+                    {/* Password Section */}
+                    <div className="mb-10">
+                      <div className="flex items-start gap-4 mb-4">
+                        <div className="p-2 rounded-lg bg-blue-50">
+                          <Key size={20} className="text-blue-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 mb-1">Password</h3>
+                          <p className="text-sm text-gray-500 mb-4">Update your password to keep your account secure.</p>
+                          <div className="space-y-4">
+                            <div>
+                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">Current Password</label>
+                              <input
+                                type="password"
+                                placeholder="Enter current password"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">New Password</label>
+                              <input
+                                type="password"
+                                placeholder="Enter new password"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">Confirm New Password</label>
+                              <input
+                                type="password"
+                                placeholder="Confirm new password"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                              />
+                            </div>
+                            <button className="px-4 py-2 bg-gray-900 hover:bg-black text-white text-sm font-medium rounded-lg transition-colors">
+                              Update Password
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Two-Factor Authentication */}
+                    <div className="mb-10 pb-10 border-b border-gray-200">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 rounded-lg bg-green-50">
+                          <Smartphone size={20} className="text-green-600" />
+                        </div>
+                        <div className="flex-1">
+                          <div className="flex items-center justify-between mb-1">
+                            <h3 className="text-base font-semibold text-gray-900">Two-Factor Authentication</h3>
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-700 text-xs font-semibold rounded-full">
+                              <AlertCircle size={12} />
+                              Disabled
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-500 mb-4">Add an extra layer of security to your account.</p>
+                          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                            <div className="flex gap-3">
+                              <Info size={18} className="text-yellow-600 shrink-0 mt-0.5" />
+                              <div>
+                                <h4 className="text-sm font-medium text-yellow-900 mb-1">Recommended Security Feature</h4>
+                                <p className="text-xs text-yellow-700">Enable 2FA to protect your account from unauthorized access. You'll need to enter a code from your phone in addition to your password.</p>
+                              </div>
+                            </div>
+                          </div>
+                          <button className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-medium rounded-lg transition-colors flex items-center gap-2">
+                            <ShieldCheck size={16} />
+                            Enable Two-Factor Authentication
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Active Sessions */}
+                    <div className="mb-10 pb-10 border-b border-gray-200">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 rounded-lg bg-purple-50">
+                          <Smartphone size={20} className="text-purple-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 mb-1">Active Sessions</h3>
+                          <p className="text-sm text-gray-500 mb-4">Manage devices that are currently signed into your account.</p>
+
+                          <div className="space-y-3">
+                            {/* Current Session */}
+                            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                              <div className="flex items-start justify-between">
+                                <div className="flex gap-3">
+                                  <div className="p-2 rounded-lg bg-white border border-gray-200">
+                                    <Globe size={18} className="text-gray-600" />
+                                  </div>
+                                  <div>
+                                    <div className="flex items-center gap-2 mb-1">
+                                      <h4 className="text-sm font-semibold text-gray-900">Chrome on macOS</h4>
+                                      <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded">
+                                        Current
+                                      </span>
+                                    </div>
+                                    <p className="text-xs text-gray-500">San Francisco, CA • Last active now</p>
+                                    <p className="text-xs text-gray-400 mt-1">IP: 192.168.1.1</p>
+                                  </div>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Other Sessions */}
+                            <div className="bg-white border border-gray-200 rounded-lg p-4">
+                              <div className="flex items-start justify-between">
+                                <div className="flex gap-3 flex-1">
+                                  <div className="p-2 rounded-lg bg-gray-50 border border-gray-200">
+                                    <Smartphone size={18} className="text-gray-600" />
+                                  </div>
+                                  <div className="flex-1">
+                                    <h4 className="text-sm font-semibold text-gray-900 mb-1">Safari on iPhone</h4>
+                                    <p className="text-xs text-gray-500">Houston, TX • Last active 2 hours ago</p>
+                                    <p className="text-xs text-gray-400 mt-1">IP: 10.0.0.5</p>
+                                  </div>
+                                </div>
+                                <button className="text-sm text-red-600 hover:text-red-700 font-medium transition-colors flex items-center gap-1">
+                                  <LogOut size={14} />
+                                  Revoke
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+
+                          <button className="mt-4 text-sm text-gray-600 hover:text-gray-900 font-medium transition-colors flex items-center gap-2">
+                            <RefreshCw size={14} />
+                            Sign out of all other sessions
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Login History */}
+                    <div className="mb-10">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 rounded-lg bg-gray-100">
+                          <Clock size={20} className="text-gray-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 mb-1">Recent Login Activity</h3>
+                          <p className="text-sm text-gray-500 mb-4">Review recent sign-ins to your account.</p>
+
+                          <div className="space-y-2">
+                            <div className="flex items-center justify-between py-3 border-b border-gray-100">
+                              <div className="flex items-center gap-3">
+                                <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                                <div>
+                                  <p className="text-sm font-medium text-gray-900">Successful login</p>
+                                  <p className="text-xs text-gray-500">Chrome on macOS • San Francisco, CA</p>
+                                </div>
+                              </div>
+                              <span className="text-xs text-gray-400">Just now</span>
+                            </div>
+
+                            <div className="flex items-center justify-between py-3 border-b border-gray-100">
+                              <div className="flex items-center gap-3">
+                                <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                                <div>
+                                  <p className="text-sm font-medium text-gray-900">Successful login</p>
+                                  <p className="text-xs text-gray-500">Safari on iPhone • Houston, TX</p>
+                                </div>
+                              </div>
+                              <span className="text-xs text-gray-400">2 hours ago</span>
+                            </div>
+
+                            <div className="flex items-center justify-between py-3 border-b border-gray-100">
+                              <div className="flex items-center gap-3">
+                                <div className="w-2 h-2 rounded-full bg-green-500"></div>
+                                <div>
+                                  <p className="text-sm font-medium text-gray-900">Successful login</p>
+                                  <p className="text-xs text-gray-500">Chrome on Windows • Austin, TX</p>
+                                </div>
+                              </div>
+                              <span className="text-xs text-gray-400">1 day ago</span>
+                            </div>
+
+                            <div className="flex items-center justify-between py-3">
+                              <div className="flex items-center gap-3">
+                                <div className="w-2 h-2 rounded-full bg-red-500"></div>
+                                <div>
+                                  <p className="text-sm font-medium text-gray-900">Failed login attempt</p>
+                                  <p className="text-xs text-gray-500">Unknown device • Dallas, TX</p>
+                                </div>
+                              </div>
+                              <span className="text-xs text-gray-400">3 days ago</span>
+                            </div>
+                          </div>
+
+                          <button className="mt-4 text-sm text-gray-600 hover:text-gray-900 font-medium transition-colors">
+                            View all activity →
+                          </button>
                         </div>
                       </div>
                     </div>
                   </div>
                 )}
 
-                {/* Business Details Section */}
-                {activeSettingsTab === 'business' && (
-                  <div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-6">Business Details</h3>
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Employee Count
-                          </label>
-                          <input
-                            type="number"
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="e.g., 50"
-                          />
+                {/* Notifications Section */}
+                {activeSettingsTab === 'notifications' && (
+                  <div className="animate-fade-in">
+                    <div className="mb-8 border-b border-gray-200 pb-6">
+                      <h1 className="text-2xl font-semibold text-gray-900 tracking-tight mb-2">Notification Preferences</h1>
+                      <p className="text-gray-500 text-sm">Manage how and when you receive notifications from Artitec.</p>
+                    </div>
+
+                    {/* Email Notifications */}
+                    <div className="mb-10 pb-10 border-b border-gray-200">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 rounded-lg bg-blue-50">
+                          <Mail size={20} className="text-blue-600" />
                         </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Price Range
-                          </label>
-                          <input
-                            type="text"
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="$300K - $800K"
-                          />
+                        <div className="flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 mb-1">Email Notifications</h3>
+                          <p className="text-sm text-gray-500 mb-6">Choose what updates you want to receive via email.</p>
+
+                          <div className="space-y-4">
+                            {/* Activity */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Activity Updates</h4>
+                                <p className="text-xs text-gray-500">Get notified when someone interacts with your posts or profile.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" defaultChecked className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+
+                            {/* Messages */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">New Messages</h4>
+                                <p className="text-xs text-gray-500">Receive emails when you get new direct messages.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" defaultChecked className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+
+                            {/* Comments */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Comments & Replies</h4>
+                                <p className="text-xs text-gray-500">Get notified when someone comments on your posts or replies to you.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" defaultChecked className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+
+                            {/* New Followers */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">New Followers</h4>
+                                <p className="text-xs text-gray-500">Get notified when someone follows your company profile.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" defaultChecked className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+
+                            {/* Mentions */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Mentions</h4>
+                                <p className="text-xs text-gray-500">Get notified when someone mentions your company in a post.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" defaultChecked className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+                          </div>
                         </div>
                       </div>
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Mission Statement
-                        </label>
-                        <textarea
-                          rows={5}
-                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent resize-none"
-                          placeholder="What drives your company..."
+                    </div>
+
+                    {/* Push Notifications */}
+                    <div className="mb-10 pb-10 border-b border-gray-200">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 rounded-lg bg-green-50">
+                          <Bell size={20} className="text-green-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 mb-1">Push Notifications</h3>
+                          <p className="text-sm text-gray-500 mb-6">Receive real-time notifications on your devices.</p>
+
+                          <div className="space-y-4">
+                            {/* Browser Push */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Browser Push Notifications</h4>
+                                <p className="text-xs text-gray-500">Get instant updates directly in your browser.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+
+                            {/* Mobile Push */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Mobile Push Notifications</h4>
+                                <p className="text-xs text-gray-500">Receive notifications on your mobile device.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" defaultChecked className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Marketing & Updates */}
+                    <div className="mb-10 pb-10 border-b border-gray-200">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 rounded-lg bg-purple-50">
+                          <Sparkles size={20} className="text-purple-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 mb-1">Marketing & Updates</h3>
+                          <p className="text-sm text-gray-500 mb-6">Stay informed about new features and industry insights.</p>
+
+                          <div className="space-y-4">
+                            {/* Product Updates */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Product Updates</h4>
+                                <p className="text-xs text-gray-500">Learn about new features and improvements to Artitec.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" defaultChecked className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+
+                            {/* Newsletter */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Industry Newsletter</h4>
+                                <p className="text-xs text-gray-500">Receive curated content about the construction industry.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+
+                            {/* Tips & Best Practices */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Tips & Best Practices</h4>
+                                <p className="text-xs text-gray-500">Get helpful tips on maximizing your Artitec presence.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" defaultChecked className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+
+                            {/* Special Offers */}
+                            <div className="flex items-start justify-between">
+                              <div className="flex-1">
+                                <h4 className="text-sm font-medium text-gray-900 mb-1">Special Offers & Promotions</h4>
+                                <p className="text-xs text-gray-500">Be the first to know about exclusive deals and promotions.</p>
+                              </div>
+                              <label className="relative inline-flex items-center cursor-pointer ml-4">
+                                <input type="checkbox" className="sr-only peer" />
+                                <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                              </label>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Notification Frequency */}
+                    <div className="mb-10 pb-10 border-b border-gray-200">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 rounded-lg bg-orange-50">
+                          <Clock size={20} className="text-orange-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 mb-1">Notification Frequency</h3>
+                          <p className="text-sm text-gray-500 mb-6">Control how often you receive email notifications.</p>
+
+                          <div className="space-y-3">
+                            <label className="flex items-center gap-3 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="frequency"
+                                defaultChecked
+                                className="w-4 h-4 text-brand-500 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2"
+                              />
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">Real-time</p>
+                                <p className="text-xs text-gray-500">Get notified immediately when activity happens</p>
+                              </div>
+                            </label>
+
+                            <label className="flex items-center gap-3 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="frequency"
+                                className="w-4 h-4 text-brand-500 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2"
+                              />
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">Daily Digest</p>
+                                <p className="text-xs text-gray-500">Receive a daily summary of all notifications</p>
+                              </div>
+                            </label>
+
+                            <label className="flex items-center gap-3 cursor-pointer">
+                              <input
+                                type="radio"
+                                name="frequency"
+                                className="w-4 h-4 text-brand-500 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2"
+                              />
+                              <div>
+                                <p className="text-sm font-medium text-gray-900">Weekly Digest</p>
+                                <p className="text-xs text-gray-500">Receive a weekly summary every Monday</p>
+                              </div>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Do Not Disturb */}
+                    <div className="mb-10">
+                      <div className="flex items-start gap-4">
+                        <div className="p-2 rounded-lg bg-gray-100">
+                          <VolumeX size={20} className="text-gray-600" />
+                        </div>
+                        <div className="flex-1">
+                          <h3 className="text-base font-semibold text-gray-900 mb-1">Do Not Disturb</h3>
+                          <p className="text-sm text-gray-500 mb-6">Set quiet hours when you don't want to receive notifications.</p>
+
+                          <div className="grid grid-cols-2 gap-4 mb-4">
+                            <div>
+                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">Start Time</label>
+                              <input
+                                type="time"
+                                defaultValue="22:00"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                              />
+                            </div>
+                            <div>
+                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">End Time</label>
+                              <input
+                                type="time"
+                                defaultValue="08:00"
+                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                              />
+                            </div>
+                          </div>
+
+                          <div className="flex items-center justify-between">
+                            <div>
+                              <p className="text-sm font-medium text-gray-900">Enable Do Not Disturb</p>
+                              <p className="text-xs text-gray-500">Mute all notifications during specified hours</p>
+                            </div>
+                            <label className="relative inline-flex items-center cursor-pointer ml-4">
+                              <input type="checkbox" className="sr-only peer" />
+                              <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-brand-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-500"></div>
+                            </label>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Billing Section */}
+                {activeSettingsTab === 'billing' && (
+                  <div className="max-w-2xl mx-auto">
+                    <h2 className="text-2xl font-semibold text-gray-900 mb-2">Billing & Plans</h2>
+                    <p className="text-sm text-gray-500 mb-8">Coming soon...</p>
+                  </div>
+                )}
+
+                {/* Team Members Section */}
+                {activeSettingsTab === 'team' && (
+                  <div className="animate-fade-in max-w-6xl mx-auto">
+                    <div className="mb-10">
+                      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                          <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-2">Team Members</h1>
+                          <p className="text-gray-600">Manage who has access to your company profile and their permissions.</p>
+                        </div>
+                        <button className="px-5 py-2.5 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-lg transition-all flex items-center gap-2 shadow-sm">
+                          <Users size={18} />
+                          Invite Member
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Team Stats */}
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+                      <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md transition-shadow">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="p-2.5 rounded-lg bg-gray-50">
+                            <Users size={22} className="text-gray-700" />
+                          </div>
+                        </div>
+                        <p className="text-3xl font-bold text-gray-900 mb-1">12</p>
+                        <p className="text-sm text-gray-500 font-medium">Total Members</p>
+                      </div>
+
+                      <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md transition-shadow">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="p-2.5 rounded-lg bg-green-50">
+                            <CheckCircle size={22} className="text-green-600" />
+                          </div>
+                        </div>
+                        <p className="text-3xl font-bold text-gray-900 mb-1">10</p>
+                        <p className="text-sm text-gray-500 font-medium">Active Now</p>
+                      </div>
+
+                      <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md transition-shadow">
+                        <div className="flex items-start justify-between mb-3">
+                          <div className="p-2.5 rounded-lg bg-orange-50">
+                            <Clock size={22} className="text-orange-600" />
+                          </div>
+                        </div>
+                        <p className="text-3xl font-bold text-gray-900 mb-1">2</p>
+                        <p className="text-sm text-gray-500 font-medium">Pending Invites</p>
+                      </div>
+                    </div>
+
+                    {/* Search and Filter */}
+                    <div className="mb-6 space-y-4">
+                      {/* Search Bar */}
+                      <div className="relative">
+                        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <input
+                          type="text"
+                          placeholder="Search by name or email..."
+                          className="w-full pl-11 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-gray-300 focus:ring-2 focus:ring-gray-100 transition-all placeholder:text-gray-400"
                         />
                       </div>
+
+                      {/* Filter Pills */}
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-sm font-medium text-gray-500">Filter by:</span>
+
+                        {/* Role Filters */}
+                        <div className="flex flex-wrap gap-2">
+                          <button className="px-4 py-2 bg-gray-900 text-white text-xs font-semibold rounded-full hover:bg-black transition-all">
+                            All Roles
+                          </button>
+                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all">
+                            Admin
+                          </button>
+                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all">
+                            Manager
+                          </button>
+                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all">
+                            Member
+                          </button>
+                        </div>
+
+                        <div className="w-px h-6 bg-gray-200"></div>
+
+                        {/* Status Filters */}
+                        <div className="flex flex-wrap gap-2">
+                          <button className="px-4 py-2 bg-gray-900 text-white text-xs font-semibold rounded-full hover:bg-black transition-all">
+                            All Status
+                          </button>
+                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all flex items-center gap-1.5">
+                            <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
+                            Active
+                          </button>
+                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all flex items-center gap-1.5">
+                            <div className="w-1.5 h-1.5 rounded-full bg-orange-500"></div>
+                            Pending
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Team Members List */}
+                    <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 mb-8 overflow-hidden">
+                      {/* Owner */}
+                      <div className="p-5 hover:bg-gray-50 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4 flex-1">
+                            <div className="relative">
+                              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center shadow-sm">
+                                <span className="text-base font-bold text-gray-700">KG</span>
+                              </div>
+                              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2.5 mb-1.5">
+                                <h3 className="text-base font-semibold text-gray-900">Kelle Gandy</h3>
+                                <span className="inline-flex items-center px-2.5 py-0.5 bg-gray-900 text-white text-xs font-semibold rounded-md">
+                                  Owner
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-600 mb-1">kelle.gandy@perryhomes.com</p>
+                              <p className="text-xs text-gray-400">Full access • Joined Jan 15, 2024</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+                              View Profile
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Admin */}
+                      <div className="p-5 hover:bg-gray-50 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4 flex-1">
+                            <div className="relative">
+                              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-sm">
+                                <span className="text-base font-bold text-blue-700">JD</span>
+                              </div>
+                              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2.5 mb-1.5">
+                                <h3 className="text-base font-semibold text-gray-900">John Davis</h3>
+                                <span className="inline-flex items-center px-2.5 py-0.5 bg-blue-50 text-blue-700 text-xs font-semibold rounded-md border border-blue-200">
+                                  Admin
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-600 mb-1">john.davis@perryhomes.com</p>
+                              <p className="text-xs text-gray-400">Can manage team & settings • Joined Feb 3, 2024</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                              <MoreHorizontal size={20} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Manager */}
+                      <div className="p-5 hover:bg-gray-50 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4 flex-1">
+                            <div className="relative">
+                              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center shadow-sm">
+                                <span className="text-base font-bold text-green-700">SM</span>
+                              </div>
+                              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2.5 mb-1.5">
+                                <h3 className="text-base font-semibold text-gray-900">Sarah Mitchell</h3>
+                                <span className="inline-flex items-center px-2.5 py-0.5 bg-green-50 text-green-700 text-xs font-semibold rounded-md border border-green-200">
+                                  Manager
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-600 mb-1">sarah.mitchell@perryhomes.com</p>
+                              <p className="text-xs text-gray-400">Can create & edit content • Joined Mar 12, 2024</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                              <MoreHorizontal size={20} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Member */}
+                      <div className="p-5 hover:bg-gray-50 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4 flex-1">
+                            <div className="relative">
+                              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center shadow-sm">
+                                <span className="text-base font-bold text-gray-600">MB</span>
+                              </div>
+                              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-gray-400 border-2 border-white rounded-full"></div>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2.5 mb-1.5">
+                                <h3 className="text-base font-semibold text-gray-900">Mike Brown</h3>
+                                <span className="inline-flex items-center px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-semibold rounded-md border border-gray-200">
+                                  Member
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-600 mb-1">mike.brown@perryhomes.com</p>
+                              <p className="text-xs text-gray-400">Can view & comment • Joined Apr 5, 2024</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                              <MoreHorizontal size={20} />
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Pending Invitation */}
+                      <div className="p-5 bg-orange-50/50">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-4 flex-1">
+                            <div className="relative">
+                              <div className="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center shadow-sm">
+                                <Mail size={24} className="text-orange-600" />
+                              </div>
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2.5 mb-1.5">
+                                <h3 className="text-base font-semibold text-gray-900">emily.rodriguez@perryhomes.com</h3>
+                                <span className="inline-flex items-center px-2.5 py-0.5 bg-orange-100 text-orange-700 text-xs font-semibold rounded-md border border-orange-200">
+                                  Pending
+                                </span>
+                              </div>
+                              <p className="text-sm text-gray-600 mb-1">Invited as Manager</p>
+                              <p className="text-xs text-gray-400">Invitation sent 2 days ago</p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <button className="px-4 py-2 text-sm font-medium text-orange-600 hover:text-orange-700 hover:bg-orange-100 rounded-lg transition-colors">
+                              Resend
+                            </button>
+                            <button className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+                              Revoke
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Roles & Permissions Info */}
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
+                      <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                        <Shield size={16} />
+                        Roles & Permissions
+                      </h3>
+                      <div className="space-y-3">
+                        <div className="flex gap-3">
+                          <div className="w-20 shrink-0">
+                            <span className="inline-flex items-center px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-medium rounded">
+                              Owner
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600">Full access to all features, billing, and team management. Can delete the company profile.</p>
+                        </div>
+                        <div className="flex gap-3">
+                          <div className="w-20 shrink-0">
+                            <span className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded">
+                              Admin
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600">Can manage team members, edit settings, and access all content. Cannot access billing.</p>
+                        </div>
+                        <div className="flex gap-3">
+                          <div className="w-20 shrink-0">
+                            <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded">
+                              Manager
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600">Can create, edit, and publish content. Can manage properties and communities.</p>
+                        </div>
+                        <div className="flex gap-3">
+                          <div className="w-20 shrink-0">
+                            <span className="inline-flex items-center px-2 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded">
+                              Member
+                            </span>
+                          </div>
+                          <p className="text-xs text-gray-600">Can view all content, comment on posts, and interact with the community.</p>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 )}
 
-                {/* Social Links Section */}
-                {activeSettingsTab === 'social' && (
-                  <div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-6">Social Media Links</h3>
-                    <div className="space-y-6">
-                      <div className="grid grid-cols-1 gap-4">
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            LinkedIn
-                          </label>
-                          <input
-                            type="url"
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="https://linkedin.com/company/..."
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Facebook
-                          </label>
-                          <input
-                            type="url"
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="https://facebook.com/..."
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Instagram
-                          </label>
-                          <input
-                            type="url"
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="https://instagram.com/..."
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-2">
-                            Twitter / X
-                          </label>
-                          <input
-                            type="url"
-                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
-                            placeholder="https://x.com/..."
-                          />
-                        </div>
-                      </div>
-                    </div>
+                {/* Integrations Section */}
+                {activeSettingsTab === 'integrations' && (
+                  <div className="max-w-2xl mx-auto">
+                    <h2 className="text-2xl font-semibold text-gray-900 mb-2">Integrations</h2>
+                    <p className="text-sm text-gray-500 mb-8">Coming soon...</p>
+                  </div>
+                )}
+
+                {/* API Keys Section */}
+                {activeSettingsTab === 'api' && (
+                  <div className="max-w-2xl mx-auto">
+                    <h2 className="text-2xl font-semibold text-gray-900 mb-2">API Keys</h2>
+                    <p className="text-sm text-gray-500 mb-8">Coming soon...</p>
                   </div>
                 )}
               </div>
@@ -2994,20 +3845,21 @@ export default function BuilderProfilePage() {
             {/* Modal Footer */}
             <div className="p-6 border-t border-gray-200 flex items-center justify-end gap-3">
               <button
+                type="button"
                 onClick={() => setShowSettingsModal(false)}
-                className="px-6 py-2.5 text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors"
+                className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={() => {
                   // TODO: Implement save functionality
                   console.log('Saving settings...');
                   setShowSettingsModal(false);
                 }}
-                className="px-6 py-2.5 bg-gray-900 hover:bg-black text-white font-semibold rounded-lg transition-all duration-200 flex items-center gap-2"
+                className="px-4 py-2 bg-brand-400 hover:bg-brand-500 text-brand-950 text-sm font-bold rounded-lg shadow-[0_0_15px_rgba(245,196,48,0.2)] transition-all"
               >
-                <Check size={18} />
                 Save Changes
               </button>
             </div>
