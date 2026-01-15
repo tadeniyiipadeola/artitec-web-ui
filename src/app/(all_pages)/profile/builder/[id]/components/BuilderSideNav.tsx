@@ -49,6 +49,7 @@ interface BuilderSideNavProps {
   collapsed?: boolean;
   onToggleCollapse?: () => void;
   builderLocations?: BuilderLocation[];
+  onOpenSettings?: () => void;
 }
 
 interface NavLinkProps {
@@ -84,7 +85,8 @@ export default function BuilderSideNav({
   activeTab,
   collapsed = false,
   onToggleCollapse,
-  builderLocations: propBuilderLocations
+  builderLocations: propBuilderLocations,
+  onOpenSettings
 }: BuilderSideNavProps) {
   const [showBuilderSwitcher, setShowBuilderSwitcher] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -346,14 +348,18 @@ export default function BuilderSideNav({
                     <div className="my-1 border-t border-gray-700"></div>
                   </>
                 )}
-                <Link
-                  href="/settings"
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
-                  onClick={() => setShowProfileMenu(false)}
+                <button
+                  onClick={() => {
+                    setShowProfileMenu(false);
+                    if (onOpenSettings) {
+                      onOpenSettings();
+                    }
+                  }}
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
                 >
                   <Settings size={18} />
                   <span className="text-sm">Settings</span>
-                </Link>
+                </button>
                 <button
                   onClick={() => {
                     setShowProfileMenu(false);

@@ -75,10 +75,14 @@ import {
   Filter,
   Grid,
   List,
+  BarChart2,
+  ChevronDown,
+  Settings,
 } from 'lucide-react';
 import BuilderSideNav from './components/BuilderSideNav';
 import BuilderHeader from './components/BuilderHeader';
 import { TabLink } from '@/components/profile';
+import { CreatePostCard } from '@/components/shared/CreatePostCard';
 
 type Tab = 'feed' | 'home-plans' | 'available-homes' | 'communities' | 'about';
 
@@ -214,6 +218,43 @@ interface BuilderPost {
   isBookmarked?: boolean;
 }
 
+// Helper function to generate tagline based on role and plan tier
+function generateTaglineFromRole(role?: string, planTier?: string, fallbackTitle?: string): string {
+  if (!role || !planTier) {
+    return fallbackTitle || 'Building Dream Homes';
+  }
+
+  // Enterprise tier builders
+  if (planTier === 'enterprise') {
+    if (role === 'corporate_management' || role === 'builder') {
+      return 'Enterprise Builder';
+    }
+  }
+
+  // Pro tier builders
+  if (planTier === 'pro') {
+    if (role === 'builder') {
+      return 'Professional Builder';
+    }
+    if (role === 'salesrep') {
+      return 'Sales Representative';
+    }
+  }
+
+  // Free tier builders
+  if (planTier === 'free') {
+    if (role === 'builder') {
+      return 'Builder';
+    }
+    if (role === 'salesrep') {
+      return 'Sales Representative';
+    }
+  }
+
+  // Fallback to title or default
+  return fallbackTitle || 'Building Dream Homes';
+}
+
 export default function BuilderProfilePage() {
   const params = useParams();
   const router = useRouter();
@@ -242,12 +283,15 @@ export default function BuilderProfilePage() {
   const coverInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
 
-  // Create Post State
-  const [showCreatePost, setShowCreatePost] = useState(false);
-  const [postContent, setPostContent] = useState('');
-  const [postType, setPostType] = useState<'update' | 'listing' | 'promotion'>('update');
-  const [postImages, setPostImages] = useState<File[]>([]);
-  const postImageInputRef = useRef<HTMLInputElement>(null);
+  // Followers Modal State
+  const [showFollowersModal, setShowFollowersModal] = useState(false);
+  const [followerSearchQuery, setFollowerSearchQuery] = useState('');
+
+  // Settings Modal State
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+  const [activeSettingsTab, setActiveSettingsTab] = useState('profile');
+
+  // Create Post State (now handled by CreatePostCard component)
 
   // Theme classes
   const themeClasses = {
@@ -271,26 +315,149 @@ export default function BuilderProfilePage() {
       : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-800',
   };
 
+  // Mock followers data
+  const mockFollowers = [
+    {
+      id: '1',
+      name: 'Sarah Johnson',
+      avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
+      type: 'Liberatus Mann',
+      location: 'Houston, TX',
+      followedDate: 'December 2024',
+    },
+    {
+      id: '2',
+      name: 'Michael Chen',
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
+      type: 'Liberatus Mann',
+      location: 'Spring, TX',
+      followedDate: 'December 2024',
+    },
+    {
+      id: '3',
+      name: 'Emily Rodriguez',
+      avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop',
+      type: 'Agent',
+      location: 'The Woodlands, TX',
+      followedDate: 'November 2024',
+    },
+    {
+      id: '4',
+      name: 'David Thompson',
+      avatar: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100&h=100&fit=crop',
+      type: 'Liberatus Mann',
+      location: 'Katy, TX',
+      followedDate: 'November 2024',
+    },
+    {
+      id: '5',
+      name: 'Jessica Williams',
+      avatar: 'https://images.unsplash.com/photo-1544005313-94ddf0286df2?w=100&h=100&fit=crop',
+      type: 'Agent',
+      location: 'Sugar Land, TX',
+      followedDate: 'October 2024',
+    },
+    {
+      id: '6',
+      name: 'Robert Martinez',
+      avatar: 'https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=100&h=100&fit=crop',
+      type: 'Liberatus Mann',
+      location: 'Pearland, TX',
+      followedDate: 'October 2024',
+    },
+    {
+      id: '7',
+      name: 'Amanda Lee',
+      avatar: 'https://images.unsplash.com/photo-1487412720507-e7ab37603c6f?w=100&h=100&fit=crop',
+      type: 'Liberatus Mann',
+      location: 'Cypress, TX',
+      followedDate: 'September 2024',
+    },
+    {
+      id: '8',
+      name: 'Christopher Davis',
+      avatar: 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=100&h=100&fit=crop',
+      type: 'Agent',
+      location: 'Conroe, TX',
+      followedDate: 'September 2024',
+    },
+    {
+      id: '9',
+      name: 'Jennifer Brown',
+      avatar: 'https://images.unsplash.com/photo-1489424731084-a5d8b219a5bb?w=100&h=100&fit=crop',
+      type: 'Liberatus Mann',
+      location: 'Tomball, TX',
+      followedDate: 'August 2024',
+    },
+    {
+      id: '10',
+      name: 'Daniel Wilson',
+      avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
+      type: 'Liberatus Mann',
+      location: 'Friendswood, TX',
+      followedDate: 'August 2024',
+    },
+    {
+      id: '11',
+      name: 'Michelle Garcia',
+      avatar: 'https://images.unsplash.com/photo-1517841905240-472988babdf9?w=100&h=100&fit=crop',
+      type: 'Agent',
+      location: 'League City, TX',
+      followedDate: 'July 2024',
+    },
+    {
+      id: '12',
+      name: 'James Anderson',
+      avatar: 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=100&h=100&fit=crop',
+      type: 'Liberatus Mann',
+      location: 'Missouri City, TX',
+      followedDate: 'July 2024',
+    },
+  ];
+
+  // Filter followers based on search query
+  const filteredFollowers = useMemo(() => {
+    if (!followerSearchQuery.trim()) {
+      return mockFollowers;
+    }
+    const query = followerSearchQuery.toLowerCase();
+    return mockFollowers.filter(
+      (follower) =>
+        follower.name.toLowerCase().includes(query) ||
+        follower.type.toLowerCase().includes(query) ||
+        follower.location.toLowerCase().includes(query)
+    );
+  }, [followerSearchQuery]);
+
   // Fetch builder data from API
-  const userId = params.id as string;
+  const profileId = params.id as string;
   const queryClient = useQueryClient();
+
+  // Detect if ID is a builder_id (BLD-xxx) or user_id (USR-xxx)
+  const isBuilderId = profileId?.startsWith('BLD-');
 
   const {
     data: builderData,
     isLoading: isLoadingBuilder,
     error: builderError
   } = useQuery({
-    queryKey: ['builder-profile', userId],
+    queryKey: ['builder-profile', profileId],
     queryFn: async () => {
       try {
         // Fetch builder profile with credentials included
-        return await buildersService.getBuilder(userId);
+        if (isBuilderId) {
+          // Use /by-id endpoint for builder_id
+          return await buildersService.getBuilderByBuilderId(profileId);
+        } else {
+          // Use /{user_id} endpoint for user_id
+          return await buildersService.getBuilder(profileId);
+        }
       } catch (err: any) {
         console.error('Failed to fetch builder profile:', err);
         throw err;
       }
     },
-    enabled: !!userId,
+    enabled: !!profileId,
   });
 
   // Fetch all builder profiles for the current user
@@ -315,7 +482,7 @@ export default function BuilderProfilePage() {
       id: builderData.builder_id || builderData.id,
       user_id: builderData.user_id,
       name: builderData.name || 'Builder',
-      tagline: builderData.title || 'Building Dream Homes',
+      tagline: generateTaglineFromRole(builderData.role, builderData.plan_tier, builderData.title),
       location: builderData.city && builderData.state ? `${builderData.city}, ${builderData.state}` : 'Location',
       category: 'Production Builder',
       website: builderData.website || '',
@@ -328,7 +495,7 @@ export default function BuilderProfilePage() {
         communities: builderData.communities?.length?.toString() || '0',
         awards: '0',
         rating: builderData.rating?.toFixed(1) || '0.0',
-        followers: '0',
+        followers: mockFollowers.length.toString(),
       },
       coverType: 'images', // Default to images
       coverImages: [
@@ -360,7 +527,7 @@ export default function BuilderProfilePage() {
   // Transform profiles for sidebar locations dropdown
   const builderLocations = useMemo(() => {
     return myProfiles.map((profile: any) => ({
-      id: profile.user_id,
+      id: profile.builder_id || profile.user_id, // Use unique builder_id, fallback to user_id
       name: profile.name || 'Perry Homes',
       location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
       avatar: profile.avatar || '/artitec-logo.png',
@@ -498,7 +665,7 @@ export default function BuilderProfilePage() {
   // Handle profile image upload
   const handleProfileImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !userId) return;
+    if (!file || !builder?.user_id) return;
 
     // Show preview immediately
     const reader = new FileReader();
@@ -508,13 +675,13 @@ export default function BuilderProfilePage() {
     reader.readAsDataURL(file);
 
     try {
-      // Upload to server and MinIO S3
-      const result = await buildersService.uploadBuilderAvatar(userId, file);
+      // Upload to server and MinIO S3 (using user_id for the upload endpoint)
+      const result = await buildersService.uploadBuilderAvatar(builder.user_id, file);
 
       console.log('Upload successful:', result);
 
       // Invalidate and refetch the builder profile to get updated avatar
-      queryClient.invalidateQueries({ queryKey: ['builder-profile', userId] });
+      queryClient.invalidateQueries({ queryKey: ['builder-profile', profileId] });
 
       // Show success message (optional)
       alert('Profile picture updated successfully!');
@@ -1002,32 +1169,6 @@ export default function BuilderProfilePage() {
     },
   ];
 
-  // Create Post Handlers
-  const handlePostImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
-    setPostImages(prev => [...prev, ...files]);
-  };
-
-  const removePostImage = (index: number) => {
-    setPostImages(prev => prev.filter((_, i) => i !== index));
-  };
-
-  const handleCreatePost = () => {
-    if (!postContent.trim()) return;
-
-    // TODO: Implement API call to create post
-    console.log('Creating post:', {
-      content: postContent,
-      type: postType,
-      images: postImages,
-    });
-
-    // Reset form
-    setPostContent('');
-    setPostImages([]);
-    setShowCreatePost(false);
-  };
-
   // Mock posts feed
   const builderPosts: BuilderPost[] = [
     {
@@ -1207,6 +1348,7 @@ export default function BuilderProfilePage() {
         builderLocations={builderLocations}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        onOpenSettings={() => setShowSettingsModal(true)}
       />
 
       <div className={`flex-1 flex flex-col min-w-0 ${themeClasses.containerBg}`}>
@@ -1453,7 +1595,7 @@ export default function BuilderProfilePage() {
           </div>
 
           {/* Profile Info Container */}
-          <div className="max-w-6xl mx-auto px-6 pb-12">
+          <div className="max-w-6xl mx-auto px-6 pb-6">
             <div className="relative -mt-12 mb-6 flex flex-col md:flex-row md:items-end gap-6">
               {/* Avatar */}
               <div className="relative group">
@@ -1514,7 +1656,12 @@ export default function BuilderProfilePage() {
                         <span>created {builder.established}</span>
                         <span className="w-1 h-1 bg-slate-300 rounded-full" />
                         <Heart size={14} className="text-red-500" />
-                        <span>{builder.stats.followers || '0'} followers</span>
+                        <button
+                          onClick={() => setShowFollowersModal(true)}
+                          className="hover:underline cursor-pointer transition-all"
+                        >
+                          {builder.stats.followers || '0'} followers
+                        </button>
                       </p>
                     </div>
                     <div className="flex items-center gap-3">
@@ -1533,8 +1680,12 @@ export default function BuilderProfilePage() {
                         <CheckCircle size={16} />
                         {isFollowing ? 'Joined' : 'Join'}
                       </button>
-                      <button className={`p-2 border rounded-md transition-all ${themeClasses.buttonPrimary}`}>
-                        <MoreHorizontal size={18} />
+                      <button
+                        onClick={() => setShowSettingsModal(true)}
+                        className={`p-2 border rounded-md transition-all ${themeClasses.buttonPrimary}`}
+                        title="Settings"
+                      >
+                        <Settings size={18} />
                       </button>
                     </div>
                   </div>
@@ -1567,165 +1718,22 @@ export default function BuilderProfilePage() {
             {/* Feed Tab */}
             {activeTab === 'feed' && (
               <div className="max-w-6xl mx-auto px-6 pb-12">
-                <div className="mb-8">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Latest Updates</h2>
-                  <p className="text-gray-600">News, listings, and updates from Perry Homes and our sales team</p>
-                </div>
-
-                {/* Create Post Section */}
-                <div className="mb-6">
-                  {!showCreatePost ? (
-                    <button
-                      onClick={() => setShowCreatePost(true)}
-                      className="w-full bg-white rounded-xl border-2 border-dashed border-gray-300 hover:border-brand-400 hover:bg-brand-50/30 transition-all p-6 flex items-center justify-center gap-3 group"
-                    >
-                      <PlusCircle size={24} className="text-gray-400 group-hover:text-brand-500 transition-colors" />
-                      <span className="text-gray-600 group-hover:text-brand-600 font-medium">Create New Post</span>
-                    </button>
-                  ) : (
-                    <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-                      {/* Create Post Header */}
-                      <div className="p-4 border-b border-gray-100 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                          <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                            {user?.avatar ? (
-                              <Image
-                                src={user.avatar}
-                                alt={user.name || 'User'}
-                                fill
-                                className="object-cover"
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-white text-sm font-semibold">
-                                {(user?.name?.charAt(0) || 'U').toUpperCase()}
-                              </div>
-                            )}
-                          </div>
-                          <div>
-                            <h3 className="font-bold text-sm text-gray-900">Create Post</h3>
-                            <p className="text-xs text-gray-500">Share an update with your audience</p>
-                          </div>
-                        </div>
-                        <button
-                          onClick={() => {
-                            setShowCreatePost(false);
-                            setPostContent('');
-                            setPostImages([]);
-                          }}
-                          className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
-                        >
-                          <X size={18} className="text-gray-500" />
-                        </button>
-                      </div>
-
-                      {/* Post Type Selector */}
-                      <div className="px-4 py-3 border-b border-gray-100 flex gap-2">
-                        <button
-                          onClick={() => setPostType('update')}
-                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                            postType === 'update'
-                              ? 'bg-brand-500 text-white'
-                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                          }`}
-                        >
-                          Update
-                        </button>
-                        <button
-                          onClick={() => setPostType('listing')}
-                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                            postType === 'listing'
-                              ? 'bg-brand-500 text-white'
-                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                          }`}
-                        >
-                          New Listing
-                        </button>
-                        <button
-                          onClick={() => setPostType('promotion')}
-                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                            postType === 'promotion'
-                              ? 'bg-brand-500 text-white'
-                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                          }`}
-                        >
-                          Promotion
-                        </button>
-                      </div>
-
-                      {/* Post Content */}
-                      <div className="p-4">
-                        <textarea
-                          value={postContent}
-                          onChange={(e) => setPostContent(e.target.value)}
-                          placeholder="What would you like to share?"
-                          className="w-full min-h-[120px] resize-none text-gray-800 placeholder-gray-400 focus:outline-none text-sm"
-                        />
-
-                        {/* Image Previews */}
-                        {postImages.length > 0 && (
-                          <div className="mt-4 grid grid-cols-2 md:grid-cols-3 gap-3">
-                            {postImages.map((file, index) => (
-                              <div key={index} className="relative aspect-square rounded-lg overflow-hidden bg-gray-100 group">
-                                <Image
-                                  src={URL.createObjectURL(file)}
-                                  alt={`Preview ${index + 1}`}
-                                  fill
-                                  className="object-cover"
-                                />
-                                <button
-                                  onClick={() => removePostImage(index)}
-                                  className="absolute top-2 right-2 p-1.5 bg-red-500 hover:bg-red-600 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
-                                >
-                                  <X size={14} className="text-white" />
-                                </button>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Post Actions */}
-                      <div className="px-4 py-3 border-t border-gray-100 flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <input
-                            ref={postImageInputRef}
-                            type="file"
-                            accept="image/*"
-                            multiple
-                            onChange={handlePostImageSelect}
-                            className="hidden"
-                          />
-                          <button
-                            onClick={() => postImageInputRef.current?.click()}
-                            className="p-2 rounded-lg hover:bg-gray-100 transition-colors group"
-                            title="Add images"
-                          >
-                            <ImageIcon size={20} className="text-gray-600 group-hover:text-brand-500" />
-                          </button>
-                          <button
-                            className="p-2 rounded-lg hover:bg-gray-100 transition-colors group"
-                            title="Add listing details"
-                          >
-                            <Home size={20} className="text-gray-600 group-hover:text-brand-500" />
-                          </button>
-                          <button
-                            className="p-2 rounded-lg hover:bg-gray-100 transition-colors group"
-                            title="Add promotion"
-                          >
-                            <Tag size={20} className="text-gray-600 group-hover:text-brand-500" />
-                          </button>
-                        </div>
-                        <button
-                          onClick={handleCreatePost}
-                          disabled={!postContent.trim()}
-                          className="px-6 py-2 bg-brand-500 hover:bg-brand-600 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-medium rounded-lg transition-colors flex items-center gap-2"
-                        >
-                          <Send size={16} />
-                          Post
-                        </button>
-                      </div>
-                    </div>
-                  )}
+                <div className="mb-8 flex items-start justify-between">
+                  <div>
+                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Latest Updates</h2>
+                    <p className="text-gray-600">News, listings, and updates from {builder?.name || 'this builder'} and our sales team</p>
+                  </div>
+                  {/* Create Post Section */}
+                  <CreatePostCard
+                    profileAvatar={builder?.avatar}
+                    profileName={builder?.name || 'Builder'}
+                    onSubmit={async (data) => {
+                      console.log('Creating post:', data);
+                      // TODO: Implement API call to create post
+                    }}
+                    postTypes={['update', 'listing', 'promotion']}
+                    compact={true}
+                  />
                 </div>
 
                 <div className="columns-1 md:columns-2 lg:columns-3 gap-6">
@@ -2612,6 +2620,400 @@ export default function BuilderProfilePage() {
         </div>
         </main>
       </div>
+
+      {/* Followers Modal */}
+      {showFollowersModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">Followers</h2>
+                <p className="text-sm text-gray-600 mt-1">
+                  {filteredFollowers.length} {filteredFollowers.length === 1 ? 'follower' : 'followers'}
+                </p>
+              </div>
+              <button
+                onClick={() => {
+                  setShowFollowersModal(false);
+                  setFollowerSearchQuery('');
+                }}
+                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <X size={24} className="text-gray-500" />
+              </button>
+            </div>
+
+            {/* Search Bar */}
+            <div className="p-6 border-b border-gray-200">
+              <div className="relative">
+                <Search size={20} className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" />
+                <input
+                  type="text"
+                  placeholder="Search followers by name, type, or location..."
+                  value={followerSearchQuery}
+                  onChange={(e) => setFollowerSearchQuery(e.target.value)}
+                  className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                />
+              </div>
+            </div>
+
+            {/* Followers List */}
+            <div className="flex-1 overflow-y-auto p-6">
+              {filteredFollowers.length > 0 ? (
+                <div className="space-y-3">
+                  {filteredFollowers.map((follower) => (
+                    <div
+                      key={follower.id}
+                      className="flex items-center gap-4 p-4 rounded-xl hover:bg-gray-50 transition-colors border border-gray-100"
+                    >
+                      {/* Avatar */}
+                      <div className="relative w-14 h-14 rounded-full overflow-hidden flex-shrink-0 ring-2 ring-gray-100">
+                        <Image
+                          src={follower.avatar}
+                          alt={follower.name}
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+
+                      {/* Info */}
+                      <div className="flex-1 min-w-0">
+                        <h3 className="font-semibold text-gray-900 text-base">
+                          {follower.name}
+                        </h3>
+                        <div className="flex items-center gap-2 mt-1">
+                          <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                            follower.type === 'Liberatus Mann'
+                              ? 'bg-green-100 text-green-800'
+                              : 'bg-brand-100 text-brand-800'
+                          }`}>
+                            {follower.type}
+                          </span>
+                          <span className="text-sm text-gray-500 flex items-center gap-1">
+                            <MapPin size={14} />
+                            {follower.location}
+                          </span>
+                        </div>
+                        <p className="text-xs text-gray-400 mt-1">
+                          Followed {follower.followedDate}
+                        </p>
+                      </div>
+
+                      {/* Action Button */}
+                      <button className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors flex-shrink-0">
+                        View Profile
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div className="text-center py-12">
+                  <Users size={48} className="mx-auto text-gray-300 mb-4" />
+                  <p className="text-gray-500 font-medium">No followers found</p>
+                  <p className="text-gray-400 text-sm mt-1">
+                    Try adjusting your search query
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Settings Modal */}
+      {showSettingsModal && (
+        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+              <div className="flex items-center gap-3">
+                <div className="p-2 rounded-lg bg-gray-100">
+                  <Settings size={24} className="text-gray-700" />
+                </div>
+                <div>
+                  <h2 className="text-2xl font-bold text-gray-900">Profile Settings</h2>
+                  <p className="text-sm text-gray-600 mt-0.5">Manage your builder profile information</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setShowSettingsModal(false)}
+                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+              >
+                <X size={24} className="text-gray-500" />
+              </button>
+            </div>
+
+            {/* Modal Content - Two Column Layout */}
+            <div className="flex-1 overflow-hidden flex">
+              {/* Left Sidebar Navigation */}
+              <div className="w-64 border-r border-gray-200 bg-gray-50 p-4 overflow-y-auto">
+                <nav className="space-y-1">
+                  <button
+                    onClick={() => setActiveSettingsTab('profile')}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                      activeSettingsTab === 'profile'
+                        ? 'bg-brand-50 text-brand-700 border border-brand-200'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Building size={18} />
+                    Profile
+                  </button>
+                  <button
+                    onClick={() => setActiveSettingsTab('contact')}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                      activeSettingsTab === 'contact'
+                        ? 'bg-brand-50 text-brand-700 border border-brand-200'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Phone size={18} />
+                    Contact Information
+                  </button>
+                  <button
+                    onClick={() => setActiveSettingsTab('business')}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                      activeSettingsTab === 'business'
+                        ? 'bg-brand-50 text-brand-700 border border-brand-200'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Briefcase size={18} />
+                    Business Details
+                  </button>
+                  <button
+                    onClick={() => setActiveSettingsTab('social')}
+                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                      activeSettingsTab === 'social'
+                        ? 'bg-brand-50 text-brand-700 border border-brand-200'
+                        : 'text-gray-700 hover:bg-gray-100'
+                    }`}
+                  >
+                    <Share2 size={18} />
+                    Social Links
+                  </button>
+                </nav>
+              </div>
+
+              {/* Right Content Area */}
+              <div className="flex-1 overflow-y-auto p-6">
+                {/* Profile Section */}
+                {activeSettingsTab === 'profile' && (
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900 mb-6">Profile Information</h3>
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Company Name
+                          </label>
+                          <input
+                            type="text"
+                            defaultValue={builder?.name}
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="Enter company name"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Founded Year
+                          </label>
+                          <input
+                            type="number"
+                            defaultValue={builder?.established}
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="e.g., 2000"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          About Your Company
+                        </label>
+                        <textarea
+                          defaultValue={builder?.description}
+                          rows={6}
+                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent resize-none"
+                          placeholder="Tell buyers about your company..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Contact Information Section */}
+                {activeSettingsTab === 'contact' && (
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900 mb-6">Contact Information</h3>
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Email Address
+                          </label>
+                          <input
+                            type="email"
+                            defaultValue={builder?.email}
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="contact@company.com"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Phone Number
+                          </label>
+                          <input
+                            type="tel"
+                            defaultValue={builder?.phone}
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="(XXX) XXX-XXXX"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Website
+                          </label>
+                          <input
+                            type="url"
+                            defaultValue={builder?.website}
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="https://www.yourcompany.com"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Location
+                          </label>
+                          <input
+                            type="text"
+                            defaultValue={builder?.location}
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="City, State"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Business Details Section */}
+                {activeSettingsTab === 'business' && (
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900 mb-6">Business Details</h3>
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Employee Count
+                          </label>
+                          <input
+                            type="number"
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="e.g., 50"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Price Range
+                          </label>
+                          <input
+                            type="text"
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="$300K - $800K"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                          Mission Statement
+                        </label>
+                        <textarea
+                          rows={5}
+                          className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent resize-none"
+                          placeholder="What drives your company..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Social Links Section */}
+                {activeSettingsTab === 'social' && (
+                  <div>
+                    <h3 className="text-lg font-bold text-gray-900 mb-6">Social Media Links</h3>
+                    <div className="space-y-6">
+                      <div className="grid grid-cols-1 gap-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            LinkedIn
+                          </label>
+                          <input
+                            type="url"
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="https://linkedin.com/company/..."
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Facebook
+                          </label>
+                          <input
+                            type="url"
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="https://facebook.com/..."
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Instagram
+                          </label>
+                          <input
+                            type="url"
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="https://instagram.com/..."
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Twitter / X
+                          </label>
+                          <input
+                            type="url"
+                            className="w-full px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-400 focus:border-transparent"
+                            placeholder="https://x.com/..."
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Modal Footer */}
+            <div className="p-6 border-t border-gray-200 flex items-center justify-end gap-3">
+              <button
+                onClick={() => setShowSettingsModal(false)}
+                className="px-6 py-2.5 text-sm font-semibold text-gray-700 hover:text-gray-900 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={() => {
+                  // TODO: Implement save functionality
+                  console.log('Saving settings...');
+                  setShowSettingsModal(false);
+                }}
+                className="px-6 py-2.5 bg-gray-900 hover:bg-black text-white font-semibold rounded-lg transition-all duration-200 flex items-center gap-2"
+              >
+                <Check size={18} />
+                Save Changes
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

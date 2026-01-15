@@ -14,9 +14,14 @@ class BuildersService {
   }
 
   async getBuilder(id: string): Promise<any> {
-    // Use the profiles endpoint with credentials included
+    // Use the profiles endpoint with credentials included (by user_id)
     // Note: /v1 is already in the base URL from client.ts
     return apiClient.get<any>(`/profiles/builders/${id}?include=credentials`);
+  }
+
+  async getBuilderByBuilderId(builderId: string): Promise<any> {
+    // Fetch builder by builder_id string (e.g., BLD-PERRYHOMES-9707)
+    return apiClient.get<any>(`/profiles/builders/by-builder-id/${builderId}?include=credentials`);
   }
 
   async getMyBuilderProfiles(): Promise<any[]> {
