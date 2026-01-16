@@ -87,12 +87,15 @@ import {
   Smartphone,
   LogOut,
   Info,
+  Plus,
+  Minus,
   RefreshCw,
+  Monitor,
 } from 'lucide-react';
 import BuilderSideNav from './components/BuilderSideNav';
-import BuilderHeader from './components/BuilderHeader';
 import { TabLink } from '@/components/profile';
 import { CreatePostCard } from '@/components/shared/CreatePostCard';
+import MobileBottomNav from '@/components/MobileBottomNav';
 
 type Tab = 'feed' | 'home-plans' | 'available-homes' | 'communities' | 'about';
 
@@ -135,6 +138,10 @@ interface BuilderCommunity {
   availableHomes: number;
   priceRange: string;
   amenities: string[];
+  coordinates: {
+    lat: number;
+    lng: number;
+  };
   salesRep: {
     name: string;
     avatar: string;
@@ -272,9 +279,19 @@ export default function BuilderProfilePage() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [activeTab, setActiveTab] = useState<Tab>('feed');
+  const [customFont, setCustomFont] = useState<{ name: string; url: string } | null>(null);
+  const fontInputRef = useRef<HTMLInputElement>(null);
   const [isFollowing, setIsFollowing] = useState(false);
   const [homeFilter, setHomeFilter] = useState<string>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [communityViewMode, setCommunityViewMode] = useState<'map' | 'grid'>('map');
+  const [selectedCommunityId, setSelectedCommunityId] = useState<number | null>(null);
+  const [communitySearchQuery, setCommunitySearchQuery] = useState('');
+  const [communityPriceFilter, setCommunityPriceFilter] = useState<string>('all');
+  const [communityCityFilter, setCommunityCityFilter] = useState<string>('all');
+  const mapRef = useRef<HTMLDivElement>(null);
+  const googleMapRef = useRef<google.maps.Map | null>(null);
+  const markersRef = useRef<google.maps.Marker[]>([]);
   const [homePlanCommunityFilter, setHomePlanCommunityFilter] = useState<string>('all');
   const [reviewFilter, setReviewFilter] = useState<string>('all');
   const [coverSlideIndex, setCoverSlideIndex] = useState(0);
@@ -311,18 +328,106 @@ export default function BuilderProfilePage() {
       ? 'bg-gradient-to-t from-gray-50/30 via-gray-50/12 to-gray-900/9'
       : 'bg-gradient-to-t from-zinc-950/30 via-zinc-950/12 to-black/9',
     avatarRing: theme === 'light' ? 'bg-white' : 'bg-zinc-950',
+    avatarBg: theme === 'light' ? 'bg-gray-900' : 'bg-zinc-800',
     headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
     bodyText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
     metaText: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
     iconColor: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
     emphasisText: theme === 'light' ? 'text-gray-900' : 'text-zinc-200',
+    mutedText: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    // Card styles
     cardBg: theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900/50 border-zinc-800',
+    postCard: theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800',
+    postCardText: theme === 'light' ? 'text-gray-800' : 'text-zinc-200',
+    // Tab styles
     tabBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-800',
     tabBg: theme === 'light' ? 'bg-gray-50/95' : 'bg-zinc-950/95',
     tabInactive: theme === 'light' ? 'text-gray-500 hover:text-gray-900' : 'text-zinc-500 hover:text-zinc-300',
+    // Button styles
     buttonPrimary: theme === 'light'
       ? 'bg-white hover:bg-gray-50 text-gray-700 border-gray-200 hover:text-gray-900'
       : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-800',
+    // Modal styles
+    modalBg: theme === 'light' ? 'bg-white' : 'bg-zinc-900',
+    modalBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-800',
+    modalSidebarBg: theme === 'light' ? 'bg-white' : 'bg-zinc-950',
+    // Input styles
+    inputBg: theme === 'light' ? 'bg-white' : 'bg-zinc-900',
+    inputBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-700',
+    inputBorderHover: theme === 'light' ? 'border-gray-300' : 'border-zinc-600',
+    inputText: theme === 'light' ? 'text-gray-900' : 'text-zinc-100',
+    inputFocusRing: theme === 'light' ? 'focus:ring-gray-100' : 'focus:ring-zinc-800',
+    // Interactive elements
+    hoverBg: theme === 'light' ? 'hover:bg-gray-50' : 'hover:bg-zinc-800',
+    hoverBgLight: theme === 'light' ? 'hover:bg-gray-100' : 'hover:bg-zinc-800/50',
+    divider: theme === 'light' ? 'bg-gray-200' : 'bg-zinc-800',
+    // Filter pills
+    filterActive: theme === 'light' ? 'bg-gray-900 text-white' : 'bg-zinc-100 text-zinc-900',
+    filterInactive: theme === 'light'
+      ? 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 hover:border-gray-300'
+      : 'bg-zinc-900 border border-zinc-700 text-zinc-400 hover:bg-zinc-800 hover:border-zinc-600',
+    // Additional button styles
+    buttonSecondary: theme === 'light'
+      ? 'bg-gray-900 hover:bg-black text-white'
+      : 'bg-zinc-100 hover:bg-white text-zinc-900',
+    buttonOutline: theme === 'light'
+      ? 'border border-gray-200 text-gray-700 hover:bg-gray-50'
+      : 'border border-zinc-700 text-zinc-300 hover:bg-zinc-800',
+    // Feature/Amenity pills
+    featurePill: theme === 'light'
+      ? 'bg-gray-100 text-gray-700'
+      : 'bg-zinc-800 text-zinc-300',
+    // Post-specific styles
+    listingDetailBg: theme === 'light' ? 'bg-gray-50' : 'bg-zinc-900/50',
+    promotionGradient: theme === 'light'
+      ? 'bg-gradient-to-r from-purple-50 to-pink-50 border-purple-200'
+      : 'bg-gradient-to-r from-purple-900/20 to-pink-900/20 border-purple-800',
+    promotionIcon: theme === 'light' ? 'text-purple-600' : 'text-purple-400',
+    // Badge styles
+    specialtyBadge: theme === 'light'
+      ? 'bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border-blue-200'
+      : 'bg-gradient-to-r from-blue-900/30 to-indigo-900/30 text-blue-400 border-blue-800',
+    communityBadge: theme === 'light'
+      ? 'bg-blue-50 text-blue-700'
+      : 'bg-blue-900/30 text-blue-400',
+    lotSizeBadge: theme === 'light'
+      ? 'bg-gradient-to-r from-brand-400 to-brand-500 text-white'
+      : 'bg-gradient-to-r from-brand-500 to-brand-600 text-white',
+    // Status badges
+    statusAvailable: theme === 'light'
+      ? 'bg-green-100 text-green-700'
+      : 'bg-green-900/30 text-green-400 border border-green-800',
+    statusUnderContract: theme === 'light'
+      ? 'bg-yellow-100 text-yellow-700'
+      : 'bg-yellow-900/30 text-yellow-400 border border-yellow-800',
+    statusSold: theme === 'light'
+      ? 'bg-gray-100 text-gray-700'
+      : 'bg-zinc-800 text-zinc-400',
+    moveInReadyBadge: theme === 'light'
+      ? 'bg-blue-600 text-white'
+      : 'bg-blue-500 text-white',
+    // About tab specific
+    awardCard: theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800',
+    awardFeatured: theme === 'light'
+      ? 'bg-gradient-to-r from-brand-100/30 to-brand-50/50 border-brand-400/20'
+      : 'bg-gradient-to-r from-brand-900/20 to-brand-800/20 border-brand-700/30',
+    verifiedBadge: theme === 'light'
+      ? 'bg-green-100 text-green-700'
+      : 'bg-green-900/30 text-green-400',
+    reviewCard: theme === 'light' ? 'border-gray-100' : 'border-zinc-800',
+    salesRepSection: theme === 'light'
+      ? 'bg-gray-50 border-gray-200'
+      : 'bg-zinc-900/50 border-zinc-800',
+    // CTA section
+    ctaSection: theme === 'light'
+      ? 'bg-gradient-to-r from-gray-900 to-gray-800'
+      : 'bg-gradient-to-r from-zinc-800 to-zinc-900',
+    ctaButton: theme === 'light'
+      ? 'bg-white text-gray-900 hover:bg-gray-50'
+      : 'bg-zinc-100 text-zinc-900 hover:bg-white',
+    ctaButtonSecondary: theme === 'light'
+      ? 'bg-white/10 text-white hover:bg-white/20'
+      : 'bg-zinc-700 text-zinc-100 hover:bg-zinc-600',
   };
 
   // Mock followers data
@@ -544,7 +649,146 @@ export default function BuilderProfilePage() {
     }));
   }, [myProfiles]);
 
+  // Mock communities
+  const builderCommunities: BuilderCommunity[] = [
+    {
+      id: '1',
+      name: 'The Highlands',
+      location: 'Spring, TX',
+      image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800',
+      totalHomes: 250,
+      availableHomes: 23,
+      priceRange: '$425K - $595K',
+      amenities: ['Pool', 'Clubhouse', 'Playground', 'Walking Trails', 'Dog Park'],
+      coordinates: { lat: 30.0799, lng: -95.3820 },
+      salesRep: {
+        name: 'Jennifer Martinez',
+        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
+        phone: '(281) 555-0150',
+        email: 'j.martinez@perryhomes.com',
+      },
+    },
+    {
+      id: '2',
+      name: 'Oak Valley Estates',
+      location: 'Cypress, TX',
+      image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800',
+      totalHomes: 180,
+      availableHomes: 15,
+      priceRange: '$485K - $675K',
+      amenities: ['Resort Pool', 'Fitness Center', 'Tennis Courts', 'Community Garden'],
+      coordinates: { lat: 29.9683, lng: -95.6969 },
+      salesRep: {
+        name: 'Michael Chen',
+        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
+        phone: '(281) 555-0151',
+        email: 'm.chen@perryhomes.com',
+      },
+    },
+    {
+      id: '3',
+      name: 'Meadowbrook Village',
+      location: 'League City, TX',
+      image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
+      totalHomes: 320,
+      availableHomes: 42,
+      priceRange: '$395K - $525K',
+      amenities: ['Splash Pad', 'Parks', 'Event Lawn', 'BBQ Areas', 'Sport Court'],
+      coordinates: { lat: 29.5075, lng: -95.0949 },
+      salesRep: {
+        name: 'Sarah Johnson',
+        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop',
+        phone: '(281) 555-0152',
+        email: 's.johnson@perryhomes.com',
+      },
+    },
+  ];
+
+  // Filter communities based on search and filters
+  const filteredCommunities = useMemo(() => {
+    return builderCommunities.filter((community) => {
+      // Search filter
+      const matchesSearch = communitySearchQuery === '' ||
+        community.name.toLowerCase().includes(communitySearchQuery.toLowerCase()) ||
+        community.location.toLowerCase().includes(communitySearchQuery.toLowerCase());
+
+      // City filter
+      const matchesCity = communityCityFilter === 'all' ||
+        community.location.includes(communityCityFilter);
+
+      // Price filter
+      let matchesPrice = true;
+      if (communityPriceFilter !== 'all') {
+        const priceRange = community.priceRange.toLowerCase();
+        if (communityPriceFilter === 'under500k') {
+          matchesPrice = priceRange.includes('$3') || priceRange.includes('$4');
+        } else if (communityPriceFilter === '500k-700k') {
+          matchesPrice = priceRange.includes('$5') || priceRange.includes('$6');
+        } else if (communityPriceFilter === 'over700k') {
+          matchesPrice = priceRange.includes('$7') || priceRange.includes('$8') || priceRange.includes('$9');
+        }
+      }
+
+      return matchesSearch && matchesCity && matchesPrice;
+    });
+  }, [builderCommunities, communitySearchQuery, communityCityFilter, communityPriceFilter]);
+
+  // Get unique cities for filter dropdown
+  const uniqueCities = useMemo(() => {
+    const cities = builderCommunities.map(c => c.location.split(', ')[1]).filter(Boolean);
+    return Array.from(new Set(cities));
+  }, [builderCommunities]);
+
   // Load YouTube IFrame API
+  // Load custom font from localStorage on mount
+  useEffect(() => {
+    const savedFont = localStorage.getItem('builderCustomFont');
+    if (savedFont) {
+      try {
+        const fontData = JSON.parse(savedFont);
+        setCustomFont({ name: fontData.name, url: fontData.data });
+      } catch (error) {
+        console.error('Error loading saved font:', error);
+      }
+    }
+  }, []);
+
+  // Dynamically load custom font with @font-face
+  useEffect(() => {
+    if (customFont) {
+      const styleId = 'builder-custom-font-style';
+      let styleElement = document.getElementById(styleId) as HTMLStyleElement;
+
+      if (!styleElement) {
+        styleElement = document.createElement('style');
+        styleElement.id = styleId;
+        document.head.appendChild(styleElement);
+      }
+
+      styleElement.textContent = `
+        @font-face {
+          font-family: 'BuilderCustomFont';
+          src: url('${customFont.url}') format('truetype');
+          font-weight: normal;
+          font-style: normal;
+        }
+      `;
+    } else {
+      // Remove the style element if font is cleared
+      const styleElement = document.getElementById('builder-custom-font-style');
+      if (styleElement) {
+        styleElement.remove();
+      }
+    }
+
+    return () => {
+      // Cleanup: revoke object URL when component unmounts
+      if (customFont?.url && !customFont.url.startsWith('data:')) {
+        URL.revokeObjectURL(customFont.url);
+      }
+    };
+  }, [customFont]);
+
   useEffect(() => {
     if (builder?.coverType === 'video' && builder?.coverVideoType === 'youtube' && !playerInitialized.current) {
       // Check if API is already loaded
@@ -636,6 +880,105 @@ export default function BuilderProfilePage() {
       return () => clearInterval(interval);
     }
   }, [showCarousel, builder?.coverImages, videoEnded, videoPlayer]);
+
+  // Initialize Google Maps
+  useEffect(() => {
+    if (activeTab === 'communities' && communityViewMode === 'map' && mapRef.current && !googleMapRef.current) {
+      // Load Google Maps script
+      const loadGoogleMaps = () => {
+        if (!(window as any).google?.maps) {
+          const script = document.createElement('script');
+          script.src = `https://maps.googleapis.com/maps/api/js?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&libraries=places`;
+          script.async = true;
+          script.defer = true;
+          script.onload = initializeMap;
+          document.head.appendChild(script);
+        } else {
+          initializeMap();
+        }
+      };
+
+      const initializeMap = () => {
+        if (!mapRef.current || googleMapRef.current) return;
+
+        // Calculate center based on all communities
+        const bounds = new google.maps.LatLngBounds();
+        filteredCommunities.forEach(community => {
+          bounds.extend(new google.maps.LatLng(community.coordinates.lat, community.coordinates.lng));
+        });
+
+        // Create map
+        const map = new google.maps.Map(mapRef.current, {
+          center: bounds.getCenter(),
+          zoom: 10,
+          styles: theme === 'dark' ? [
+            { elementType: 'geometry', stylers: [{ color: '#242f3e' }] },
+            { elementType: 'labels.text.stroke', stylers: [{ color: '#242f3e' }] },
+            { elementType: 'labels.text.fill', stylers: [{ color: '#746855' }] },
+            { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#17263c' }] },
+          ] : [],
+          disableDefaultUI: true,
+          zoomControl: false,
+        });
+
+        googleMapRef.current = map;
+
+        // Add markers
+        updateMarkers();
+      };
+
+      loadGoogleMaps();
+    }
+  }, [activeTab, communityViewMode, theme]);
+
+  // Update markers when communities or selection changes
+  useEffect(() => {
+    if (googleMapRef.current) {
+      updateMarkers();
+    }
+  }, [filteredCommunities, selectedCommunityId]);
+
+  const updateMarkers = () => {
+    if (!googleMapRef.current) return;
+
+    // Clear existing markers
+    markersRef.current.forEach(marker => marker.setMap(null));
+    markersRef.current = [];
+
+    // Add markers for filtered communities
+    filteredCommunities.forEach((community, index) => {
+      const isActive = selectedCommunityId === community.id || (selectedCommunityId === null && index === 0);
+
+      const marker = new google.maps.Marker({
+        position: { lat: community.coordinates.lat, lng: community.coordinates.lng },
+        map: googleMapRef.current,
+        title: community.name,
+        icon: isActive ? {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: '#f5c430',
+          fillOpacity: 1,
+          strokeColor: '#ffffff',
+          strokeWeight: 2,
+          scale: 12,
+        } : {
+          path: google.maps.SymbolPath.CIRCLE,
+          fillColor: theme === 'light' ? '#6b7280' : '#a1a1aa',
+          fillOpacity: 1,
+          strokeColor: '#ffffff',
+          strokeWeight: 1,
+          scale: 6,
+        },
+        animation: isActive ? google.maps.Animation.BOUNCE : undefined,
+      });
+
+      // Add click listener
+      marker.addListener('click', () => {
+        setSelectedCommunityId(community.id);
+      });
+
+      markersRef.current.push(marker);
+    });
+  };
 
   const canEdit = user?.id === builder?.user_id || (user?.role === 'community_admin' && adminMode);
 
@@ -744,6 +1087,44 @@ export default function BuilderProfilePage() {
     setCoverVideo(null);
     if (coverInputRef.current) coverInputRef.current.value = '';
     if (videoInputRef.current) videoInputRef.current.value = '';
+  };
+
+  // Handle custom font upload
+  const handleFontUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      // Validate file type
+      const validTypes = ['.ttf', '.otf', '.woff', '.woff2'];
+      const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+
+      if (!validTypes.includes(fileExtension)) {
+        alert('Please upload a valid font file (.ttf, .otf, .woff, .woff2)');
+        return;
+      }
+
+      // Create object URL for the font file
+      const fontUrl = URL.createObjectURL(file);
+      const fontName = file.name.split('.')[0].replace(/[^a-zA-Z0-9]/g, '');
+
+      setCustomFont({ name: fontName, url: fontUrl });
+
+      // Store in localStorage for persistence
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const base64Font = reader.result as string;
+        localStorage.setItem('builderCustomFont', JSON.stringify({ name: fontName, data: base64Font }));
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  // Remove custom font
+  const removeCustomFont = () => {
+    if (customFont?.url) {
+      URL.revokeObjectURL(customFont.url);
+    }
+    setCustomFont(null);
+    localStorage.removeItem('builderCustomFont');
   };
 
   // Mock portfolio projects
@@ -1071,57 +1452,6 @@ export default function BuilderProfilePage() {
     },
   ];
 
-  // Mock communities
-  const builderCommunities: BuilderCommunity[] = [
-    {
-      id: '1',
-      name: 'The Highlands',
-      location: 'Spring, TX',
-      image: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800',
-      totalHomes: 250,
-      availableHomes: 23,
-      priceRange: '$425K - $595K',
-      amenities: ['Pool', 'Clubhouse', 'Playground', 'Walking Trails', 'Dog Park'],
-      salesRep: {
-        name: 'Jennifer Martinez',
-        avatar: 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100&h=100&fit=crop',
-        phone: '(281) 555-0150',
-        email: 'j.martinez@perryhomes.com',
-      },
-    },
-    {
-      id: '2',
-      name: 'Oak Valley Estates',
-      location: 'Cypress, TX',
-      image: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=800',
-      totalHomes: 180,
-      availableHomes: 15,
-      priceRange: '$485K - $675K',
-      amenities: ['Resort Pool', 'Fitness Center', 'Tennis Courts', 'Community Garden'],
-      salesRep: {
-        name: 'Michael Chen',
-        avatar: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100&h=100&fit=crop',
-        phone: '(281) 555-0151',
-        email: 'm.chen@perryhomes.com',
-      },
-    },
-    {
-      id: '3',
-      name: 'Meadowbrook Village',
-      location: 'League City, TX',
-      image: 'https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=800',
-      totalHomes: 320,
-      availableHomes: 42,
-      priceRange: '$395K - $525K',
-      amenities: ['Splash Pad', 'Parks', 'Event Lawn', 'BBQ Areas', 'Sport Court'],
-      salesRep: {
-        name: 'Sarah Johnson',
-        avatar: 'https://images.unsplash.com/photo-1438761681033-6461ffad8d80?w=100&h=100&fit=crop',
-        phone: '(281) 555-0152',
-        email: 's.johnson@perryhomes.com',
-      },
-    },
-  ];
 
   // Mock reviews
   const builderReviews: BuilderReview[] = [
@@ -1363,40 +1693,6 @@ export default function BuilderProfilePage() {
 
       <div className={`flex-1 flex flex-col min-w-0 ${themeClasses.containerBg}`}>
         <main className={`flex-1 flex flex-col h-full overflow-hidden ${themeClasses.mainBg} relative`}>
-          {/* Top Navigation */}
-          <header className="absolute top-0 left-0 right-0 z-30 h-16 px-8 flex items-center justify-between pointer-events-none">
-            <div className="flex items-center gap-2 pointer-events-auto">
-              <Link
-                href="/feed"
-                className="w-8 h-8 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
-              >
-                <ChevronLeft size={16} />
-              </Link>
-              <span className="text-sm text-white/80 font-medium drop-shadow-md">Builders</span>
-            </div>
-
-            <div className="flex items-center gap-3 pointer-events-auto">
-              <button
-                onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-                className="px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 text-white rounded-full text-xs font-medium hover:bg-zinc-800 transition-colors"
-                title="Toggle Theme"
-              >
-                {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
-              </button>
-              <div className="relative">
-                <Search size={16} className="absolute left-3 top-2.5 text-zinc-400" />
-                <input
-                  type="text"
-                  placeholder="Search builders..."
-                  className="bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
-                />
-              </div>
-              <button className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors">
-                <Building size={16} />
-              </button>
-            </div>
-          </header>
-
         <div className="flex-1 overflow-y-auto">
           {/* Enhanced Cover Section - Carousel/Video */}
           <div className="h-96 w-full bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 relative overflow-hidden group border-b-2 border-brand-400">
@@ -1606,11 +1902,11 @@ export default function BuilderProfilePage() {
 
           {/* Profile Info Container */}
           <div className="max-w-6xl mx-auto px-6 pb-6">
-            <div className="relative -mt-6 mb-6 flex flex-col md:flex-row md:items-end gap-6">
+            <div className="relative -mt-16 lg:-mt-6 mb-6 flex flex-col items-center lg:flex-row lg:items-end gap-6">
               {/* Avatar */}
-              <div className="relative group">
-                <div className={`relative w-36 h-36 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
-                    <div className="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
+              <div className="relative group z-20">
+                <div className={`relative w-28 h-28 lg:w-36 lg:h-36 rounded-full ${themeClasses.avatarRing} ring-4 ${theme === 'light' ? 'ring-white' : 'ring-zinc-950'} p-1 shadow-xl shadow-slate-200/50`}>
+                    <div className={`w-full h-full rounded-full ${themeClasses.avatarBg} flex items-center justify-center text-white overflow-hidden relative`}>
                       {profileImage || builder.avatar ? (
                         <Image
                           src={profileImage || builder.avatar}
@@ -1641,7 +1937,7 @@ export default function BuilderProfilePage() {
                     </div>
                     {builder.isActive && (
                       <div
-                        className="absolute -bottom-1 -right-1 w-10 h-10 md:w-12 md:h-12 flex items-center justify-center"
+                        className="absolute bottom-2 right-1 w-6 h-6 lg:w-10 lg:h-10 flex items-center justify-center"
                         title="Verified"
                       >
                         <svg className="w-full h-full text-green-600 drop-shadow-md" fill="currentColor" viewBox="0 0 20 20">
@@ -1654,16 +1950,19 @@ export default function BuilderProfilePage() {
 
               {/* Text Info */}
               <div className="flex-1 pb-1">
-                  <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
-                    <div>
-                      <h1 className={`text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-2`}>
+                  <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                    <div className="text-center lg:text-left">
+                      <h1
+                        className={`text-2xl lg:text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-2`}
+                        style={customFont ? { fontFamily: 'BuilderCustomFont, sans-serif' } : undefined}
+                      >
                         {builder.name}
                       </h1>
 
-                      <div className="flex flex-col gap-1.5">
+                      <div className="flex flex-col gap-1.5 items-center lg:items-start">
                         {/* Community */}
                         {builderData?.community_name && (
-                          <p className={`${themeClasses.metaText} text-base font-medium flex items-center gap-1.5`}>
+                          <p className={`${themeClasses.metaText} text-sm lg:text-base font-medium flex items-center gap-1.5`}>
                             <MapPin size={16} className="text-gray-400" />
                             {builderData.community_name}
                           </p>
@@ -1683,7 +1982,7 @@ export default function BuilderProfilePage() {
                         </div>
                       </div>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center justify-center lg:justify-start gap-3">
                       <button className={`px-4 py-2 border rounded-md text-sm font-medium shadow-sm transition-all flex items-center gap-2 ${themeClasses.buttonPrimary}`}>
                         <Share2 size={16} />
                         Share
@@ -1715,19 +2014,19 @@ export default function BuilderProfilePage() {
           {/* Tabs */}
             <div className={`border-b ${themeClasses.tabBorder} mb-8 sticky top-0 ${themeClasses.tabBg} backdrop-blur z-20 max-w-6xl mx-auto px-6`}>
               <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
-                <TabLink active={activeTab === 'feed'} onClick={() => handleTabClick('feed')} badge={builderPosts.length}>
+                <TabLink active={activeTab === 'feed'} onClick={() => handleTabClick('feed')} badge={builderPosts.length} theme={theme}>
                   Feed
                 </TabLink>
-                <TabLink active={activeTab === 'about'} onClick={() => handleTabClick('about')}>
+                <TabLink active={activeTab === 'about'} onClick={() => handleTabClick('about')} theme={theme}>
                   About
                 </TabLink>
-                <TabLink active={activeTab === 'home-plans'} onClick={() => handleTabClick('home-plans')} badge={homePlans.length}>
+                <TabLink active={activeTab === 'home-plans'} onClick={() => handleTabClick('home-plans')} badge={homePlans.length} theme={theme}>
                   Home Plans
                 </TabLink>
-                <TabLink active={activeTab === 'available-homes'} onClick={() => handleTabClick('available-homes')} badge={availableHomes.filter(h => h.status === 'available').length}>
+                <TabLink active={activeTab === 'available-homes'} onClick={() => handleTabClick('available-homes')} badge={availableHomes.filter(h => h.status === 'available').length} theme={theme}>
                   Available Homes
                 </TabLink>
-                <TabLink active={activeTab === 'communities'} onClick={() => handleTabClick('communities')}>
+                <TabLink active={activeTab === 'communities'} onClick={() => handleTabClick('communities')} theme={theme}>
                   Communities
                 </TabLink>
               </div>
@@ -1739,8 +2038,8 @@ export default function BuilderProfilePage() {
               <div className="max-w-6xl mx-auto px-6 pb-12">
                 <div className="mb-8 flex items-start justify-between">
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Latest Updates</h2>
-                    <p className="text-gray-600">News, listings, and updates from {builder?.name || 'this builder'} and our sales team</p>
+                    <h2 className={`text-2xl font-bold mb-2 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Latest Updates</h2>
+                    <p className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}>News, listings, and updates from {builder?.name || 'this builder'} and our sales team</p>
                   </div>
                   {/* Create Post Section */}
                   <CreatePostCard
@@ -1757,7 +2056,7 @@ export default function BuilderProfilePage() {
 
                 <div className="columns-1 md:columns-2 lg:columns-3 gap-6">
                   {builderPosts.map((post) => (
-                    <div key={post.id} className="break-inside-avoid mb-6 inline-block w-full bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-shadow">
+                    <div key={post.id} className={`break-inside-avoid mb-6 inline-block w-full ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'} rounded-xl border overflow-hidden shadow-sm hover:shadow-md transition-shadow`}>
                       {/* Post Header */}
                       <div className="p-4">
                         <div className="flex items-start gap-3">
@@ -1770,11 +2069,11 @@ export default function BuilderProfilePage() {
                             />
                           </div>
                           <div className="flex-1 min-w-0">
-                            <h3 className="font-bold text-gray-900 text-sm truncate">{post.author.name}</h3>
-                            <p className="text-xs text-gray-600 truncate">{post.author.title}</p>
+                            <h3 className={`font-bold text-sm truncate ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{post.author.name}</h3>
+                            <p className={`text-xs truncate ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>{post.author.title}</p>
                             <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                              <span className="text-xs text-gray-500">{formatTimestamp(post.timestamp)}</span>
-                              <span className="w-1 h-1 bg-gray-300 rounded-full" />
+                              <span className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>{formatTimestamp(post.timestamp)}</span>
+                              <span className={`w-1 h-1 rounded-full ${theme === 'light' ? 'bg-gray-300' : 'bg-zinc-600'}`} />
                               <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${getPostTypeColor(post.type)}`}>
                                 {getPostTypeLabel(post.type)}
                               </span>
@@ -1784,17 +2083,17 @@ export default function BuilderProfilePage() {
                             <div className="flex gap-1.5 flex-shrink-0">
                               <a
                                 href={`tel:${post.author.phone}`}
-                                className="p-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                                className={`p-1.5 rounded-lg transition-colors ${theme === 'light' ? 'bg-gray-100 hover:bg-gray-200' : 'bg-zinc-800 hover:bg-zinc-700'}`}
                                 title="Call"
                               >
-                                <Phone size={14} className="text-gray-600" />
+                                <Phone size={14} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
                               </a>
                               <a
                                 href={`mailto:${post.author.email}`}
-                                className="p-1.5 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                                className={`p-1.5 rounded-lg transition-colors ${theme === 'light' ? 'bg-gray-100 hover:bg-gray-200' : 'bg-zinc-800 hover:bg-zinc-700'}`}
                                 title="Email"
                               >
-                                <Mail size={14} className="text-gray-600" />
+                                <Mail size={14} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
                               </a>
                             </div>
                           )}
@@ -1803,7 +2102,7 @@ export default function BuilderProfilePage() {
 
                       {/* Post Content */}
                       <div className="px-4 pb-3">
-                        <p className="text-gray-800 text-sm line-clamp-2">{post.content.text}</p>
+                        <p className={`text-sm line-clamp-2 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>{post.content.text}</p>
                       </div>
 
                       {/* Images */}
@@ -1824,34 +2123,34 @@ export default function BuilderProfilePage() {
 
                       {/* Listing Details */}
                       {post.content.listing && (
-                        <div className="mx-4 my-3 p-3 bg-gray-50 rounded-lg border border-gray-200">
+                        <div className={`mx-4 my-3 p-3 rounded-lg border ${theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-zinc-800/50 border-zinc-700'}`}>
                           <div className="mb-2">
-                            <h4 className="font-bold text-sm text-gray-900 mb-1 line-clamp-1">{post.content.listing.address}</h4>
+                            <h4 className={`font-bold text-sm mb-1 line-clamp-1 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{post.content.listing.address}</h4>
                             <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1 text-xs text-gray-600">
+                              <div className={`flex items-center gap-1 text-xs ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>
                                 <MapPin size={12} />
                                 <span className="truncate">{post.content.listing.community}</span>
                               </div>
-                              <div className="text-lg font-bold text-gray-900 flex-shrink-0">{post.content.listing.price}</div>
+                              <div className={`text-lg font-bold flex-shrink-0 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{post.content.listing.price}</div>
                             </div>
                           </div>
-                          <div className="flex items-center justify-around py-2 border-t border-gray-200 mb-2">
+                          <div className={`flex items-center justify-around py-2 border-t mb-2 ${theme === 'light' ? 'border-gray-200' : 'border-zinc-700'}`}>
                             <div className="flex items-center gap-1 text-xs">
-                              <Bed size={14} className="text-gray-600" />
-                              <span className="font-semibold text-gray-900">{post.content.listing.beds}</span>
+                              <Bed size={14} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
+                              <span className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{post.content.listing.beds}</span>
                             </div>
                             <div className="flex items-center gap-1 text-xs">
-                              <Bath size={14} className="text-gray-600" />
-                              <span className="font-semibold text-gray-900">{post.content.listing.baths}</span>
+                              <Bath size={14} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
+                              <span className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{post.content.listing.baths}</span>
                             </div>
                             <div className="flex items-center gap-1 text-xs">
-                              <Maximize2 size={14} className="text-gray-600" />
-                              <span className="font-semibold text-gray-900">{post.content.listing.sqft}</span>
+                              <Maximize2 size={14} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
+                              <span className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{post.content.listing.sqft}</span>
                             </div>
                           </div>
                           <div className="flex flex-wrap gap-1.5">
                             {post.content.listing.features.slice(0, 3).map((feature, idx) => (
-                              <span key={idx} className="bg-white text-gray-700 px-2 py-0.5 rounded-full text-xs border border-gray-200">
+                              <span key={idx} className={`px-2 py-0.5 rounded-full text-xs ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-zinc-700 text-zinc-300'}`}>
                                 {feature}
                               </span>
                             ))}
@@ -1861,13 +2160,13 @@ export default function BuilderProfilePage() {
 
                       {/* Promotion Details */}
                       {post.content.promotion && (
-                        <div className="mx-4 my-3 p-3 bg-gradient-to-r from-purple-50 to-pink-50 rounded-lg border border-purple-200">
+                        <div className={`mx-4 my-3 p-3 rounded-lg border ${theme === 'light' ? 'bg-gradient-to-r from-purple-50 to-pink-50 border-purple-200' : 'bg-gradient-to-r from-purple-900/20 to-pink-900/20 border-purple-800'}`}>
                           <div className="flex items-center gap-1.5 mb-1.5">
-                            <Tag className="text-purple-600" size={14} />
-                            <h4 className="font-bold text-sm text-purple-900 line-clamp-1">{post.content.promotion.title}</h4>
+                            <Tag className={theme === 'light' ? 'text-purple-600' : 'text-purple-400'} size={14} />
+                            <h4 className={`font-bold text-sm line-clamp-1 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{post.content.promotion.title}</h4>
                           </div>
-                          <p className="text-xs text-gray-700 mb-2 line-clamp-2">{post.content.promotion.description}</p>
-                          <div className="flex items-center gap-1.5 text-xs text-purple-700">
+                          <p className={`text-xs mb-2 line-clamp-2 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>{post.content.promotion.description}</p>
+                          <div className={`flex items-center gap-1.5 text-xs ${theme === 'light' ? 'text-purple-600' : 'text-purple-400'}`}>
                             <Calendar size={12} />
                             <span>Valid until {post.content.promotion.validUntil}</span>
                           </div>
@@ -1875,22 +2174,22 @@ export default function BuilderProfilePage() {
                       )}
 
                       {/* Post Actions */}
-                      <div className="px-4 py-2.5 border-t border-gray-100">
+                      <div className={`px-4 py-2.5 border-t ${theme === 'light' ? 'border-gray-100' : 'border-zinc-800'}`}>
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-3">
-                            <button className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${post.isLiked ? 'text-red-600' : 'text-gray-600 hover:text-red-600'}`}>
+                            <button className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${post.isLiked ? 'text-red-600' : `${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} hover:text-red-600`}`}>
                               <Heart size={16} fill={post.isLiked ? 'currentColor' : 'none'} />
                               <span className="text-xs">{post.stats.likes}</span>
                             </button>
-                            <button className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
+                            <button className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} hover:text-blue-600`}>
                               <MessageCircle size={16} />
                               <span className="text-xs">{post.stats.comments}</span>
                             </button>
-                            <button className="flex items-center gap-1.5 text-sm font-medium text-gray-600 hover:text-green-600 transition-colors">
+                            <button className={`flex items-center gap-1.5 text-sm font-medium transition-colors ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} hover:text-green-600`}>
                               <Share2 size={16} />
                             </button>
                           </div>
-                          <button className={`flex items-center transition-colors ${post.isBookmarked ? 'text-yellow-600' : 'text-gray-600 hover:text-yellow-600'}`}>
+                          <button className={`flex items-center transition-colors ${post.isBookmarked ? 'text-yellow-600' : `${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} hover:text-yellow-600`}`}>
                             <Bookmark size={16} fill={post.isBookmarked ? 'currentColor' : 'none'} />
                           </button>
                         </div>
@@ -1906,15 +2205,19 @@ export default function BuilderProfilePage() {
               <div className="max-w-6xl mx-auto px-6 pb-12">
                 <div className="mb-6 flex items-center justify-between">
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Home Plans by Lot Size</h2>
-                    <p className="text-gray-600">Explore our collection of thoughtfully designed floor plans across Houston area communities</p>
+                    <h2 className={`text-2xl font-bold mb-2 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Home Plans by Lot Size</h2>
+                    <p className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}>Explore our collection of thoughtfully designed floor plans across Houston area communities</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <Filter size={18} className="text-gray-400" />
+                    <Filter size={18} className={theme === 'light' ? 'text-gray-400' : 'text-zinc-500'} />
                     <select
                       value={homePlanCommunityFilter}
                       onChange={(e) => setHomePlanCommunityFilter(e.target.value)}
-                      className="px-4 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                      className={`px-4 py-2 border rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                        theme === 'light'
+                          ? 'border-gray-200 text-gray-700 bg-white hover:bg-gray-50'
+                          : 'border-zinc-700 text-zinc-300 bg-zinc-800 hover:bg-zinc-700'
+                      }`}
                     >
                       <option value="all">All Communities</option>
                       <option value="The Highlands">The Highlands</option>
@@ -1936,13 +2239,15 @@ export default function BuilderProfilePage() {
                   return (
                     <div key={lotSize} className="mb-12">
                       <div className="mb-6">
-                        <h3 className="text-xl font-bold text-gray-900 mb-1">{lotSize} Lot Plans</h3>
-                        <p className="text-sm text-gray-600">{filteredPlans.length} plan{filteredPlans.length !== 1 ? 's' : ''} available</p>
+                        <h3 className={`text-xl font-bold mb-1 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{lotSize} Lot Plans</h3>
+                        <p className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>{filteredPlans.length} plan{filteredPlans.length !== 1 ? 's' : ''} available</p>
                       </div>
 
                       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                         {filteredPlans.map((plan) => (
-                          <div key={plan.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200">
+                          <div key={plan.id} className={`rounded-2xl border overflow-hidden shadow-sm hover:shadow-lg transition-all duration-200 ${
+                            theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'
+                          }`}>
                             <div className="relative h-56">
                               <Image
                                 src={plan.image}
@@ -1956,50 +2261,56 @@ export default function BuilderProfilePage() {
                                 </span>
                               </div>
                               <div className="absolute top-4 right-4">
-                                <span className="bg-white/95 backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold text-gray-900">
+                                <span className={`backdrop-blur-sm px-3 py-1 rounded-full text-xs font-semibold ${
+                                  theme === 'light' ? 'bg-white/95 text-gray-900' : 'bg-zinc-900/95 text-white'
+                                }`}>
                                   {plan.stories} Story
                                 </span>
                               </div>
                             </div>
                             <div className="p-5">
-                              <h4 className="text-lg font-bold text-gray-900 mb-1">{plan.name}</h4>
-                              <p className="text-sm text-gray-600 mb-4 line-clamp-2">{plan.description}</p>
+                              <h4 className={`text-lg font-bold mb-1 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{plan.name}</h4>
+                              <p className={`text-sm mb-4 line-clamp-2 ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>{plan.description}</p>
 
                               {/* Key Details */}
-                              <div className="grid grid-cols-4 gap-2 mb-4 pb-4 border-b border-gray-100">
+                              <div className={`grid grid-cols-4 gap-2 mb-4 pb-4 border-b ${theme === 'light' ? 'border-gray-100' : 'border-zinc-800'}`}>
                                 <div className="text-center">
-                                  <Bed size={16} className="text-gray-400 mx-auto mb-1" />
-                                  <p className="text-xs font-semibold text-gray-900">{plan.beds}</p>
-                                  <p className="text-xs text-gray-500">Beds</p>
+                                  <Bed size={16} className={`mx-auto mb-1 ${theme === 'light' ? 'text-gray-400' : 'text-zinc-500'}`} />
+                                  <p className={`text-xs font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{plan.beds}</p>
+                                  <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Beds</p>
                                 </div>
                                 <div className="text-center">
-                                  <Bath size={16} className="text-gray-400 mx-auto mb-1" />
-                                  <p className="text-xs font-semibold text-gray-900">{plan.baths}</p>
-                                  <p className="text-xs text-gray-500">Baths</p>
+                                  <Bath size={16} className={`mx-auto mb-1 ${theme === 'light' ? 'text-gray-400' : 'text-zinc-500'}`} />
+                                  <p className={`text-xs font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{plan.baths}</p>
+                                  <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Baths</p>
                                 </div>
                                 <div className="text-center">
-                                  <Home size={16} className="text-gray-400 mx-auto mb-1" />
-                                  <p className="text-xs font-semibold text-gray-900">{plan.garage}</p>
-                                  <p className="text-xs text-gray-500">Garage</p>
+                                  <Home size={16} className={`mx-auto mb-1 ${theme === 'light' ? 'text-gray-400' : 'text-zinc-500'}`} />
+                                  <p className={`text-xs font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{plan.garage}</p>
+                                  <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Garage</p>
                                 </div>
                                 <div className="text-center">
-                                  <Maximize2 size={16} className="text-gray-400 mx-auto mb-1" />
-                                  <p className="text-xs font-semibold text-gray-900">{plan.sqft}</p>
-                                  <p className="text-xs text-gray-500">Sq Ft</p>
+                                  <Maximize2 size={16} className={`mx-auto mb-1 ${theme === 'light' ? 'text-gray-400' : 'text-zinc-500'}`} />
+                                  <p className={`text-xs font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{plan.sqft}</p>
+                                  <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Sq Ft</p>
                                 </div>
                               </div>
 
                               {/* Features */}
                               <div className="mb-4">
-                                <p className="text-xs font-semibold text-gray-700 mb-2">Features</p>
+                                <p className={`text-xs font-semibold mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>Features</p>
                                 <div className="flex flex-wrap gap-1">
                                   {plan.features.slice(0, 3).map((feature, idx) => (
-                                    <span key={idx} className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                                    <span key={idx} className={`text-xs px-2 py-1 rounded ${
+                                      theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-zinc-800 text-zinc-300'
+                                    }`}>
                                       {feature}
                                     </span>
                                   ))}
                                   {plan.features.length > 3 && (
-                                    <span className="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">
+                                    <span className={`text-xs px-2 py-1 rounded ${
+                                      theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-zinc-800 text-zinc-300'
+                                    }`}>
                                       +{plan.features.length - 3} more
                                     </span>
                                   )}
@@ -2008,10 +2319,12 @@ export default function BuilderProfilePage() {
 
                               {/* Available Communities */}
                               <div className="mb-4">
-                                <p className="text-xs font-semibold text-gray-700 mb-2">Available in</p>
+                                <p className={`text-xs font-semibold mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>Available in</p>
                                 <div className="flex flex-wrap gap-1">
                                   {plan.availableCommunities.map((community, idx) => (
-                                    <span key={idx} className="text-xs bg-blue-50 text-blue-700 px-2 py-1 rounded flex items-center gap-1">
+                                    <span key={idx} className={`text-xs px-2 py-1 rounded flex items-center gap-1 ${
+                                      theme === 'light' ? 'bg-blue-50 text-blue-700' : 'bg-blue-900/20 text-blue-400'
+                                    }`}>
                                       <MapPin size={10} />
                                       {community}
                                     </span>
@@ -2020,12 +2333,14 @@ export default function BuilderProfilePage() {
                               </div>
 
                               {/* Price and CTA */}
-                              <div className="flex items-center justify-between pt-4 border-t border-gray-100">
+                              <div className={`flex items-center justify-between pt-4 border-t ${theme === 'light' ? 'border-gray-100' : 'border-zinc-800'}`}>
                                 <div>
-                                  <p className="text-xs text-gray-500">Starting at</p>
-                                  <p className="text-xl font-bold text-gray-900">{plan.startingPrice}</p>
+                                  <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Starting at</p>
+                                  <p className={`text-xl font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{plan.startingPrice}</p>
                                 </div>
-                                <button className="px-4 py-2.5 bg-gray-900 hover:bg-gray-800 text-white text-sm font-medium rounded-lg transition-colors">
+                                <button className={`px-4 py-2.5 text-white text-sm font-medium rounded-lg transition-colors ${
+                                  theme === 'light' ? 'bg-gray-900 hover:bg-gray-800' : 'bg-brand-600 hover:bg-brand-700'
+                                }`}>
                                   View Details
                                 </button>
                               </div>
@@ -2042,9 +2357,9 @@ export default function BuilderProfilePage() {
                   homePlanCommunityFilter === 'all' || plan.availableCommunities.includes(homePlanCommunityFilter)
                 ).length === 0 && (
                   <div className="text-center py-16">
-                    <Building size={48} className="text-gray-300 mx-auto mb-4" />
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">No plans available</h3>
-                    <p className="text-gray-600">Try selecting a different community filter</p>
+                    <Building size={48} className={`mx-auto mb-4 ${theme === 'light' ? 'text-gray-300' : 'text-zinc-700'}`} />
+                    <h3 className={`text-lg font-semibold mb-2 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>No plans available</h3>
+                    <p className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}>Try selecting a different community filter</p>
                   </div>
                 )}
               </div>
@@ -2053,185 +2368,99 @@ export default function BuilderProfilePage() {
             {/* Available Homes Tab */}
             {activeTab === 'available-homes' && (
               <div className="max-w-6xl mx-auto px-6 pb-12">
-                <div className="mb-6 flex items-center justify-between">
+                <div className="mb-6 flex items-end justify-between">
                   <div>
-                    <h2 className="text-2xl font-bold text-gray-900 mb-2">Available Homes</h2>
-                    <p className="text-gray-600">Find your dream home - Move-in ready and under construction</p>
+                    <h2 className={`text-2xl font-bold mb-2 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Quick Move-Ins</h2>
+                    <p className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>Move-in ready and under construction homes</p>
                   </div>
-                  <div className="flex items-center gap-2">
-                    <div className="flex gap-1 bg-gray-100 p-1 rounded-lg">
-                      <button
-                        onClick={() => setViewMode('grid')}
-                        className={`p-2 rounded ${viewMode === 'grid' ? 'bg-white shadow-sm' : 'text-gray-500'}`}
-                      >
-                        <Grid size={18} />
-                      </button>
-                      <button
-                        onClick={() => setViewMode('list')}
-                        className={`p-2 rounded ${viewMode === 'list' ? 'bg-white shadow-sm' : 'text-gray-500'}`}
-                      >
-                        <List size={18} />
-                      </button>
-                    </div>
-                  </div>
+                  <button className={`text-xs font-medium flex items-center gap-1 ${theme === 'light' ? 'text-gray-700' : 'text-brand-400'}`}>
+                    Filter
+                    <Filter size={12} />
+                  </button>
                 </div>
 
-                {/* Filters */}
-                <div className="bg-white rounded-2xl border border-gray-200 p-4 mb-6">
-                  <div className="flex items-center gap-3">
-                    <Filter size={18} className="text-gray-400" />
-                    <div className="flex gap-2 flex-wrap">
-                      <button
-                        onClick={() => setHomeFilter('all')}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                          homeFilter === 'all'
-                            ? 'bg-gray-900 text-white'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                        }`}
-                      >
-                        All Homes
-                      </button>
-                      <button
-                        onClick={() => setHomeFilter('available')}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                          homeFilter === 'available'
-                            ? 'bg-gray-900 text-white'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                        }`}
-                      >
-                        Available
-                      </button>
-                      <button
-                        onClick={() => setHomeFilter('ready-now')}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
-                          homeFilter === 'ready-now'
-                            ? 'bg-gray-900 text-white'
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                        }`}
-                      >
-                        Move-In Ready
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Homes Grid */}
-                <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-6' : 'space-y-4'}>
+                {/* Inventory Cards */}
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   {availableHomes
                     .filter((home) => {
                       if (homeFilter === 'available') return home.status === 'available';
                       if (homeFilter === 'ready-now') return home.completionDate === 'Ready Now';
                       return true;
                     })
-                    .map((home) => (
+                    .map((home, index) => (
                       <div
                         key={home.id}
-                        className={`bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-shadow ${
-                          viewMode === 'list' ? 'flex' : ''
+                        className={`group rounded-2xl overflow-hidden transition-all duration-200 ${
+                          theme === 'light'
+                            ? 'bg-white shadow-sm hover:shadow-lg'
+                            : 'bg-zinc-900 shadow-sm hover:shadow-lg'
                         }`}
+                        style={{ animationDelay: `${index * 0.1}s` }}
                       >
-                        <div className={`relative ${viewMode === 'grid' ? 'h-64' : 'w-80 h-56'}`}>
+                        {/* Image with overlays */}
+                        <div className="relative h-64 w-full">
                           <Image
                             src={home.image}
                             alt={home.address}
                             fill
                             className="object-cover"
                           />
+                          {/* Price Badge - Top Left */}
                           <div className="absolute top-4 left-4">
-                            <span
-                              className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                                home.status === 'available'
-                                  ? 'bg-green-100 text-green-700'
-                                  : home.status === 'under-contract'
-                                  ? 'bg-yellow-100 text-yellow-700'
-                                  : 'bg-gray-100 text-gray-700'
-                              }`}
-                            >
-                              {home.status === 'available' ? 'Available' : home.status === 'under-contract' ? 'Under Contract' : 'Sold'}
-                            </span>
-                          </div>
-                          {home.completionDate === 'Ready Now' && (
-                            <div className="absolute top-4 right-4">
-                              <span className="bg-blue-600 text-white px-3 py-1 rounded-full text-xs font-semibold">
-                                Move-In Ready
-                              </span>
+                            <div className={`px-3 py-2 rounded-xl font-bold text-lg backdrop-blur-md ${
+                              theme === 'light'
+                                ? 'bg-white/50 text-gray-900'
+                                : 'bg-black/40 text-white'
+                            }`}>
+                              {home.price}
                             </div>
-                          )}
+                          </div>
+                          {/* Heart Icon - Top Right */}
+                          <button className={`absolute top-4 right-4 w-10 h-10 rounded-full flex items-center justify-center transition-colors backdrop-blur-md ${
+                            theme === 'light'
+                              ? 'bg-white/50 hover:bg-white/70'
+                              : 'bg-zinc-800/40 hover:bg-zinc-700/60'
+                          }`}>
+                            <Heart size={20} className={theme === 'light' ? 'text-gray-700' : 'text-zinc-300'} />
+                          </button>
                         </div>
-                        <div className="p-6 flex-1">
-                          <div className="flex items-start justify-between mb-3">
-                            <div>
-                              <h3 className="text-xl font-bold text-gray-900 mb-1">{home.address}</h3>
-                              <p className="text-sm text-gray-600">{home.community}</p>
+
+                        {/* Content */}
+                        <div className="p-4">
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex-1">
+                              <h3 className={`text-lg font-bold mb-1 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>
+                                {home.address}
+                              </h3>
+                              <p className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>
+                                {home.community}
+                              </p>
                             </div>
-                            <div className="text-right">
-                              <p className="text-2xl font-bold text-gray-900">{home.price}</p>
+                            <div className={`px-3 py-1 rounded-full text-xs font-medium ${
+                              home.status === 'available'
+                                ? 'bg-green-100 text-green-700'
+                                : home.status === 'under-contract'
+                                ? 'bg-yellow-100 text-yellow-700'
+                                : 'bg-gray-100 text-gray-700'
+                            }`}>
+                              {home.status === 'available' ? 'Active' : home.status === 'under-contract' ? 'Pending' : 'Sold'}
                             </div>
                           </div>
 
-                          <div className="grid grid-cols-5 gap-3 py-4 border-y border-gray-100 mb-4">
-                            <div className="text-center">
-                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
-                                <Bed size={16} />
-                                <span className="font-semibold">{home.beds}</span>
-                              </div>
-                              <p className="text-xs text-gray-500">Beds</p>
+                          {/* Stats */}
+                          <div className={`flex items-center gap-4 text-sm ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>
+                            <div className="flex items-center gap-1.5">
+                              <Bed size={18} />
+                              <span>{home.beds} Beds</span>
                             </div>
-                            <div className="text-center">
-                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
-                                <Bath size={16} />
-                                <span className="font-semibold">{home.baths}</span>
-                              </div>
-                              <p className="text-xs text-gray-500">Baths</p>
+                            <div className="flex items-center gap-1.5">
+                              <Bath size={18} />
+                              <span>{home.baths} Baths</span>
                             </div>
-                            <div className="text-center">
-                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
-                                <Maximize2 size={16} />
-                                <span className="font-semibold">{home.sqft}</span>
-                              </div>
-                              <p className="text-xs text-gray-500">Sq Ft</p>
+                            <div className="flex items-center gap-1.5">
+                              <Maximize2 size={18} />
+                              <span>{home.sqft} sqft</span>
                             </div>
-                            <div className="text-center">
-                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
-                                <Layers size={16} />
-                                <span className="font-semibold">{home.lotSize}</span>
-                              </div>
-                              <p className="text-xs text-gray-500">Lot Size</p>
-                            </div>
-                            <div className="text-center">
-                              <div className="flex items-center justify-center gap-1 text-gray-900 mb-1">
-                                <Home size={16} />
-                                <span className="font-semibold">{home.garage}</span>
-                              </div>
-                              <p className="text-xs text-gray-500">Garage</p>
-                            </div>
-                          </div>
-
-                          <div className="mb-4">
-                            <div className="flex flex-wrap gap-2">
-                              {home.features.slice(0, 3).map((feature, idx) => (
-                                <span
-                                  key={idx}
-                                  className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs font-medium"
-                                >
-                                  {feature}
-                                </span>
-                              ))}
-                              {home.features.length > 3 && (
-                                <span className="text-gray-500 px-2 py-1 text-xs">
-                                  +{home.features.length - 3} more
-                                </span>
-                              )}
-                            </div>
-                          </div>
-
-                          <div className="flex gap-2">
-                            <button className="flex-1 bg-gray-900 hover:bg-gray-800 text-white py-2.5 rounded-lg text-sm font-medium transition-colors">
-                              Schedule Tour
-                            </button>
-                            <button className="px-4 py-2.5 border border-gray-200 hover:bg-gray-50 rounded-lg transition-colors">
-                              <Heart size={18} className="text-gray-600" />
-                            </button>
                           </div>
                         </div>
                       </div>
@@ -2242,98 +2471,318 @@ export default function BuilderProfilePage() {
 
             {/* Communities Tab */}
             {activeTab === 'communities' && (
-              <div className="max-w-6xl mx-auto px-6 pb-12">
-                <div className="mb-8">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-2">Our Communities</h2>
-                  <p className="text-gray-600">Discover the communities where we build</p>
-                </div>
+              <div className="p-8 animate-fade-in">
+                <div className="max-w-7xl mx-auto">
+                  {/* Header with View Toggle */}
+                  <div className="flex items-end justify-between mb-6">
+                    <div>
+                      <h2 className={`text-2xl font-semibold mb-1 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Our Communities</h2>
+                      <p className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-zinc-500'}`}>Discover the communities where we build in the Houston area.</p>
+                    </div>
+                    <div className={`flex rounded-lg p-1 border ${theme === 'light' ? 'bg-gray-100 border-gray-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                      <button
+                        onClick={() => setCommunityViewMode('map')}
+                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-all ${
+                          communityViewMode === 'map'
+                            ? theme === 'light'
+                              ? 'bg-white text-gray-900 shadow-sm'
+                              : 'bg-zinc-800 text-white shadow-sm'
+                            : theme === 'light'
+                            ? 'text-gray-500 hover:text-gray-900'
+                            : 'text-zinc-500 hover:text-white'
+                        }`}
+                      >
+                        Map View
+                      </button>
+                      <button
+                        onClick={() => setCommunityViewMode('grid')}
+                        className={`px-3 py-1.5 rounded-md text-xs font-medium transition-colors ${
+                          communityViewMode === 'grid'
+                            ? theme === 'light'
+                              ? 'bg-white text-gray-900 shadow-sm'
+                              : 'bg-zinc-800 text-white shadow-sm'
+                            : theme === 'light'
+                            ? 'text-gray-500 hover:text-gray-900'
+                            : 'text-zinc-500 hover:text-white'
+                        }`}
+                      >
+                        Grid View
+                      </button>
+                    </div>
+                  </div>
 
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                  {builderCommunities.map((community) => (
-                    <div key={community.id} className="bg-white rounded-2xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-lg transition-shadow">
-                      <div className="relative h-48">
-                        <Image
-                          src={community.image}
-                          alt={community.name}
-                          fill
-                          className="object-cover"
+                  {/* Filter Controls */}
+                  <div className={`mb-6 p-4 rounded-xl border ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                    <div className="flex flex-col md:flex-row gap-4">
+                      {/* Search */}
+                      <div className="flex-1">
+                        <div className="relative">
+                          <Search className={`absolute left-3 top-2.5 w-4 h-4 ${theme === 'light' ? 'text-gray-400' : 'text-zinc-500'}`} />
+                          <input
+                            type="text"
+                            placeholder="Search communities..."
+                            value={communitySearchQuery}
+                            onChange={(e) => setCommunitySearchQuery(e.target.value)}
+                            className={`w-full pl-10 pr-4 py-2 rounded-lg border text-sm ${
+                              theme === 'light'
+                                ? 'bg-gray-50 border-gray-200 text-gray-900 placeholder-gray-400 focus:border-brand-400'
+                                : 'bg-zinc-800 border-zinc-700 text-white placeholder-zinc-500 focus:border-brand-400'
+                            } focus:outline-none transition-colors`}
+                          />
+                        </div>
+                      </div>
+
+                      {/* City Filter */}
+                      <select
+                        value={communityCityFilter}
+                        onChange={(e) => setCommunityCityFilter(e.target.value)}
+                        className={`px-4 py-2 rounded-lg border text-sm font-medium ${
+                          theme === 'light'
+                            ? 'bg-gray-50 border-gray-200 text-gray-700'
+                            : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                        } focus:outline-none transition-colors`}
+                      >
+                        <option value="all">All Cities</option>
+                        {uniqueCities.map(city => (
+                          <option key={city} value={city}>{city}</option>
+                        ))}
+                      </select>
+
+                      {/* Price Filter */}
+                      <select
+                        value={communityPriceFilter}
+                        onChange={(e) => setCommunityPriceFilter(e.target.value)}
+                        className={`px-4 py-2 rounded-lg border text-sm font-medium ${
+                          theme === 'light'
+                            ? 'bg-gray-50 border-gray-200 text-gray-700'
+                            : 'bg-zinc-800 border-zinc-700 text-zinc-300'
+                        } focus:outline-none transition-colors`}
+                      >
+                        <option value="all">All Prices</option>
+                        <option value="under500k">Under $500K</option>
+                        <option value="500k-700k">$500K - $700K</option>
+                        <option value="over700k">Over $700K</option>
+                      </select>
+
+                      {/* Clear Filters */}
+                      {(communitySearchQuery || communityCityFilter !== 'all' || communityPriceFilter !== 'all') && (
+                        <button
+                          onClick={() => {
+                            setCommunitySearchQuery('');
+                            setCommunityCityFilter('all');
+                            setCommunityPriceFilter('all');
+                          }}
+                          className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                            theme === 'light'
+                              ? 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                              : 'bg-zinc-800 text-zinc-300 hover:bg-zinc-700'
+                          }`}
+                        >
+                          Clear Filters
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Map View Layout */}
+                  {communityViewMode === 'map' && (
+                    <div className={`flex flex-col lg:flex-row h-[650px] rounded-xl overflow-hidden shadow-2xl border ${
+                      theme === 'light' ? 'bg-gray-50 border-gray-200 shadow-gray-200/50' : 'bg-zinc-900/30 border-zinc-800'
+                    }`}>
+
+                      {/* List View (Left Sidebar) */}
+                      <div className={`w-full lg:w-[400px] flex flex-col border-r ${
+                        theme === 'light' ? 'border-gray-200 bg-white' : 'border-zinc-800 bg-black/50 backdrop-blur-sm'
+                      }`}>
+                        <div className={`p-4 border-b flex items-center gap-2 ${theme === 'light' ? 'border-gray-200' : 'border-zinc-800'}`}>
+                          <MapPin size={16} className={theme === 'light' ? 'text-gray-500' : 'text-zinc-500'} />
+                          <span className={`text-xs font-medium ${theme === 'light' ? 'text-gray-500' : 'text-zinc-400'}`}>
+                            {filteredCommunities.length} {filteredCommunities.length === 1 ? 'Community' : 'Communities'} Found
+                          </span>
+                        </div>
+
+                        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+                          {filteredCommunities.map((community, index) => {
+                            const isActive = selectedCommunityId === community.id || (selectedCommunityId === null && index === 0);
+                            return (
+                              <div
+                                key={community.id}
+                                onClick={() => setSelectedCommunityId(community.id)}
+                                className={`group p-3 rounded-xl cursor-pointer transition-all relative overflow-hidden ${
+                                  isActive
+                                    ? theme === 'light'
+                                      ? 'bg-gray-50 border border-brand-500/30 shadow-[0_0_15px_rgba(245,196,48,0.1)]'
+                                      : 'bg-zinc-900 border border-brand-500/30 shadow-[0_0_15px_rgba(245,196,48,0.1)]'
+                                    : theme === 'light'
+                                    ? 'border border-gray-200 hover:bg-gray-50'
+                                    : 'border border-zinc-800/50 hover:bg-zinc-900'
+                                }`}
+                              >
+                                {isActive && (
+                                  <div className="absolute left-0 top-0 bottom-0 w-1 bg-brand-400"></div>
+                                )}
+                                <div className="flex gap-3">
+                                  <div className="w-20 h-20 rounded-lg bg-zinc-800 overflow-hidden shrink-0">
+                                    <Image
+                                      src={community.image}
+                                      alt={community.name}
+                                      width={80}
+                                      height={80}
+                                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                    />
+                                  </div>
+                                  <div className="flex flex-col justify-between py-0.5">
+                                    <div>
+                                      <h3 className={`text-sm font-semibold ${
+                                        isActive
+                                          ? theme === 'light' ? 'text-gray-900' : 'text-white'
+                                          : theme === 'light' ? 'text-gray-700 group-hover:text-gray-900' : 'text-zinc-200 group-hover:text-white'
+                                      }`}>
+                                        {builder?.name || 'Builder'} at: {community.name}
+                                      </h3>
+                                      <p className={`text-xs mt-1 ${
+                                        theme === 'light' ? 'text-gray-500' : 'text-zinc-400'
+                                      }`}>
+                                        {community.location}
+                                      </p>
+                                    </div>
+                                    {isActive && (
+                                      <div className="flex items-center gap-2 text-[10px] text-brand-400 font-medium">
+                                        <span>Current Builder Location</span>
+                                        <CheckCircle2 size={12} />
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                                <div className={`mt-3 pt-3 border-t flex items-center justify-between ${
+                                  theme === 'light' ? 'border-gray-200' : 'border-zinc-800'
+                                }`}>
+                                  <span className={`text-xs ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>
+                                    {community.priceRange}
+                                  </span>
+                                  <span className={`text-[10px] flex items-center gap-1 ${
+                                    theme === 'light' ? 'text-gray-500' : 'text-zinc-500'
+                                  }`}>
+                                    View Details <ArrowRight size={12} />
+                                  </span>
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Map View (Right) - Google Maps JavaScript API */}
+                      <div className={`flex-1 relative overflow-hidden ${theme === 'light' ? 'bg-gray-200' : 'bg-zinc-900'}`}>
+                        {/* Google Maps Container */}
+                        <div
+                          ref={mapRef}
+                          className="w-full h-full"
                         />
                       </div>
-                      <div className="p-5">
-                        <h3 className="text-lg font-bold text-gray-900 mb-1">{community.name}</h3>
-                        <div className="flex items-center gap-1.5 text-sm text-gray-600 mb-4">
-                          <MapPin size={14} />
-                          <span>{community.location}</span>
-                        </div>
+                    </div>
+                  )}
 
-                        <div className="space-y-3 mb-4">
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-gray-600">Price Range</span>
-                            <span className="font-semibold text-gray-900">{community.priceRange}</span>
+                  {/* Grid View Layout */}
+                  {communityViewMode === 'grid' && (
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                      {filteredCommunities.map((community) => (
+                        <div key={community.id} className={`rounded-2xl border overflow-hidden shadow-sm hover:shadow-lg transition-shadow ${
+                          theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'
+                        }`}>
+                          <div className="relative h-48">
+                            <Image
+                              src={community.image}
+                              alt={community.name}
+                              fill
+                              className="object-cover"
+                            />
                           </div>
-                          <div className="flex items-center justify-between text-sm">
-                            <span className="text-gray-600">Available Homes</span>
-                            <span className="font-semibold text-green-600">{community.availableHomes} of {community.totalHomes}</span>
-                          </div>
-                        </div>
-
-                        <div className="mb-4">
-                          <p className="text-xs text-gray-500 mb-2">Amenities</p>
-                          <div className="flex flex-wrap gap-1">
-                            {community.amenities.slice(0, 3).map((amenity, idx) => (
-                              <span
-                                key={idx}
-                                className="bg-gray-100 text-gray-700 px-2 py-1 rounded text-xs"
-                              >
-                                {amenity}
-                              </span>
-                            ))}
-                            {community.amenities.length > 3 && (
-                              <span className="text-gray-500 px-2 py-1 text-xs">
-                                +{community.amenities.length - 3}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Sales Representative */}
-                        <div className="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                          <p className="text-xs font-semibold text-gray-700 mb-2">Sales Representative</p>
-                          <div className="flex items-center gap-3">
-                            <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
-                              <Image
-                                src={community.salesRep.avatar}
-                                alt={community.salesRep.name}
-                                fill
-                                className="object-cover"
-                              />
+                          <div className="p-5">
+                            <h3 className={`text-lg font-bold mb-1 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{builder?.name || 'Builder'} at: {community.name}</h3>
+                            <div className={`flex items-center gap-1.5 text-sm mb-4 ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>
+                              <MapPin size={14} />
+                              <span>{community.location}</span>
                             </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="font-semibold text-sm text-gray-900 truncate">{community.salesRep.name}</p>
-                              <div className="flex items-center gap-2 text-xs text-gray-600">
-                                <a href={`tel:${community.salesRep.phone}`} className="hover:text-blue-600 transition-colors flex items-center gap-1">
-                                  <Phone size={12} />
-                                  {community.salesRep.phone}
+
+                            <div className="space-y-3 mb-4">
+                              <div className="flex items-center justify-between text-sm">
+                                <span className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}>Price Range</span>
+                                <span className={`font-semibold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{community.priceRange}</span>
+                              </div>
+                              <div className="flex items-center justify-between text-sm">
+                                <span className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}>Available Homes</span>
+                                <span className="font-semibold text-green-600">{community.availableHomes} of {community.totalHomes}</span>
+                              </div>
+                            </div>
+
+                            <div className="mb-4">
+                              <p className={`text-xs mb-2 ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Amenities</p>
+                              <div className="flex flex-wrap gap-1">
+                                {community.amenities.slice(0, 3).map((amenity, idx) => (
+                                  <span
+                                    key={idx}
+                                    className={`px-2 py-1 rounded text-xs ${
+                                      theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-zinc-800 text-zinc-300'
+                                    }`}
+                                  >
+                                    {amenity}
+                                  </span>
+                                ))}
+                                {community.amenities.length > 3 && (
+                                  <span className={`px-2 py-1 text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>
+                                    +{community.amenities.length - 3}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Sales Representative */}
+                            <div className={`mb-4 p-3 rounded-lg border ${
+                              theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-zinc-800/50 border-zinc-700'
+                            }`}>
+                              <p className={`text-xs font-semibold mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>Sales Representative</p>
+                              <div className="flex items-center gap-3">
+                                <div className="relative w-10 h-10 rounded-full overflow-hidden flex-shrink-0">
+                                  <Image
+                                    src={community.salesRep.avatar}
+                                    alt={community.salesRep.name}
+                                    fill
+                                    className="object-cover"
+                                  />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className={`font-semibold text-sm truncate ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{community.salesRep.name}</p>
+                                  <div className={`flex items-center gap-2 text-xs ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>
+                                    <a href={`tel:${community.salesRep.phone}`} className="hover:text-blue-600 transition-colors flex items-center gap-1">
+                                      <Phone size={12} />
+                                      {community.salesRep.phone}
+                                    </a>
+                                  </div>
+                                </div>
+                                <a
+                                  href={`mailto:${community.salesRep.email}`}
+                                  className={`p-2 border rounded-lg transition-colors ${
+                                    theme === 'light' ? 'bg-white border-gray-200 hover:bg-gray-50' : 'bg-zinc-800 border-zinc-700 hover:bg-zinc-700'
+                                  }`}
+                                  title="Send email"
+                                >
+                                  <Mail size={14} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
                                 </a>
                               </div>
                             </div>
-                            <a
-                              href={`mailto:${community.salesRep.email}`}
-                              className="p-2 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                              title="Send email"
-                            >
-                              <Mail size={14} className="text-gray-600" />
-                            </a>
+
+                            <button className={`w-full text-white py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2 ${
+                              theme === 'light' ? 'bg-gray-900 hover:bg-gray-800' : 'bg-brand-600 hover:bg-brand-700'
+                            }`}>
+                              View Community
+                              <ArrowRight size={14} />
+                            </button>
                           </div>
                         </div>
-
-                        <button className="w-full bg-gray-900 hover:bg-gray-800 text-white py-2.5 rounded-lg text-sm font-medium transition-colors flex items-center justify-center gap-2">
-                          View Community
-                          <ArrowRight size={14} />
-                        </button>
-                      </div>
+                      ))}
                     </div>
-                  ))}
+                  )}
                 </div>
               </div>
             )}
@@ -2345,9 +2794,9 @@ export default function BuilderProfilePage() {
                   {/* Main Content */}
                   <div className="lg:col-span-2 space-y-6">
                     {/* Company Description */}
-                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
-                    <h3 className="text-xl font-bold text-gray-900 mb-4">About {builder.name}</h3>
-                    <div className="prose prose-sm max-w-none text-gray-600">
+                    <div className={`rounded-2xl border p-6 ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                    <h3 className={`text-xl font-bold mb-4 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>About {builder.name}</h3>
+                    <div className={`prose prose-sm max-w-none ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>
                       {builder.description.split('\n\n').map((paragraph: string, idx: number) => (
                         <p key={idx} className="mb-4 last:mb-0">
                           {paragraph}
@@ -2357,32 +2806,36 @@ export default function BuilderProfilePage() {
                   </div>
 
                     {/* Certifications */}
-                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
+                    <div className={`rounded-2xl border p-6 ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'}`}>
                     <div className="flex items-center gap-2 mb-4">
-                      <Award className="text-gray-900" size={20} />
-                      <h3 className="text-lg font-bold text-gray-900">Certifications & Memberships</h3>
+                      <Award className={theme === 'light' ? 'text-gray-900' : 'text-white'} size={20} />
+                      <h3 className={`text-lg font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Certifications & Memberships</h3>
                     </div>
                     <div className="grid grid-cols-2 gap-3">
                       {builder.certifications.map((cert: string, idx: number) => (
-                        <div key={idx} className="flex items-center gap-2 p-3 bg-gray-50 rounded-lg">
+                        <div key={idx} className={`flex items-center gap-2 p-3 rounded-lg ${theme === 'light' ? 'bg-gray-50' : 'bg-zinc-800/50'}`}>
                           <ShieldCheck className="text-green-600 flex-shrink-0" size={18} />
-                          <span className="text-sm text-gray-700">{cert}</span>
+                          <span className={`text-sm ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>{cert}</span>
                         </div>
                       ))}
                     </div>
                   </div>
 
                     {/* Specialties */}
-                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
+                    <div className={`rounded-2xl border p-6 ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'}`}>
                     <div className="flex items-center gap-2 mb-4">
-                      <Sparkles className="text-gray-900" size={20} />
-                      <h3 className="text-lg font-bold text-gray-900">Our Specialties</h3>
+                      <Sparkles className={theme === 'light' ? 'text-gray-900' : 'text-white'} size={20} />
+                      <h3 className={`text-lg font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Our Specialties</h3>
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {builder.specialties.map((specialty: string, idx: number) => (
                         <span
                           key={idx}
-                          className="bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 px-4 py-2 rounded-lg text-sm font-medium border border-blue-200"
+                          className={`px-4 py-2 rounded-lg text-sm font-medium border ${
+                            theme === 'light'
+                              ? 'bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border-blue-200'
+                              : 'bg-gradient-to-r from-blue-900/20 to-indigo-900/20 text-blue-400 border-blue-800'
+                          }`}
                         >
                           {specialty}
                         </span>
@@ -2391,80 +2844,108 @@ export default function BuilderProfilePage() {
                   </div>
 
                     {/* Awards & Recognition */}
-                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
+                    <div className={`rounded-2xl border p-6 ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'}`}>
                     <div className="flex items-center gap-2 mb-6">
                       <Award className="text-brand-500" size={20} />
-                      <h3 className="text-lg font-bold text-gray-900">Awards & Recognition</h3>
+                      <h3 className={`text-lg font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Awards & Recognition</h3>
                     </div>
                     <div className="space-y-3">
                       {/* Builder of the Year - Featured with Gold */}
-                      <div className="group relative overflow-hidden rounded-lg border-2 border-brand-400/20 bg-gradient-to-r from-brand-50/50 to-white hover:border-brand-400/30 transition-all duration-200">
-                        <div className="absolute inset-0 bg-gradient-to-r from-brand-100/30 to-transparent opacity-40"></div>
+                      <div className={`group relative overflow-hidden rounded-lg border-2 transition-all duration-200 ${
+                        theme === 'light'
+                          ? 'border-brand-400/20 bg-gradient-to-r from-brand-50/50 to-white hover:border-brand-400/30'
+                          : 'border-brand-400/20 bg-gradient-to-r from-brand-900/20 to-zinc-900 hover:border-brand-400/30'
+                      }`}>
+                        <div className={`absolute inset-0 bg-gradient-to-r opacity-40 ${theme === 'light' ? 'from-brand-100/30' : 'from-brand-900/30'} to-transparent`}></div>
                         <div className="relative flex items-start gap-4 p-4">
                           <div className="w-14 h-14 bg-gradient-to-br from-brand-400 to-brand-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md">
                             <Award size={24} className="text-white" />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 mb-1">
-                              <h4 className="font-semibold text-gray-900 leading-tight">Builder of the Year</h4>
+                              <h4 className={`font-semibold leading-tight ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Builder of the Year</h4>
                               <span className="text-xs font-semibold text-brand-700 bg-brand-100 px-2 py-1 rounded whitespace-nowrap">2024</span>
                             </div>
-                            <p className="text-sm text-gray-700 font-medium mb-1">Greater Houston Builders Association</p>
-                            <p className="text-xs text-gray-500 leading-relaxed">Recognized for excellence in quality and customer satisfaction</p>
+                            <p className={`text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>Greater Houston Builders Association</p>
+                            <p className={`text-xs leading-relaxed ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Recognized for excellence in quality and customer satisfaction</p>
                           </div>
                         </div>
                       </div>
 
                       {/* Customer Service Award */}
-                      <div className="group relative overflow-hidden rounded-lg border border-gray-200 bg-white hover:border-brand-400/20 transition-all duration-200">
-                        <div className="absolute inset-0 bg-gradient-to-r from-gray-50 to-transparent opacity-50"></div>
+                      <div className={`group relative overflow-hidden rounded-lg border transition-all duration-200 ${
+                        theme === 'light'
+                          ? 'border-gray-200 bg-white hover:border-brand-400/20'
+                          : 'border-zinc-800 bg-zinc-900 hover:border-brand-400/20'
+                      }`}>
+                        <div className={`absolute inset-0 bg-gradient-to-r opacity-50 ${theme === 'light' ? 'from-gray-50' : 'from-zinc-800'} to-transparent`}></div>
                         <div className="relative flex items-start gap-4 p-4">
-                          <div className="w-14 h-14 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors">
-                            <Star size={24} className="text-gray-700" />
+                          <div className={`w-14 h-14 border rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors ${
+                            theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-zinc-800 border-zinc-700'
+                          }`}>
+                            <Star size={24} className={theme === 'light' ? 'text-gray-700' : 'text-zinc-400'} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 mb-1">
-                              <h4 className="font-semibold text-gray-900 leading-tight">Top Customer Service Award</h4>
-                              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded whitespace-nowrap">2024</span>
+                              <h4 className={`font-semibold leading-tight ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Top Customer Service Award</h4>
+                              <span className={`text-xs font-medium px-2 py-1 rounded whitespace-nowrap ${
+                                theme === 'light' ? 'text-gray-500 bg-gray-100' : 'text-zinc-400 bg-zinc-800'
+                              }`}>2024</span>
                             </div>
-                            <p className="text-sm text-gray-700 font-medium mb-1">Texas Home Builders Network</p>
-                            <p className="text-xs text-gray-500 leading-relaxed">Highest customer satisfaction ratings in the Houston area</p>
+                            <p className={`text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>Texas Home Builders Network</p>
+                            <p className={`text-xs leading-relaxed ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Highest customer satisfaction ratings in the Houston area</p>
                           </div>
                         </div>
                       </div>
 
                       {/* Green Building Award */}
-                      <div className="group relative overflow-hidden rounded-lg border border-gray-200 bg-white hover:border-brand-400/20 transition-all duration-200">
-                        <div className="absolute inset-0 bg-gradient-to-r from-gray-50 to-transparent opacity-50"></div>
+                      <div className={`group relative overflow-hidden rounded-lg border transition-all duration-200 ${
+                        theme === 'light'
+                          ? 'border-gray-200 bg-white hover:border-brand-400/20'
+                          : 'border-zinc-800 bg-zinc-900 hover:border-brand-400/20'
+                      }`}>
+                        <div className={`absolute inset-0 bg-gradient-to-r opacity-50 ${theme === 'light' ? 'from-gray-50' : 'from-zinc-800'} to-transparent`}></div>
                         <div className="relative flex items-start gap-4 p-4">
-                          <div className="w-14 h-14 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors">
-                            <ShieldCheck size={24} className="text-gray-700" />
+                          <div className={`w-14 h-14 border rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors ${
+                            theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-zinc-800 border-zinc-700'
+                          }`}>
+                            <ShieldCheck size={24} className={theme === 'light' ? 'text-gray-700' : 'text-zinc-400'} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 mb-1">
-                              <h4 className="font-semibold text-gray-900 leading-tight">Green Building Excellence</h4>
-                              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded whitespace-nowrap">2023</span>
+                              <h4 className={`font-semibold leading-tight ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Green Building Excellence</h4>
+                              <span className={`text-xs font-medium px-2 py-1 rounded whitespace-nowrap ${
+                                theme === 'light' ? 'text-gray-500 bg-gray-100' : 'text-zinc-400 bg-zinc-800'
+                              }`}>2023</span>
                             </div>
-                            <p className="text-sm text-gray-700 font-medium mb-1">Energy Star Partner of the Year</p>
-                            <p className="text-xs text-gray-500 leading-relaxed">Leading sustainable and energy-efficient home construction</p>
+                            <p className={`text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>Energy Star Partner of the Year</p>
+                            <p className={`text-xs leading-relaxed ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Leading sustainable and energy-efficient home construction</p>
                           </div>
                         </div>
                       </div>
 
                       {/* Professional Certifications */}
-                      <div className="group relative overflow-hidden rounded-lg border border-gray-200 bg-white hover:border-brand-400/20 transition-all duration-200">
-                        <div className="absolute inset-0 bg-gradient-to-r from-gray-50 to-transparent opacity-50"></div>
+                      <div className={`group relative overflow-hidden rounded-lg border transition-all duration-200 ${
+                        theme === 'light'
+                          ? 'border-gray-200 bg-white hover:border-brand-400/20'
+                          : 'border-zinc-800 bg-zinc-900 hover:border-brand-400/20'
+                      }`}>
+                        <div className={`absolute inset-0 bg-gradient-to-r opacity-50 ${theme === 'light' ? 'from-gray-50' : 'from-zinc-800'} to-transparent`}></div>
                         <div className="relative flex items-start gap-4 p-4">
-                          <div className="w-14 h-14 bg-gray-50 border border-gray-200 rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors">
-                            <CheckCircle size={24} className="text-gray-700" />
+                          <div className={`w-14 h-14 border rounded-lg flex items-center justify-center flex-shrink-0 group-hover:border-brand-400/30 transition-colors ${
+                            theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-zinc-800 border-zinc-700'
+                          }`}>
+                            <CheckCircle size={24} className={theme === 'light' ? 'text-gray-700' : 'text-zinc-400'} />
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-start justify-between gap-2 mb-1">
-                              <h4 className="font-semibold text-gray-900 leading-tight">Quality Assurance Certified</h4>
-                              <span className="text-xs font-medium text-gray-500 bg-gray-100 px-2 py-1 rounded whitespace-nowrap">Active</span>
+                              <h4 className={`font-semibold leading-tight ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Quality Assurance Certified</h4>
+                              <span className={`text-xs font-medium px-2 py-1 rounded whitespace-nowrap ${
+                                theme === 'light' ? 'text-gray-500 bg-gray-100' : 'text-zinc-400 bg-zinc-800'
+                              }`}>Active</span>
                             </div>
-                            <p className="text-sm text-gray-700 font-medium mb-1">National Association of Home Builders</p>
-                            <p className="text-xs text-gray-500 leading-relaxed">Certified in construction quality and industry best practices</p>
+                            <p className={`text-sm font-medium mb-1 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>National Association of Home Builders</p>
+                            <p className={`text-xs leading-relaxed ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Certified in construction quality and industry best practices</p>
                           </div>
                         </div>
                       </div>
@@ -2472,24 +2953,28 @@ export default function BuilderProfilePage() {
                   </div>
 
                     {/* Customer Reviews */}
-                    <div className="bg-white rounded-2xl border border-gray-200 p-6">
+                    <div className={`rounded-2xl border p-6 ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'}`}>
                     <div className="flex items-center justify-between mb-6">
                       <div>
-                        <h3 className="text-lg font-bold text-gray-900 mb-1">Customer Reviews</h3>
-                        <p className="text-sm text-gray-600">See what our homeowners are saying</p>
+                        <h3 className={`text-lg font-bold mb-1 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Customer Reviews</h3>
+                        <p className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>See what our homeowners are saying</p>
                       </div>
                       <div className="flex items-center gap-3">
-                        <div className="text-center bg-gray-50 rounded-lg px-4 py-2">
+                        <div className={`text-center rounded-lg px-4 py-2 ${theme === 'light' ? 'bg-gray-50' : 'bg-zinc-800'}`}>
                           <div className="flex items-center gap-1 mb-0.5">
-                            <span className="text-2xl font-bold text-gray-900">{builder.stats.rating}</span>
+                            <span className={`text-2xl font-bold ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{builder.stats.rating}</span>
                             <Star size={20} className="text-yellow-500 fill-yellow-500" />
                           </div>
-                          <p className="text-xs text-gray-600">{builderReviews.length} reviews</p>
+                          <p className={`text-xs ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>{builderReviews.length} reviews</p>
                         </div>
                         <select
                           value={reviewFilter}
                           onChange={(e) => setReviewFilter(e.target.value)}
-                          className="px-3 py-2 border border-gray-200 rounded-lg text-sm font-medium text-gray-700 bg-white hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className={`px-3 py-2 border rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                            theme === 'light'
+                              ? 'border-gray-200 text-gray-700 bg-white hover:bg-gray-50'
+                              : 'border-zinc-700 text-zinc-300 bg-zinc-800 hover:bg-zinc-700'
+                          }`}
                         >
                           <option value="all">All Reviews</option>
                           {builderReviews.map((review) => (
@@ -2505,7 +2990,7 @@ export default function BuilderProfilePage() {
                       {builderReviews
                         .filter((review) => reviewFilter === 'all' || review.homeowner.name === reviewFilter)
                         .map((review) => (
-                          <div key={review.id} className="border-b border-gray-100 pb-4 last:border-0 last:pb-0">
+                          <div key={review.id} className={`border-b pb-4 last:border-0 last:pb-0 ${theme === 'light' ? 'border-gray-100' : 'border-zinc-800'}`}>
                             <div className="flex items-start gap-3">
                               <Image
                                 src={review.homeowner.avatar}
@@ -2518,7 +3003,7 @@ export default function BuilderProfilePage() {
                                 <div className="flex items-start justify-between mb-2">
                                   <div>
                                     <div className="flex items-center gap-2">
-                                      <h4 className="font-semibold text-gray-900 text-sm">{review.homeowner.name}</h4>
+                                      <h4 className={`font-semibold text-sm ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{review.homeowner.name}</h4>
                                       {review.verified && (
                                         <span className="flex items-center gap-1 bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-medium">
                                           <CheckCircle2 size={10} />
@@ -2526,22 +3011,22 @@ export default function BuilderProfilePage() {
                                         </span>
                                       )}
                                     </div>
-                                    <p className="text-xs text-gray-600">{review.homeowner.address}</p>
+                                    <p className={`text-xs ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>{review.homeowner.address}</p>
                                   </div>
                                   <div className="flex items-center gap-0.5">
                                     {[...Array(5)].map((_, idx) => (
                                       <Star
                                         key={idx}
                                         size={14}
-                                        className={idx < review.rating ? 'text-yellow-500 fill-yellow-500' : 'text-gray-300'}
+                                        className={idx < review.rating ? 'text-yellow-500 fill-yellow-500' : `${theme === 'light' ? 'text-gray-300' : 'text-zinc-700'}`}
                                       />
                                     ))}
                                   </div>
                                 </div>
 
-                                <p className="text-sm text-gray-700 mb-2">{review.review}</p>
+                                <p className={`text-sm mb-2 ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>{review.review}</p>
 
-                                <div className="flex items-center justify-between text-xs text-gray-500">
+                                <div className={`flex items-center justify-between text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>
                                   <div className="flex items-center gap-3">
                                     <span>Model: {review.homeModel}</span>
                                     <span>
@@ -2558,8 +3043,8 @@ export default function BuilderProfilePage() {
                     {/* No reviews message */}
                     {builderReviews.filter((review) => reviewFilter === 'all' || review.homeowner.name === reviewFilter).length === 0 && (
                       <div className="text-center py-8">
-                        <MessageSquare size={32} className="text-gray-300 mx-auto mb-2" />
-                        <p className="text-sm text-gray-600">No reviews found for this filter</p>
+                        <MessageSquare size={32} className={`mx-auto mb-2 ${theme === 'light' ? 'text-gray-300' : 'text-zinc-700'}`} />
+                        <p className={`text-sm ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>No reviews found for this filter</p>
                       </div>
                     )}
                   </div>
@@ -2568,18 +3053,18 @@ export default function BuilderProfilePage() {
                   {/* Sidebar */}
                   <div className="space-y-6">
                   {/* Contact Information */}
-                  <div className="bg-white rounded-2xl border border-gray-200 p-6">
-                    <h3 className="text-lg font-bold text-gray-900 mb-4">Contact Information</h3>
+                  <div className={`rounded-2xl border p-6 ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-800'}`}>
+                    <h3 className={`text-lg font-bold mb-4 ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>Contact Information</h3>
                     <div className="space-y-4">
                       <div>
-                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                        <div className={`flex items-center gap-2 text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>
                           <MapPin size={14} />
                           <span>Headquarters</span>
                         </div>
-                        <p className="text-sm text-gray-900">{builder.contactInfo.headquarters}</p>
+                        <p className={`text-sm ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{builder.contactInfo.headquarters}</p>
                       </div>
                       <div>
-                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                        <div className={`flex items-center gap-2 text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>
                           <Phone size={14} />
                           <span>Sales Office</span>
                         </div>
@@ -2588,7 +3073,7 @@ export default function BuilderProfilePage() {
                         </a>
                       </div>
                       <div>
-                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                        <div className={`flex items-center gap-2 text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>
                           <Phone size={14} />
                           <span>Customer Care</span>
                         </div>
@@ -2597,7 +3082,7 @@ export default function BuilderProfilePage() {
                         </a>
                       </div>
                       <div>
-                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                        <div className={`flex items-center gap-2 text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>
                           <Mail size={14} />
                           <span>Email</span>
                         </div>
@@ -2606,19 +3091,23 @@ export default function BuilderProfilePage() {
                         </a>
                       </div>
                       <div>
-                        <div className="flex items-center gap-2 text-gray-500 text-xs mb-1">
+                        <div className={`flex items-center gap-2 text-xs mb-1 ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>
                           <Clock size={14} />
                           <span>Hours</span>
                         </div>
-                        <p className="text-sm text-gray-900">{builder.contactInfo.hours}</p>
+                        <p className={`text-sm ${theme === 'light' ? 'text-gray-900' : 'text-white'}`}>{builder.contactInfo.hours}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Quick Actions */}
-                  <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-2xl p-6 text-white">
+                  <div className={`rounded-2xl p-6 text-white ${
+                    theme === 'light'
+                      ? 'bg-gradient-to-br from-gray-900 to-gray-800'
+                      : 'bg-gradient-to-br from-brand-600 to-brand-700 border border-brand-500/30'
+                  }`}>
                     <h3 className="text-lg font-bold mb-2">Ready to Start Building?</h3>
-                    <p className="text-sm text-gray-300 mb-4">
+                    <p className={`text-sm mb-4 ${theme === 'light' ? 'text-gray-300' : 'text-brand-100'}`}>
                       Schedule a consultation with our team today!
                     </p>
                     <div className="space-y-2">
@@ -2743,39 +3232,43 @@ export default function BuilderProfilePage() {
       {/* Settings Modal */}
       {showSettingsModal && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col">
+          <div className={`${themeClasses.modalBg} rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col`}>
             {/* Modal Header */}
-            <div className="flex items-center justify-between p-6 border-b border-gray-200">
+            <div className={`flex items-center justify-between p-6 border-b ${themeClasses.modalBorder}`}>
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-lg bg-gray-100">
-                  <Settings size={24} className="text-gray-700" />
+                <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-gray-100' : 'bg-zinc-800'}`}>
+                  <Settings size={24} className={theme === 'light' ? 'text-gray-700' : 'text-zinc-300'} />
                 </div>
                 <div>
-                  <h2 className="text-2xl font-bold text-gray-900">Profile Settings</h2>
-                  <p className="text-sm text-gray-600 mt-0.5">Manage your builder profile information</p>
+                  <h2 className={`text-2xl font-bold ${themeClasses.headingText}`}>Profile Settings</h2>
+                  <p className={`text-sm ${themeClasses.bodyText} mt-0.5`}>Manage your builder profile information</p>
                 </div>
               </div>
               <button
                 onClick={() => setShowSettingsModal(false)}
-                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                className={`p-2 rounded-lg ${themeClasses.hoverBgLight} transition-colors`}
               >
-                <X size={24} className="text-gray-500" />
+                <X size={24} className={themeClasses.iconColor} />
               </button>
             </div>
 
             {/* Modal Content - Two Column Layout */}
             <div className="flex-1 overflow-hidden flex">
               {/* Left Sidebar Navigation */}
-              <div className="w-64 border-r border-gray-200 bg-white pt-8 pb-8 flex flex-col overflow-y-auto">
+              <div className={`w-64 border-r ${themeClasses.modalBorder} ${themeClasses.modalSidebarBg} pt-8 pb-8 flex flex-col overflow-y-auto`}>
                 <div className="px-4 mb-2">
-                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-2">Account</h3>
+                  <h3 className={`text-xs font-semibold uppercase tracking-wider mb-2 px-2 ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Account</h3>
                   <nav className="space-y-0.5">
                     <button
                       onClick={() => setActiveSettingsTab('general')}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                         activeSettingsTab === 'general'
-                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          ? theme === 'light'
+                            ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                            : 'bg-zinc-800 text-white border border-zinc-700'
+                          : theme === 'light'
+                          ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
                       }`}
                     >
                       <Users size={16} />
@@ -2785,8 +3278,12 @@ export default function BuilderProfilePage() {
                       onClick={() => setActiveSettingsTab('security')}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                         activeSettingsTab === 'security'
-                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          ? theme === 'light'
+                            ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                            : 'bg-zinc-800 text-white border border-zinc-700'
+                          : theme === 'light'
+                          ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
                       }`}
                     >
                       <Shield size={16} />
@@ -2796,8 +3293,12 @@ export default function BuilderProfilePage() {
                       onClick={() => setActiveSettingsTab('notifications')}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                         activeSettingsTab === 'notifications'
-                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          ? theme === 'light'
+                            ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                            : 'bg-zinc-800 text-white border border-zinc-700'
+                          : theme === 'light'
+                          ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
                       }`}
                     >
                       <Bell size={16} />
@@ -2807,25 +3308,48 @@ export default function BuilderProfilePage() {
                       onClick={() => setActiveSettingsTab('billing')}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                         activeSettingsTab === 'billing'
-                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          ? theme === 'light'
+                            ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                            : 'bg-zinc-800 text-white border border-zinc-700'
+                          : theme === 'light'
+                          ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
                       }`}
                     >
                       <CreditCard size={16} />
                       Billing &amp; Plans
                     </button>
+                    <button
+                      onClick={() => setActiveSettingsTab('appearance')}
+                      className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
+                        activeSettingsTab === 'appearance'
+                          ? theme === 'light'
+                            ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                            : 'bg-zinc-800 text-white border border-zinc-700'
+                          : theme === 'light'
+                          ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
+                      }`}
+                    >
+                      <Monitor size={16} />
+                      Appearance
+                    </button>
                   </nav>
                 </div>
 
                 <div className="px-4 mt-6">
-                  <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2 px-2">Workspace</h3>
+                  <h3 className={`text-xs font-semibold uppercase tracking-wider mb-2 px-2 ${theme === 'light' ? 'text-gray-500' : 'text-zinc-500'}`}>Workspace</h3>
                   <nav className="space-y-0.5">
                     <button
                       onClick={() => setActiveSettingsTab('team')}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                         activeSettingsTab === 'team'
-                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          ? theme === 'light'
+                            ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                            : 'bg-zinc-800 text-white border border-zinc-700'
+                          : theme === 'light'
+                          ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
                       }`}
                     >
                       <Users size={16} />
@@ -2835,8 +3359,12 @@ export default function BuilderProfilePage() {
                       onClick={() => setActiveSettingsTab('integrations')}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                         activeSettingsTab === 'integrations'
-                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          ? theme === 'light'
+                            ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                            : 'bg-zinc-800 text-white border border-zinc-700'
+                          : theme === 'light'
+                          ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
                       }`}
                     >
                       <Puzzle size={16} />
@@ -2846,8 +3374,12 @@ export default function BuilderProfilePage() {
                       onClick={() => setActiveSettingsTab('api')}
                       className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-all ${
                         activeSettingsTab === 'api'
-                          ? 'bg-gray-100 text-gray-900 border border-gray-200'
-                          : 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          ? theme === 'light'
+                            ? 'bg-gray-100 text-gray-900 border border-gray-200'
+                            : 'bg-zinc-800 text-white border border-zinc-700'
+                          : theme === 'light'
+                          ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-50'
+                          : 'text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/50'
                       }`}
                     >
                       <Code size={16} />
@@ -2862,14 +3394,16 @@ export default function BuilderProfilePage() {
                 {/* General Settings Section */}
                 {activeSettingsTab === 'general' && (
                   <div className="animate-fade-in">
-                    <div className="mb-8 border-b border-gray-200 pb-6">
-                      <h1 className="text-2xl font-semibold text-gray-900 tracking-tight mb-2">General Settings</h1>
-                      <p className="text-gray-500 text-sm">Manage your personal details and workspace preferences.</p>
+                    <div className={`mb-8 border-b ${themeClasses.modalBorder} pb-6`}>
+                      <h1 className={`text-2xl font-semibold ${themeClasses.headingText} tracking-tight mb-2`}>General Settings</h1>
+                      <p className={`${themeClasses.metaText} text-sm`}>Manage your personal details and workspace preferences.</p>
                     </div>
 
                     {/* Avatar Section */}
                     <div className="mb-10 flex flex-col sm:flex-row items-start sm:items-center gap-6">
-                      <div className="w-20 h-20 rounded-full bg-gray-100 border border-gray-300 flex items-center justify-center shrink-0 overflow-hidden relative group">
+                      <div className={`w-20 h-20 rounded-full flex items-center justify-center shrink-0 overflow-hidden relative group border ${
+                        theme === 'light' ? 'bg-gray-100 border-gray-300' : 'bg-zinc-800 border-zinc-700'
+                      }`}>
                         {builder?.avatar ? (
                           <Image
                             src={builder.avatar}
@@ -2879,7 +3413,7 @@ export default function BuilderProfilePage() {
                             className="w-full h-full object-cover"
                           />
                         ) : (
-                          <span className="font-serif text-2xl text-gray-400">
+                          <span className={`font-serif text-2xl ${theme === 'light' ? 'text-gray-400' : 'text-zinc-500'}`}>
                             {builder?.name?.charAt(0).toUpperCase()}
                           </span>
                         )}
@@ -2888,13 +3422,19 @@ export default function BuilderProfilePage() {
                         </div>
                       </div>
                       <div className="flex-1">
-                        <h3 className="text-sm font-medium text-gray-900 mb-1">Profile Photo</h3>
-                        <p className="text-xs text-gray-500 mb-3">This will be displayed on your profile.</p>
+                        <h3 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Profile Photo</h3>
+                        <p className={`text-xs ${themeClasses.metaText} mb-3`}>This will be displayed on your profile.</p>
                         <div className="flex items-center gap-3">
-                          <button className="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-900 text-xs font-medium rounded-md border border-gray-300 transition-colors">
+                          <button className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors ${
+                            theme === 'light'
+                              ? 'bg-gray-100 hover:bg-gray-200 text-gray-900 border-gray-300'
+                              : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border-zinc-700'
+                          }`}>
                             Change
                           </button>
-                          <button className="px-3 py-1.5 text-red-400 hover:text-red-500 hover:bg-red-50 text-xs font-medium rounded-md transition-colors">
+                          <button className={`px-3 py-1.5 text-red-400 hover:text-red-500 text-xs font-medium rounded-md transition-colors ${
+                            theme === 'light' ? 'hover:bg-red-50' : 'hover:bg-red-950/30'
+                          }`}>
                             Remove
                           </button>
                         </div>
@@ -2905,52 +3445,56 @@ export default function BuilderProfilePage() {
                     <form className="space-y-6">
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-gray-600">First Name</label>
+                          <label className={`text-xs font-medium ${themeClasses.bodyText}`}>First Name</label>
                           <input
                             type="text"
                             defaultValue={builder?.name?.split(' ')[0] || 'Perry'}
-                            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400"
+                            className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400`}
                           />
                         </div>
                         <div className="space-y-1.5">
-                          <label className="text-xs font-medium text-gray-600">Last Name</label>
+                          <label className={`text-xs font-medium ${themeClasses.bodyText}`}>Last Name</label>
                           <input
                             type="text"
                             defaultValue={builder?.name?.split(' ').slice(1).join(' ') || 'Homes'}
-                            className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400"
+                            className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400`}
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-gray-600">Email Address</label>
+                        <label className={`text-xs font-medium ${themeClasses.bodyText}`}>Email Address</label>
                         <div className="relative">
-                          <Mail className="absolute left-3 top-2.5 w-4 h-4 text-gray-500" />
+                          <Mail className={`absolute left-3 top-2.5 w-4 h-4 ${themeClasses.iconColor}`} />
                           <input
                             type="email"
                             defaultValue={builder?.email || 'contact@perryhomes.com'}
-                            className="w-full bg-gray-50 border border-gray-200 rounded-lg pl-9 pr-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400"
+                            className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg pl-9 pr-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400`}
                           />
                         </div>
-                        <p className="text-[10px] text-gray-500 pt-0.5">This is the email address you use to sign in.</p>
+                        <p className={`text-[10px] ${themeClasses.metaText} pt-0.5`}>This is the email address you use to sign in.</p>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-gray-600">Username</label>
+                        <label className={`text-xs font-medium ${themeClasses.bodyText}`}>Username</label>
                         <div className="flex">
-                          <span className="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-200 bg-gray-100 text-gray-500 text-sm">
+                          <span className={`inline-flex items-center px-3 rounded-l-lg border border-r-0 text-sm ${
+                            theme === 'light'
+                              ? 'border-gray-200 bg-gray-100 text-gray-500'
+                              : 'border-zinc-700 bg-zinc-800 text-zinc-400'
+                          }`}>
                             artitec.com/
                           </span>
                           <input
                             type="text"
                             defaultValue={builder?.builder_id?.toLowerCase()}
-                            className="flex-1 min-w-0 block w-full bg-gray-50 border border-gray-200 rounded-none rounded-r-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                            className={`flex-1 min-w-0 block w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-none rounded-r-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all`}
                           />
                         </div>
                       </div>
 
                       <div className="space-y-1.5">
-                        <label className="text-xs font-medium text-gray-600">Bio</label>
+                        <label className={`text-xs font-medium ${themeClasses.bodyText}`}>Bio</label>
                         <textarea
                           rows={4}
                           defaultValue={
@@ -2960,28 +3504,30 @@ export default function BuilderProfilePage() {
                               ? `At ${builderData.community_name}. We are committed to providing exceptional value and service to our homebuyers.`
                               : 'We are committed to providing exceptional value and service to our homebuyers.')
                           }
-                          className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400 resize-none"
+                          className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400 resize-none`}
                         />
                         <div className="flex justify-between">
-                          <p className="text-[10px] text-gray-500">Brief description for your profile.</p>
-                          <span className="text-[10px] text-gray-500">
+                          <p className={`text-[10px] ${themeClasses.metaText}`}>Brief description for your profile.</p>
+                          <span className={`text-[10px] ${themeClasses.metaText}`}>
                             {(builderData?.bio || builderData?.about || '')?.length || 0}/200
                           </span>
                         </div>
                       </div>
 
                       {/* Divider */}
-                      <div className="h-px bg-gray-200 my-8"></div>
+                      <div className={`h-px ${themeClasses.divider} my-8`}></div>
 
                       {/* Preferences */}
                       <div>
-                        <h3 className="text-sm font-medium text-gray-900 mb-4">Preferences</h3>
+                        <h3 className={`text-sm font-medium ${themeClasses.headingText} mb-4`}>Preferences</h3>
                         <div className="space-y-4">
                           {/* Toggle Item */}
-                          <div className="flex items-center justify-between p-4 rounded-lg border border-gray-200 bg-gray-50">
+                          <div className={`flex items-center justify-between p-4 rounded-lg border ${
+                            theme === 'light' ? 'border-gray-200 bg-gray-50' : 'border-zinc-800 bg-zinc-900/50'
+                          }`}>
                             <div className="flex flex-col gap-0.5">
-                              <span className="text-sm font-medium text-gray-900">Public Profile</span>
-                              <span className="text-xs text-gray-500">Make your profile visible to everyone.</span>
+                              <span className={`text-sm font-medium ${themeClasses.headingText}`}>Public Profile</span>
+                              <span className={`text-xs ${themeClasses.metaText}`}>Make your profile visible to everyone.</span>
                             </div>
                             {/* Custom Toggle ON */}
                             <button
@@ -2995,15 +3541,19 @@ export default function BuilderProfilePage() {
                           </div>
 
                           {/* Toggle Item */}
-                          <div className="flex items-center justify-between p-4 rounded-lg border border-gray-200 bg-gray-50">
+                          <div className={`flex items-center justify-between p-4 rounded-lg border ${
+                            theme === 'light' ? 'border-gray-200 bg-gray-50' : 'border-zinc-800 bg-zinc-900/50'
+                          }`}>
                             <div className="flex flex-col gap-0.5">
-                              <span className="text-sm font-medium text-gray-900">Marketing Emails</span>
-                              <span className="text-xs text-gray-500">Receive updates about new features.</span>
+                              <span className={`text-sm font-medium ${themeClasses.headingText}`}>Marketing Emails</span>
+                              <span className={`text-xs ${themeClasses.metaText}`}>Receive updates about new features.</span>
                             </div>
                             {/* Custom Toggle OFF */}
                             <button
                               type="button"
-                              className="w-11 h-6 bg-gray-300 rounded-full relative transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-400"
+                              className={`w-11 h-6 rounded-full relative transition-colors focus:outline-none focus:ring-2 focus:ring-offset-2 ${
+                                theme === 'light' ? 'bg-gray-300 focus:ring-gray-400' : 'bg-zinc-700 focus:ring-zinc-500'
+                              }`}
                               role="switch"
                               aria-checked="false"
                             >
@@ -3015,16 +3565,24 @@ export default function BuilderProfilePage() {
                     </form>
 
                     {/* Danger Zone */}
-                    <div className="mt-12 border border-red-200 rounded-xl overflow-hidden">
-                      <div className="bg-red-50 px-6 py-4 border-b border-red-200">
+                    <div className={`mt-12 border rounded-xl overflow-hidden ${
+                      theme === 'light' ? 'border-red-200' : 'border-red-900/50'
+                    }`}>
+                      <div className={`px-6 py-4 border-b ${
+                        theme === 'light' ? 'bg-red-50 border-red-200' : 'bg-red-950/30 border-red-900/50'
+                      }`}>
                         <h3 className="text-sm font-semibold text-red-400">Danger Zone</h3>
                       </div>
                       <div className="p-6 flex items-center justify-between">
                         <div className="pr-4">
-                          <h4 className="text-sm font-medium text-gray-900 mb-1">Delete Workspace</h4>
-                          <p className="text-xs text-gray-500">Permanently remove your workspace and all of its contents from the platform. This action is not reversible.</p>
+                          <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Delete Workspace</h4>
+                          <p className={`text-xs ${themeClasses.metaText}`}>Permanently remove your workspace and all of its contents from the platform. This action is not reversible.</p>
                         </div>
-                        <button className="shrink-0 px-4 py-2 bg-gray-100 hover:bg-red-50 text-red-400 border border-gray-200 hover:border-red-300 text-sm font-medium rounded-lg transition-all whitespace-nowrap">
+                        <button className={`shrink-0 px-4 py-2 text-red-400 border text-sm font-medium rounded-lg transition-all whitespace-nowrap ${
+                          theme === 'light'
+                            ? 'bg-gray-100 hover:bg-red-50 border-gray-200 hover:border-red-300'
+                            : 'bg-zinc-900 hover:bg-red-950/30 border-zinc-800 hover:border-red-900/50'
+                        }`}>
                           Delete Workspace
                         </button>
                       </div>
@@ -3035,43 +3593,43 @@ export default function BuilderProfilePage() {
                 {/* Security Section */}
                 {activeSettingsTab === 'security' && (
                   <div className="animate-fade-in">
-                    <div className="mb-8 border-b border-gray-200 pb-6">
-                      <h1 className="text-2xl font-semibold text-gray-900 tracking-tight mb-2">Security Settings</h1>
-                      <p className="text-gray-500 text-sm">Manage your account security and authentication methods.</p>
+                    <div className={`mb-8 border-b ${themeClasses.modalBorder} pb-6`}>
+                      <h1 className={`text-2xl font-semibold ${themeClasses.headingText} tracking-tight mb-2`}>Security Settings</h1>
+                      <p className={`${themeClasses.metaText} text-sm`}>Manage your account security and authentication methods.</p>
                     </div>
 
                     {/* Password Section */}
                     <div className="mb-10">
                       <div className="flex items-start gap-4 mb-4">
-                        <div className="p-2 rounded-lg bg-blue-50">
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-blue-50' : 'bg-blue-900/30'}`}>
                           <Key size={20} className="text-blue-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Password</h3>
-                          <p className="text-sm text-gray-500 mb-4">Update your password to keep your account secure.</p>
+                          <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Password</h3>
+                          <p className={`text-sm ${themeClasses.bodyText} mb-4`}>Update your password to keep your account secure.</p>
                           <div className="space-y-4">
                             <div>
-                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">Current Password</label>
+                              <label className={`text-xs font-medium ${themeClasses.bodyText} mb-1.5 block`}>Current Password</label>
                               <input
                                 type="password"
                                 placeholder="Enter current password"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                                className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400`}
                               />
                             </div>
                             <div>
-                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">New Password</label>
+                              <label className={`text-xs font-medium ${themeClasses.bodyText} mb-1.5 block`}>New Password</label>
                               <input
                                 type="password"
                                 placeholder="Enter new password"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                                className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400`}
                               />
                             </div>
                             <div>
-                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">Confirm New Password</label>
+                              <label className={`text-xs font-medium ${themeClasses.bodyText} mb-1.5 block`}>Confirm New Password</label>
                               <input
                                 type="password"
                                 placeholder="Confirm new password"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                                className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all placeholder:text-gray-400`}
                               />
                             </div>
                             <button className="px-4 py-2 bg-gray-900 hover:bg-black text-white text-sm font-medium rounded-lg transition-colors">
@@ -3083,26 +3641,26 @@ export default function BuilderProfilePage() {
                     </div>
 
                     {/* Two-Factor Authentication */}
-                    <div className="mb-10 pb-10 border-b border-gray-200">
+                    <div className={`mb-10 pb-10 border-b ${themeClasses.modalBorder}`}>
                       <div className="flex items-start gap-4">
-                        <div className="p-2 rounded-lg bg-green-50">
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-green-50' : 'bg-green-900/30'}`}>
                           <Smartphone size={20} className="text-green-600" />
                         </div>
                         <div className="flex-1">
                           <div className="flex items-center justify-between mb-1">
-                            <h3 className="text-base font-semibold text-gray-900">Two-Factor Authentication</h3>
+                            <h3 className={`text-base font-semibold ${themeClasses.headingText}`}>Two-Factor Authentication</h3>
                             <span className="inline-flex items-center gap-1.5 px-2.5 py-1 bg-red-50 text-red-700 text-xs font-semibold rounded-full">
                               <AlertCircle size={12} />
                               Disabled
                             </span>
                           </div>
-                          <p className="text-sm text-gray-500 mb-4">Add an extra layer of security to your account.</p>
-                          <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+                          <p className={`text-sm ${themeClasses.bodyText} mb-4`}>Add an extra layer of security to your account.</p>
+                          <div className={`${theme === 'light' ? 'bg-yellow-50 border-yellow-200' : 'bg-yellow-900/20 border-yellow-700/50'} border rounded-lg p-4 mb-4`}>
                             <div className="flex gap-3">
-                              <Info size={18} className="text-yellow-600 shrink-0 mt-0.5" />
+                              <Info size={18} className={`${theme === 'light' ? 'text-yellow-600' : 'text-yellow-500'} shrink-0 mt-0.5`} />
                               <div>
-                                <h4 className="text-sm font-medium text-yellow-900 mb-1">Recommended Security Feature</h4>
-                                <p className="text-xs text-yellow-700">Enable 2FA to protect your account from unauthorized access. You'll need to enter a code from your phone in addition to your password.</p>
+                                <h4 className={`text-sm font-medium ${theme === 'light' ? 'text-yellow-900' : 'text-yellow-200'} mb-1`}>Recommended Security Feature</h4>
+                                <p className={`text-xs ${theme === 'light' ? 'text-yellow-700' : 'text-yellow-300'}`}>Enable 2FA to protect your account from unauthorized access. You'll need to enter a code from your phone in addition to your password.</p>
                               </div>
                             </div>
                           </div>
@@ -3115,48 +3673,48 @@ export default function BuilderProfilePage() {
                     </div>
 
                     {/* Active Sessions */}
-                    <div className="mb-10 pb-10 border-b border-gray-200">
+                    <div className={`mb-10 pb-10 border-b ${themeClasses.modalBorder}`}>
                       <div className="flex items-start gap-4">
-                        <div className="p-2 rounded-lg bg-purple-50">
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-purple-50' : 'bg-purple-900/30'}`}>
                           <Smartphone size={20} className="text-purple-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Active Sessions</h3>
-                          <p className="text-sm text-gray-500 mb-4">Manage devices that are currently signed into your account.</p>
+                          <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Active Sessions</h3>
+                          <p className={`text-sm ${themeClasses.bodyText} mb-4`}>Manage devices that are currently signed into your account.</p>
 
                           <div className="space-y-3">
                             {/* Current Session */}
-                            <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                            <div className={`${theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-zinc-800/50 border-zinc-700'} border rounded-lg p-4`}>
                               <div className="flex items-start justify-between">
                                 <div className="flex gap-3">
-                                  <div className="p-2 rounded-lg bg-white border border-gray-200">
-                                    <Globe size={18} className="text-gray-600" />
+                                  <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900 border-zinc-700'} border`}>
+                                    <Globe size={18} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
                                   </div>
                                   <div>
                                     <div className="flex items-center gap-2 mb-1">
-                                      <h4 className="text-sm font-semibold text-gray-900">Chrome on macOS</h4>
+                                      <h4 className={`text-sm font-semibold ${themeClasses.headingText}`}>Chrome on macOS</h4>
                                       <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded">
                                         Current
                                       </span>
                                     </div>
-                                    <p className="text-xs text-gray-500">San Francisco, CA • Last active now</p>
-                                    <p className="text-xs text-gray-400 mt-1">IP: 192.168.1.1</p>
+                                    <p className={`text-xs ${themeClasses.bodyText}`}>San Francisco, CA • Last active now</p>
+                                    <p className={`text-xs ${themeClasses.metaText} mt-1`}>IP: 192.168.1.1</p>
                                   </div>
                                 </div>
                               </div>
                             </div>
 
                             {/* Other Sessions */}
-                            <div className="bg-white border border-gray-200 rounded-lg p-4">
+                            <div className={`${themeClasses.cardBg} border ${themeClasses.modalBorder} rounded-lg p-4`}>
                               <div className="flex items-start justify-between">
                                 <div className="flex gap-3 flex-1">
-                                  <div className="p-2 rounded-lg bg-gray-50 border border-gray-200">
-                                    <Smartphone size={18} className="text-gray-600" />
+                                  <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-zinc-800 border-zinc-700'} border`}>
+                                    <Smartphone size={18} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
                                   </div>
                                   <div className="flex-1">
-                                    <h4 className="text-sm font-semibold text-gray-900 mb-1">Safari on iPhone</h4>
-                                    <p className="text-xs text-gray-500">Houston, TX • Last active 2 hours ago</p>
-                                    <p className="text-xs text-gray-400 mt-1">IP: 10.0.0.5</p>
+                                    <h4 className={`text-sm font-semibold ${themeClasses.headingText} mb-1`}>Safari on iPhone</h4>
+                                    <p className={`text-xs ${themeClasses.bodyText}`}>Houston, TX • Last active 2 hours ago</p>
+                                    <p className={`text-xs ${themeClasses.metaText} mt-1`}>IP: 10.0.0.5</p>
                                   </div>
                                 </div>
                                 <button className="text-sm text-red-600 hover:text-red-700 font-medium transition-colors flex items-center gap-1">
@@ -3167,7 +3725,7 @@ export default function BuilderProfilePage() {
                             </div>
                           </div>
 
-                          <button className="mt-4 text-sm text-gray-600 hover:text-gray-900 font-medium transition-colors flex items-center gap-2">
+                          <button className={`mt-4 text-sm ${themeClasses.bodyText} ${theme === 'light' ? 'hover:text-gray-900' : 'hover:text-white'} font-medium transition-colors flex items-center gap-2`}>
                             <RefreshCw size={14} />
                             Sign out of all other sessions
                           </button>
@@ -3178,60 +3736,60 @@ export default function BuilderProfilePage() {
                     {/* Login History */}
                     <div className="mb-10">
                       <div className="flex items-start gap-4">
-                        <div className="p-2 rounded-lg bg-gray-100">
-                          <Clock size={20} className="text-gray-600" />
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-gray-100' : 'bg-zinc-800'}`}>
+                          <Clock size={20} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Recent Login Activity</h3>
-                          <p className="text-sm text-gray-500 mb-4">Review recent sign-ins to your account.</p>
+                          <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Recent Login Activity</h3>
+                          <p className={`text-sm ${themeClasses.bodyText} mb-4`}>Review recent sign-ins to your account.</p>
 
                           <div className="space-y-2">
-                            <div className="flex items-center justify-between py-3 border-b border-gray-100">
+                            <div className={`flex items-center justify-between py-3 border-b ${theme === 'light' ? 'border-gray-100' : 'border-zinc-800'}`}>
                               <div className="flex items-center gap-3">
                                 <div className="w-2 h-2 rounded-full bg-green-500"></div>
                                 <div>
-                                  <p className="text-sm font-medium text-gray-900">Successful login</p>
-                                  <p className="text-xs text-gray-500">Chrome on macOS • San Francisco, CA</p>
+                                  <p className={`text-sm font-medium ${themeClasses.headingText}`}>Successful login</p>
+                                  <p className={`text-xs ${themeClasses.bodyText}`}>Chrome on macOS • San Francisco, CA</p>
                                 </div>
                               </div>
-                              <span className="text-xs text-gray-400">Just now</span>
+                              <span className={`text-xs ${themeClasses.metaText}`}>Just now</span>
                             </div>
 
-                            <div className="flex items-center justify-between py-3 border-b border-gray-100">
+                            <div className={`flex items-center justify-between py-3 border-b ${theme === 'light' ? 'border-gray-100' : 'border-zinc-800'}`}>
                               <div className="flex items-center gap-3">
                                 <div className="w-2 h-2 rounded-full bg-green-500"></div>
                                 <div>
-                                  <p className="text-sm font-medium text-gray-900">Successful login</p>
-                                  <p className="text-xs text-gray-500">Safari on iPhone • Houston, TX</p>
+                                  <p className={`text-sm font-medium ${themeClasses.headingText}`}>Successful login</p>
+                                  <p className={`text-xs ${themeClasses.bodyText}`}>Safari on iPhone • Houston, TX</p>
                                 </div>
                               </div>
-                              <span className="text-xs text-gray-400">2 hours ago</span>
+                              <span className={`text-xs ${themeClasses.metaText}`}>2 hours ago</span>
                             </div>
 
-                            <div className="flex items-center justify-between py-3 border-b border-gray-100">
+                            <div className={`flex items-center justify-between py-3 border-b ${theme === 'light' ? 'border-gray-100' : 'border-zinc-800'}`}>
                               <div className="flex items-center gap-3">
                                 <div className="w-2 h-2 rounded-full bg-green-500"></div>
                                 <div>
-                                  <p className="text-sm font-medium text-gray-900">Successful login</p>
-                                  <p className="text-xs text-gray-500">Chrome on Windows • Austin, TX</p>
+                                  <p className={`text-sm font-medium ${themeClasses.headingText}`}>Successful login</p>
+                                  <p className={`text-xs ${themeClasses.bodyText}`}>Chrome on Windows • Austin, TX</p>
                                 </div>
                               </div>
-                              <span className="text-xs text-gray-400">1 day ago</span>
+                              <span className={`text-xs ${themeClasses.metaText}`}>1 day ago</span>
                             </div>
 
                             <div className="flex items-center justify-between py-3">
                               <div className="flex items-center gap-3">
                                 <div className="w-2 h-2 rounded-full bg-red-500"></div>
                                 <div>
-                                  <p className="text-sm font-medium text-gray-900">Failed login attempt</p>
-                                  <p className="text-xs text-gray-500">Unknown device • Dallas, TX</p>
+                                  <p className={`text-sm font-medium ${themeClasses.headingText}`}>Failed login attempt</p>
+                                  <p className={`text-xs ${themeClasses.bodyText}`}>Unknown device • Dallas, TX</p>
                                 </div>
                               </div>
-                              <span className="text-xs text-gray-400">3 days ago</span>
+                              <span className={`text-xs ${themeClasses.metaText}`}>3 days ago</span>
                             </div>
                           </div>
 
-                          <button className="mt-4 text-sm text-gray-600 hover:text-gray-900 font-medium transition-colors">
+                          <button className={`mt-4 text-sm ${themeClasses.bodyText} ${theme === 'light' ? 'hover:text-gray-900' : 'hover:text-white'} font-medium transition-colors`}>
                             View all activity →
                           </button>
                         </div>
@@ -3243,27 +3801,27 @@ export default function BuilderProfilePage() {
                 {/* Notifications Section */}
                 {activeSettingsTab === 'notifications' && (
                   <div className="animate-fade-in">
-                    <div className="mb-8 border-b border-gray-200 pb-6">
-                      <h1 className="text-2xl font-semibold text-gray-900 tracking-tight mb-2">Notification Preferences</h1>
-                      <p className="text-gray-500 text-sm">Manage how and when you receive notifications from Artitec.</p>
+                    <div className={`mb-8 border-b ${themeClasses.modalBorder} pb-6`}>
+                      <h1 className={`text-2xl font-semibold ${themeClasses.headingText} tracking-tight mb-2`}>Notification Preferences</h1>
+                      <p className={`${themeClasses.metaText} text-sm`}>Manage how and when you receive notifications from Artitec.</p>
                     </div>
 
                     {/* Email Notifications */}
-                    <div className="mb-10 pb-10 border-b border-gray-200">
+                    <div className={`mb-10 pb-10 border-b ${themeClasses.modalBorder}`}>
                       <div className="flex items-start gap-4">
-                        <div className="p-2 rounded-lg bg-blue-50">
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-blue-50' : 'bg-blue-900/30'}`}>
                           <Mail size={20} className="text-blue-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Email Notifications</h3>
-                          <p className="text-sm text-gray-500 mb-6">Choose what updates you want to receive via email.</p>
+                          <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Email Notifications</h3>
+                          <p className={`text-sm ${themeClasses.bodyText} mb-6`}>Choose what updates you want to receive via email.</p>
 
                           <div className="space-y-4">
                             {/* Activity */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Activity Updates</h4>
-                                <p className="text-xs text-gray-500">Get notified when someone interacts with your posts or profile.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Activity Updates</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Get notified when someone interacts with your posts or profile.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" defaultChecked className="sr-only peer" />
@@ -3274,8 +3832,8 @@ export default function BuilderProfilePage() {
                             {/* Messages */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">New Messages</h4>
-                                <p className="text-xs text-gray-500">Receive emails when you get new direct messages.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>New Messages</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Receive emails when you get new direct messages.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" defaultChecked className="sr-only peer" />
@@ -3286,8 +3844,8 @@ export default function BuilderProfilePage() {
                             {/* Comments */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Comments & Replies</h4>
-                                <p className="text-xs text-gray-500">Get notified when someone comments on your posts or replies to you.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Comments & Replies</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Get notified when someone comments on your posts or replies to you.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" defaultChecked className="sr-only peer" />
@@ -3298,8 +3856,8 @@ export default function BuilderProfilePage() {
                             {/* New Followers */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">New Followers</h4>
-                                <p className="text-xs text-gray-500">Get notified when someone follows your company profile.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>New Followers</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Get notified when someone follows your company profile.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" defaultChecked className="sr-only peer" />
@@ -3310,8 +3868,8 @@ export default function BuilderProfilePage() {
                             {/* Mentions */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Mentions</h4>
-                                <p className="text-xs text-gray-500">Get notified when someone mentions your company in a post.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Mentions</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Get notified when someone mentions your company in a post.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" defaultChecked className="sr-only peer" />
@@ -3324,21 +3882,21 @@ export default function BuilderProfilePage() {
                     </div>
 
                     {/* Push Notifications */}
-                    <div className="mb-10 pb-10 border-b border-gray-200">
+                    <div className={`mb-10 pb-10 border-b ${themeClasses.modalBorder}`}>
                       <div className="flex items-start gap-4">
-                        <div className="p-2 rounded-lg bg-green-50">
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-green-50' : 'bg-green-900/30'}`}>
                           <Bell size={20} className="text-green-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Push Notifications</h3>
-                          <p className="text-sm text-gray-500 mb-6">Receive real-time notifications on your devices.</p>
+                          <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Push Notifications</h3>
+                          <p className={`text-sm ${themeClasses.bodyText} mb-6`}>Receive real-time notifications on your devices.</p>
 
                           <div className="space-y-4">
                             {/* Browser Push */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Browser Push Notifications</h4>
-                                <p className="text-xs text-gray-500">Get instant updates directly in your browser.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Browser Push Notifications</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Get instant updates directly in your browser.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" className="sr-only peer" />
@@ -3349,8 +3907,8 @@ export default function BuilderProfilePage() {
                             {/* Mobile Push */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Mobile Push Notifications</h4>
-                                <p className="text-xs text-gray-500">Receive notifications on your mobile device.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Mobile Push Notifications</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Receive notifications on your mobile device.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" defaultChecked className="sr-only peer" />
@@ -3363,21 +3921,21 @@ export default function BuilderProfilePage() {
                     </div>
 
                     {/* Marketing & Updates */}
-                    <div className="mb-10 pb-10 border-b border-gray-200">
+                    <div className={`mb-10 pb-10 border-b ${themeClasses.modalBorder}`}>
                       <div className="flex items-start gap-4">
-                        <div className="p-2 rounded-lg bg-purple-50">
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-purple-50' : 'bg-purple-900/30'}`}>
                           <Sparkles size={20} className="text-purple-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Marketing & Updates</h3>
-                          <p className="text-sm text-gray-500 mb-6">Stay informed about new features and industry insights.</p>
+                          <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Marketing & Updates</h3>
+                          <p className={`text-sm ${themeClasses.bodyText} mb-6`}>Stay informed about new features and industry insights.</p>
 
                           <div className="space-y-4">
                             {/* Product Updates */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Product Updates</h4>
-                                <p className="text-xs text-gray-500">Learn about new features and improvements to Artitec.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Product Updates</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Learn about new features and improvements to Artitec.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" defaultChecked className="sr-only peer" />
@@ -3388,8 +3946,8 @@ export default function BuilderProfilePage() {
                             {/* Newsletter */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Industry Newsletter</h4>
-                                <p className="text-xs text-gray-500">Receive curated content about the construction industry.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Industry Newsletter</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Receive curated content about the construction industry.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" className="sr-only peer" />
@@ -3400,8 +3958,8 @@ export default function BuilderProfilePage() {
                             {/* Tips & Best Practices */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Tips & Best Practices</h4>
-                                <p className="text-xs text-gray-500">Get helpful tips on maximizing your Artitec presence.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Tips & Best Practices</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Get helpful tips on maximizing your Artitec presence.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" defaultChecked className="sr-only peer" />
@@ -3412,8 +3970,8 @@ export default function BuilderProfilePage() {
                             {/* Special Offers */}
                             <div className="flex items-start justify-between">
                               <div className="flex-1">
-                                <h4 className="text-sm font-medium text-gray-900 mb-1">Special Offers & Promotions</h4>
-                                <p className="text-xs text-gray-500">Be the first to know about exclusive deals and promotions.</p>
+                                <h4 className={`text-sm font-medium ${themeClasses.headingText} mb-1`}>Special Offers & Promotions</h4>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Be the first to know about exclusive deals and promotions.</p>
                               </div>
                               <label className="relative inline-flex items-center cursor-pointer ml-4">
                                 <input type="checkbox" className="sr-only peer" />
@@ -3426,14 +3984,14 @@ export default function BuilderProfilePage() {
                     </div>
 
                     {/* Notification Frequency */}
-                    <div className="mb-10 pb-10 border-b border-gray-200">
+                    <div className={`mb-10 pb-10 border-b ${themeClasses.modalBorder}`}>
                       <div className="flex items-start gap-4">
-                        <div className="p-2 rounded-lg bg-orange-50">
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-orange-50' : 'bg-orange-900/30'}`}>
                           <Clock size={20} className="text-orange-600" />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Notification Frequency</h3>
-                          <p className="text-sm text-gray-500 mb-6">Control how often you receive email notifications.</p>
+                          <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Notification Frequency</h3>
+                          <p className={`text-sm ${themeClasses.bodyText} mb-6`}>Control how often you receive email notifications.</p>
 
                           <div className="space-y-3">
                             <label className="flex items-center gap-3 cursor-pointer">
@@ -3444,8 +4002,8 @@ export default function BuilderProfilePage() {
                                 className="w-4 h-4 text-brand-500 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2"
                               />
                               <div>
-                                <p className="text-sm font-medium text-gray-900">Real-time</p>
-                                <p className="text-xs text-gray-500">Get notified immediately when activity happens</p>
+                                <p className={`text-sm font-medium ${themeClasses.headingText}`}>Real-time</p>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Get notified immediately when activity happens</p>
                               </div>
                             </label>
 
@@ -3456,8 +4014,8 @@ export default function BuilderProfilePage() {
                                 className="w-4 h-4 text-brand-500 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2"
                               />
                               <div>
-                                <p className="text-sm font-medium text-gray-900">Daily Digest</p>
-                                <p className="text-xs text-gray-500">Receive a daily summary of all notifications</p>
+                                <p className={`text-sm font-medium ${themeClasses.headingText}`}>Daily Digest</p>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Receive a daily summary of all notifications</p>
                               </div>
                             </label>
 
@@ -3468,8 +4026,8 @@ export default function BuilderProfilePage() {
                                 className="w-4 h-4 text-brand-500 bg-gray-100 border-gray-300 focus:ring-brand-500 focus:ring-2"
                               />
                               <div>
-                                <p className="text-sm font-medium text-gray-900">Weekly Digest</p>
-                                <p className="text-xs text-gray-500">Receive a weekly summary every Monday</p>
+                                <p className={`text-sm font-medium ${themeClasses.headingText}`}>Weekly Digest</p>
+                                <p className={`text-xs ${themeClasses.bodyText}`}>Receive a weekly summary every Monday</p>
                               </div>
                             </label>
                           </div>
@@ -3480,36 +4038,36 @@ export default function BuilderProfilePage() {
                     {/* Do Not Disturb */}
                     <div className="mb-10">
                       <div className="flex items-start gap-4">
-                        <div className="p-2 rounded-lg bg-gray-100">
-                          <VolumeX size={20} className="text-gray-600" />
+                        <div className={`p-2 rounded-lg ${theme === 'light' ? 'bg-gray-100' : 'bg-zinc-800/50'}`}>
+                          <VolumeX size={20} className={theme === 'light' ? 'text-gray-600' : 'text-zinc-400'} />
                         </div>
                         <div className="flex-1">
-                          <h3 className="text-base font-semibold text-gray-900 mb-1">Do Not Disturb</h3>
-                          <p className="text-sm text-gray-500 mb-6">Set quiet hours when you don't want to receive notifications.</p>
+                          <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Do Not Disturb</h3>
+                          <p className={`text-sm ${themeClasses.bodyText} mb-6`}>Set quiet hours when you don't want to receive notifications.</p>
 
                           <div className="grid grid-cols-2 gap-4 mb-4">
                             <div>
-                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">Start Time</label>
+                              <label className={`text-xs font-medium ${themeClasses.bodyText} mb-1.5 block`}>Start Time</label>
                               <input
                                 type="time"
                                 defaultValue="22:00"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                                className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all`}
                               />
                             </div>
                             <div>
-                              <label className="text-xs font-medium text-gray-600 mb-1.5 block">End Time</label>
+                              <label className={`text-xs font-medium ${themeClasses.bodyText} mb-1.5 block`}>End Time</label>
                               <input
                                 type="time"
                                 defaultValue="08:00"
-                                className="w-full bg-gray-50 border border-gray-200 rounded-lg px-3 py-2.5 text-sm text-gray-900 focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all"
+                                className={`w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all`}
                               />
                             </div>
                           </div>
 
                           <div className="flex items-center justify-between">
                             <div>
-                              <p className="text-sm font-medium text-gray-900">Enable Do Not Disturb</p>
-                              <p className="text-xs text-gray-500">Mute all notifications during specified hours</p>
+                              <p className={`text-sm font-medium ${themeClasses.headingText}`}>Enable Do Not Disturb</p>
+                              <p className={`text-xs ${themeClasses.bodyText}`}>Mute all notifications during specified hours</p>
                             </div>
                             <label className="relative inline-flex items-center cursor-pointer ml-4">
                               <input type="checkbox" className="sr-only peer" />
@@ -3525,8 +4083,200 @@ export default function BuilderProfilePage() {
                 {/* Billing Section */}
                 {activeSettingsTab === 'billing' && (
                   <div className="max-w-2xl mx-auto">
-                    <h2 className="text-2xl font-semibold text-gray-900 mb-2">Billing & Plans</h2>
-                    <p className="text-sm text-gray-500 mb-8">Coming soon...</p>
+                    <h2 className={`text-2xl font-semibold ${themeClasses.headingText} mb-2`}>Billing & Plans</h2>
+                    <p className={`text-sm ${themeClasses.metaText} mb-8`}>Coming soon...</p>
+                  </div>
+                )}
+
+                {/* Appearance Settings Section */}
+                {activeSettingsTab === 'appearance' && (
+                  <div className="max-w-2xl mx-auto animate-fade-in">
+                    <div className="mb-8">
+                      <h2 className={`text-2xl font-bold ${themeClasses.headingText} mb-2`}>Appearance</h2>
+                      <p className={`text-sm ${themeClasses.bodyText}`}>Customize how Artitec looks for you</p>
+                    </div>
+
+                    {/* Theme Selection */}
+                    <div className={`${themeClasses.cardBg} rounded-xl shadow-sm p-6 mb-6`}>
+                      <div className="mb-6">
+                        <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-1`}>Theme</h3>
+                        <p className={`text-sm ${themeClasses.bodyText}`}>Select your preferred color scheme</p>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {/* Light Theme Option */}
+                        <button
+                          onClick={() => setTheme('light')}
+                          className={`relative p-4 rounded-lg border-2 transition-all ${
+                            theme === 'light'
+                              ? 'border-brand-500 bg-brand-50'
+                              : theme === 'dark'
+                              ? 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-600'
+                              : 'border-gray-200 bg-white hover:border-gray-300'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 rounded-lg bg-white border border-gray-200">
+                                <svg className="w-5 h-5 text-gray-900" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                                </svg>
+                              </div>
+                              <div className="text-left">
+                                <p className={`font-semibold text-sm ${theme === 'light' ? 'text-gray-900' : 'text-zinc-100'}`}>Light</p>
+                                <p className={`text-xs ${theme === 'light' ? 'text-gray-500' : 'text-zinc-400'}`}>Bright and clear</p>
+                              </div>
+                            </div>
+                            {theme === 'light' && (
+                              <div className="w-5 h-5 rounded-full bg-brand-500 flex items-center justify-center flex-shrink-0">
+                                <Check size={14} className="text-white" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="h-20 rounded-md bg-gradient-to-br from-gray-50 to-white border border-gray-200 p-3">
+                            <div className="h-2 w-16 bg-gray-300 rounded mb-2"></div>
+                            <div className="h-2 w-12 bg-gray-200 rounded"></div>
+                          </div>
+                        </button>
+
+                        {/* Dark Theme Option */}
+                        <button
+                          onClick={() => setTheme('dark')}
+                          className={`relative p-4 rounded-lg border-2 transition-all ${
+                            theme === 'dark'
+                              ? 'border-brand-500 bg-brand-50'
+                              : theme === 'light'
+                              ? 'border-gray-200 bg-white hover:border-gray-300'
+                              : 'border-zinc-700 bg-zinc-900/50 hover:border-zinc-600'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center gap-3">
+                              <div className="p-2 rounded-lg bg-zinc-800 border border-zinc-700">
+                                <svg className="w-5 h-5 text-zinc-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                                </svg>
+                              </div>
+                              <div className="text-left">
+                                <p className={`font-semibold text-sm ${theme === 'dark' ? 'text-gray-900' : 'text-zinc-100'}`}>Dark</p>
+                                <p className={`text-xs ${theme === 'dark' ? 'text-gray-500' : 'text-zinc-400'}`}>Easy on the eyes</p>
+                              </div>
+                            </div>
+                            {theme === 'dark' && (
+                              <div className="w-5 h-5 rounded-full bg-brand-500 flex items-center justify-center flex-shrink-0">
+                                <Check size={14} className="text-white" />
+                              </div>
+                            )}
+                          </div>
+                          <div className="h-20 rounded-md bg-gradient-to-br from-zinc-800 to-zinc-900 border border-zinc-700 p-3">
+                            <div className="h-2 w-16 bg-zinc-600 rounded mb-2"></div>
+                            <div className="h-2 w-12 bg-zinc-700 rounded"></div>
+                          </div>
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Custom Font Upload */}
+                    <div className={`${themeClasses.cardBg} rounded-xl shadow-sm overflow-hidden`}>
+                      <div className={`p-6 border-b ${themeClasses.modalBorder}`}>
+                        <h3 className={`text-base font-semibold ${themeClasses.headingText} mb-2`}>Custom Brand Font</h3>
+                        <p className={`text-sm ${themeClasses.bodyText}`}>Personalize your builder name with your brand's custom font</p>
+                      </div>
+
+                      <div className="p-6">
+                        {customFont ? (
+                          <div className="space-y-4">
+                            {/* Preview */}
+                            <div className={`p-6 rounded-lg border ${theme === 'light' ? 'bg-gray-50 border-gray-200' : 'bg-zinc-900/50 border-zinc-800'}`}>
+                              <p className={`text-xs font-medium ${themeClasses.metaText} mb-3`}>PREVIEW</p>
+                              <h2
+                                className={`text-3xl font-bold ${themeClasses.headingText}`}
+                                style={{ fontFamily: 'BuilderCustomFont, sans-serif' }}
+                              >
+                                {builder.name}
+                              </h2>
+                              <p className={`text-xs ${themeClasses.metaText} mt-2`}>{customFont.name}</p>
+                            </div>
+
+                            {/* Actions */}
+                            <div className="flex items-center gap-3">
+                              <button
+                                onClick={() => fontInputRef.current?.click()}
+                                className={`px-4 py-2 text-sm font-medium ${theme === 'light' ? 'text-gray-700 hover:text-gray-900' : 'text-zinc-300 hover:text-white'} transition-colors`}
+                              >
+                                Change
+                              </button>
+                              <span className={theme === 'light' ? 'text-gray-300' : 'text-zinc-700'}>|</span>
+                              <button
+                                onClick={removeCustomFont}
+                                className="px-4 py-2 text-sm font-medium text-red-600 hover:text-red-700 transition-colors"
+                              >
+                                Remove
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className="space-y-6">
+                            {/* Upload Button */}
+                            <button
+                              onClick={() => fontInputRef.current?.click()}
+                              className={`w-full px-4 py-3 border-2 border-dashed rounded-lg text-sm font-medium transition-all flex items-center justify-center gap-2 ${
+                                theme === 'light'
+                                  ? 'border-gray-300 text-gray-600 hover:border-brand-400 hover:text-brand-600 hover:bg-brand-50/30'
+                                  : 'border-zinc-700 text-zinc-400 hover:border-brand-400 hover:text-brand-500 hover:bg-brand-950/30'
+                              }`}
+                            >
+                              <Upload size={18} />
+                              Choose Font File
+                            </button>
+
+                            {/* How to Use */}
+                            <div className="space-y-3">
+                              <p className={`text-xs font-semibold uppercase tracking-wider ${theme === 'light' ? 'text-gray-700' : 'text-zinc-400'}`}>How to Use</p>
+                              <ol className={`space-y-2 text-sm ${themeClasses.bodyText}`}>
+                                <li className="flex gap-3">
+                                  <span className={`flex-shrink-0 w-5 h-5 rounded-full text-xs font-semibold flex items-center justify-center ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-zinc-800 text-zinc-300'}`}>1</span>
+                                  <span>Click "Choose Font File" and select your brand's custom font</span>
+                                </li>
+                                <li className="flex gap-3">
+                                  <span className={`flex-shrink-0 w-5 h-5 rounded-full text-xs font-semibold flex items-center justify-center ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-zinc-800 text-zinc-300'}`}>2</span>
+                                  <span>Preview how your builder name will look with the new font</span>
+                                </li>
+                                <li className="flex gap-3">
+                                  <span className={`flex-shrink-0 w-5 h-5 rounded-full text-xs font-semibold flex items-center justify-center ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-zinc-800 text-zinc-300'}`}>3</span>
+                                  <span>The font will automatically apply to your builder name across the profile</span>
+                                </li>
+                              </ol>
+                              <div className="pt-2 flex items-start gap-2">
+                                <Info size={16} className={`${themeClasses.iconColor} flex-shrink-0 mt-0.5`} />
+                                <p className={`text-xs ${themeClasses.metaText}`}>Supported formats: .ttf, .otf, .woff, .woff2</p>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        <input
+                          ref={fontInputRef}
+                          type="file"
+                          accept=".ttf,.otf,.woff,.woff2"
+                          onChange={handleFontUpload}
+                          className="hidden"
+                        />
+                      </div>
+                    </div>
+
+                    {/* Info Card */}
+                    <div className={`rounded-lg p-4 flex gap-3 ${
+                      theme === 'light'
+                        ? 'bg-blue-50 border border-blue-200'
+                        : 'bg-blue-950/30 border border-blue-900/50'
+                    }`}>
+                      <Info size={20} className={theme === 'light' ? 'text-blue-600' : 'text-blue-400'} />
+                      <div>
+                        <p className={`text-sm font-medium mb-1 ${theme === 'light' ? 'text-blue-900' : 'text-blue-200'}`}>Appearance preferences</p>
+                        <p className={`text-sm ${theme === 'light' ? 'text-blue-700' : 'text-blue-300'}`}>Your theme and font preferences will be saved and applied across your entire profile.</p>
+                      </div>
+                    </div>
                   </div>
                 )}
 
@@ -3536,8 +4286,8 @@ export default function BuilderProfilePage() {
                     <div className="mb-10">
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
-                          <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-2">Team Members</h1>
-                          <p className="text-gray-600">Manage who has access to your company profile and their permissions.</p>
+                          <h1 className={`text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-2`}>Team Members</h1>
+                          <p className={themeClasses.bodyText}>Manage who has access to your company profile and their permissions.</p>
                         </div>
                         <button className="px-5 py-2.5 bg-gray-900 hover:bg-black text-white text-sm font-semibold rounded-lg transition-all flex items-center gap-2 shadow-sm">
                           <Users size={18} />
@@ -3548,34 +4298,34 @@ export default function BuilderProfilePage() {
 
                     {/* Team Stats */}
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
-                      <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md transition-shadow">
+                      <div className={`${themeClasses.cardBg} rounded-xl p-6 hover:shadow-md transition-shadow`}>
                         <div className="flex items-start justify-between mb-3">
-                          <div className="p-2.5 rounded-lg bg-gray-50">
-                            <Users size={22} className="text-gray-700" />
+                          <div className={`p-2.5 rounded-lg ${theme === 'light' ? 'bg-gray-50' : 'bg-zinc-800'}`}>
+                            <Users size={22} className={theme === 'light' ? 'text-gray-700' : 'text-zinc-300'} />
                           </div>
                         </div>
-                        <p className="text-3xl font-bold text-gray-900 mb-1">12</p>
-                        <p className="text-sm text-gray-500 font-medium">Total Members</p>
+                        <p className={`text-3xl font-bold ${themeClasses.headingText} mb-1`}>12</p>
+                        <p className={`text-sm ${themeClasses.metaText} font-medium`}>Total Members</p>
                       </div>
 
-                      <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md transition-shadow">
+                      <div className={`${themeClasses.cardBg} rounded-xl p-6 hover:shadow-md transition-shadow`}>
                         <div className="flex items-start justify-between mb-3">
-                          <div className="p-2.5 rounded-lg bg-green-50">
+                          <div className={`p-2.5 rounded-lg ${theme === 'light' ? 'bg-green-50' : 'bg-green-900/30'}`}>
                             <CheckCircle size={22} className="text-green-600" />
                           </div>
                         </div>
-                        <p className="text-3xl font-bold text-gray-900 mb-1">10</p>
-                        <p className="text-sm text-gray-500 font-medium">Active Now</p>
+                        <p className={`text-3xl font-bold ${themeClasses.headingText} mb-1`}>10</p>
+                        <p className={`text-sm ${themeClasses.metaText} font-medium`}>Active Now</p>
                       </div>
 
-                      <div className="bg-white border border-gray-200 rounded-xl p-6 hover:shadow-md transition-shadow">
+                      <div className={`${themeClasses.cardBg} rounded-xl p-6 hover:shadow-md transition-shadow`}>
                         <div className="flex items-start justify-between mb-3">
-                          <div className="p-2.5 rounded-lg bg-orange-50">
+                          <div className={`p-2.5 rounded-lg ${theme === 'light' ? 'bg-orange-50' : 'bg-orange-900/30'}`}>
                             <Clock size={22} className="text-orange-600" />
                           </div>
                         </div>
-                        <p className="text-3xl font-bold text-gray-900 mb-1">2</p>
-                        <p className="text-sm text-gray-500 font-medium">Pending Invites</p>
+                        <p className={`text-3xl font-bold ${themeClasses.headingText} mb-1`}>2</p>
+                        <p className={`text-sm ${themeClasses.metaText} font-medium`}>Pending Invites</p>
                       </div>
                     </div>
 
@@ -3583,46 +4333,46 @@ export default function BuilderProfilePage() {
                     <div className="mb-6 space-y-4">
                       {/* Search Bar */}
                       <div className="relative">
-                        <Search size={18} className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
+                        <Search size={18} className={`absolute left-4 top-1/2 -translate-y-1/2 ${themeClasses.iconColor}`} />
                         <input
                           type="text"
                           placeholder="Search by name or email..."
-                          className="w-full pl-11 pr-4 py-3 bg-white border border-gray-200 rounded-xl text-sm text-gray-900 focus:outline-none focus:border-gray-300 focus:ring-2 focus:ring-gray-100 transition-all placeholder:text-gray-400"
+                          className={`w-full pl-11 pr-4 py-3 ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-xl text-sm ${themeClasses.inputText} focus:outline-none focus:border-${theme === 'light' ? 'gray-300' : 'zinc-600'} focus:ring-2 ${themeClasses.inputFocusRing} transition-all placeholder:text-gray-400`}
                         />
                       </div>
 
                       {/* Filter Pills */}
                       <div className="flex flex-wrap items-center gap-3">
-                        <span className="text-sm font-medium text-gray-500">Filter by:</span>
+                        <span className={`text-sm font-medium ${themeClasses.metaText}`}>Filter by:</span>
 
                         {/* Role Filters */}
                         <div className="flex flex-wrap gap-2">
-                          <button className="px-4 py-2 bg-gray-900 text-white text-xs font-semibold rounded-full hover:bg-black transition-all">
+                          <button className={`px-4 py-2 text-xs font-semibold rounded-full transition-all ${themeClasses.filterActive}`}>
                             All Roles
                           </button>
-                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all">
+                          <button className={`px-4 py-2 text-xs font-semibold rounded-full transition-all ${themeClasses.filterInactive}`}>
                             Admin
                           </button>
-                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all">
+                          <button className={`px-4 py-2 text-xs font-semibold rounded-full transition-all ${themeClasses.filterInactive}`}>
                             Manager
                           </button>
-                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all">
+                          <button className={`px-4 py-2 text-xs font-semibold rounded-full transition-all ${themeClasses.filterInactive}`}>
                             Member
                           </button>
                         </div>
 
-                        <div className="w-px h-6 bg-gray-200"></div>
+                        <div className={`w-px h-6 ${themeClasses.divider}`}></div>
 
                         {/* Status Filters */}
                         <div className="flex flex-wrap gap-2">
-                          <button className="px-4 py-2 bg-gray-900 text-white text-xs font-semibold rounded-full hover:bg-black transition-all">
+                          <button className={`px-4 py-2 text-xs font-semibold rounded-full transition-all ${themeClasses.filterActive}`}>
                             All Status
                           </button>
-                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all flex items-center gap-1.5">
+                          <button className={`px-4 py-2 text-xs font-semibold rounded-full transition-all flex items-center gap-1.5 ${themeClasses.filterInactive}`}>
                             <div className="w-1.5 h-1.5 rounded-full bg-green-500"></div>
                             Active
                           </button>
-                          <button className="px-4 py-2 bg-white border border-gray-200 text-gray-600 text-xs font-semibold rounded-full hover:border-gray-300 hover:bg-gray-50 transition-all flex items-center gap-1.5">
+                          <button className={`px-4 py-2 text-xs font-semibold rounded-full transition-all flex items-center gap-1.5 ${themeClasses.filterInactive}`}>
                             <div className="w-1.5 h-1.5 rounded-full bg-orange-500"></div>
                             Pending
                           </button>
@@ -3631,30 +4381,30 @@ export default function BuilderProfilePage() {
                     </div>
 
                     {/* Team Members List */}
-                    <div className="bg-white border border-gray-200 rounded-xl divide-y divide-gray-100 mb-8 overflow-hidden">
+                    <div className={`${themeClasses.postCard} rounded-xl divide-y ${theme === 'light' ? 'divide-gray-100' : 'divide-zinc-800'} mb-8 overflow-hidden`}>
                       {/* Owner */}
-                      <div className="p-5 hover:bg-gray-50 transition-colors">
+                      <div className={`p-5 ${themeClasses.hoverBg} transition-colors`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4 flex-1">
                             <div className="relative">
-                              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center shadow-sm">
-                                <span className="text-base font-bold text-gray-700">KG</span>
+                              <div className={`w-14 h-14 rounded-full bg-gradient-to-br ${theme === 'light' ? 'from-gray-100 to-gray-200' : 'from-zinc-800 to-zinc-700'} flex items-center justify-center shadow-sm`}>
+                                <span className={`text-base font-bold ${theme === 'light' ? 'text-gray-700' : 'text-zinc-300'}`}>KG</span>
                               </div>
-                              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                              <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 ${theme === 'light' ? 'border-white' : 'border-zinc-900'} rounded-full`}></div>
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2.5 mb-1.5">
-                                <h3 className="text-base font-semibold text-gray-900">Kelle Gandy</h3>
+                                <h3 className={`text-base font-semibold ${themeClasses.headingText}`}>Kelle Gandy</h3>
                                 <span className="inline-flex items-center px-2.5 py-0.5 bg-gray-900 text-white text-xs font-semibold rounded-md">
                                   Owner
                                 </span>
                               </div>
-                              <p className="text-sm text-gray-600 mb-1">kelle.gandy@perryhomes.com</p>
-                              <p className="text-xs text-gray-400">Full access • Joined Jan 15, 2024</p>
+                              <p className={`text-sm ${themeClasses.bodyText} mb-1`}>kelle.gandy@perryhomes.com</p>
+                              <p className={`text-xs ${themeClasses.metaText}`}>Full access • Joined Jan 15, 2024</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <button className="px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+                            <button className={`px-4 py-2 text-sm font-medium ${theme === 'light' ? 'text-gray-700 hover:text-gray-900 hover:bg-gray-100' : 'text-zinc-300 hover:text-white hover:bg-zinc-800'} rounded-lg transition-colors`}>
                               View Profile
                             </button>
                           </div>
@@ -3662,28 +4412,28 @@ export default function BuilderProfilePage() {
                       </div>
 
                       {/* Admin */}
-                      <div className="p-5 hover:bg-gray-50 transition-colors">
+                      <div className={`p-5 ${themeClasses.hoverBg} transition-colors`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4 flex-1">
                             <div className="relative">
-                              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-blue-50 to-blue-100 flex items-center justify-center shadow-sm">
-                                <span className="text-base font-bold text-blue-700">JD</span>
+                              <div className={`w-14 h-14 rounded-full bg-gradient-to-br ${theme === 'light' ? 'from-blue-50 to-blue-100' : 'from-blue-900/30 to-blue-800/30'} flex items-center justify-center shadow-sm`}>
+                                <span className={`text-base font-bold ${theme === 'light' ? 'text-blue-700' : 'text-blue-400'}`}>JD</span>
                               </div>
-                              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                              <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 ${theme === 'light' ? 'border-white' : 'border-zinc-900'} rounded-full`}></div>
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2.5 mb-1.5">
-                                <h3 className="text-base font-semibold text-gray-900">John Davis</h3>
-                                <span className="inline-flex items-center px-2.5 py-0.5 bg-blue-50 text-blue-700 text-xs font-semibold rounded-md border border-blue-200">
+                                <h3 className={`text-base font-semibold ${themeClasses.headingText}`}>John Davis</h3>
+                                <span className={`inline-flex items-center px-2.5 py-0.5 ${theme === 'light' ? 'bg-blue-50 text-blue-700 border border-blue-200' : 'bg-blue-900/30 text-blue-400 border border-blue-700/50'} text-xs font-semibold rounded-md`}>
                                   Admin
                                 </span>
                               </div>
-                              <p className="text-sm text-gray-600 mb-1">john.davis@perryhomes.com</p>
-                              <p className="text-xs text-gray-400">Can manage team & settings • Joined Feb 3, 2024</p>
+                              <p className={`text-sm ${themeClasses.bodyText} mb-1`}>john.davis@perryhomes.com</p>
+                              <p className={`text-xs ${themeClasses.metaText}`}>Can manage team & settings • Joined Feb 3, 2024</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <button className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                            <button className={`p-2 ${themeClasses.metaText} ${theme === 'light' ? 'hover:text-gray-700 hover:bg-gray-100' : 'hover:text-zinc-300 hover:bg-zinc-800'} rounded-lg transition-colors`}>
                               <MoreHorizontal size={20} />
                             </button>
                           </div>
@@ -3691,28 +4441,28 @@ export default function BuilderProfilePage() {
                       </div>
 
                       {/* Manager */}
-                      <div className="p-5 hover:bg-gray-50 transition-colors">
+                      <div className={`p-5 ${themeClasses.hoverBg} transition-colors`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4 flex-1">
                             <div className="relative">
-                              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-green-50 to-green-100 flex items-center justify-center shadow-sm">
-                                <span className="text-base font-bold text-green-700">SM</span>
+                              <div className={`w-14 h-14 rounded-full bg-gradient-to-br ${theme === 'light' ? 'from-green-50 to-green-100' : 'from-green-900/30 to-green-800/30'} flex items-center justify-center shadow-sm`}>
+                                <span className={`text-base font-bold ${theme === 'light' ? 'text-green-700' : 'text-green-400'}`}>SM</span>
                               </div>
-                              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 border-white rounded-full"></div>
+                              <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500 border-2 ${theme === 'light' ? 'border-white' : 'border-zinc-900'} rounded-full`}></div>
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2.5 mb-1.5">
-                                <h3 className="text-base font-semibold text-gray-900">Sarah Mitchell</h3>
-                                <span className="inline-flex items-center px-2.5 py-0.5 bg-green-50 text-green-700 text-xs font-semibold rounded-md border border-green-200">
+                                <h3 className={`text-base font-semibold ${themeClasses.headingText}`}>Sarah Mitchell</h3>
+                                <span className={`inline-flex items-center px-2.5 py-0.5 ${theme === 'light' ? 'bg-green-50 text-green-700 border border-green-200' : 'bg-green-900/30 text-green-400 border border-green-700/50'} text-xs font-semibold rounded-md`}>
                                   Manager
                                 </span>
                               </div>
-                              <p className="text-sm text-gray-600 mb-1">sarah.mitchell@perryhomes.com</p>
-                              <p className="text-xs text-gray-400">Can create & edit content • Joined Mar 12, 2024</p>
+                              <p className={`text-sm ${themeClasses.bodyText} mb-1`}>sarah.mitchell@perryhomes.com</p>
+                              <p className={`text-xs ${themeClasses.metaText}`}>Can create & edit content • Joined Mar 12, 2024</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <button className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                            <button className={`p-2 ${themeClasses.metaText} ${theme === 'light' ? 'hover:text-gray-700 hover:bg-gray-100' : 'hover:text-zinc-300 hover:bg-zinc-800'} rounded-lg transition-colors`}>
                               <MoreHorizontal size={20} />
                             </button>
                           </div>
@@ -3720,28 +4470,28 @@ export default function BuilderProfilePage() {
                       </div>
 
                       {/* Member */}
-                      <div className="p-5 hover:bg-gray-50 transition-colors">
+                      <div className={`p-5 ${themeClasses.hoverBg} transition-colors`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4 flex-1">
                             <div className="relative">
-                              <div className="w-14 h-14 rounded-full bg-gradient-to-br from-gray-100 to-gray-200 flex items-center justify-center shadow-sm">
-                                <span className="text-base font-bold text-gray-600">MB</span>
+                              <div className={`w-14 h-14 rounded-full bg-gradient-to-br ${theme === 'light' ? 'from-gray-100 to-gray-200' : 'from-zinc-800 to-zinc-700'} flex items-center justify-center shadow-sm`}>
+                                <span className={`text-base font-bold ${theme === 'light' ? 'text-gray-600' : 'text-zinc-400'}`}>MB</span>
                               </div>
-                              <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-gray-400 border-2 border-white rounded-full"></div>
+                              <div className={`absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-gray-400 border-2 ${theme === 'light' ? 'border-white' : 'border-zinc-900'} rounded-full`}></div>
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2.5 mb-1.5">
-                                <h3 className="text-base font-semibold text-gray-900">Mike Brown</h3>
-                                <span className="inline-flex items-center px-2.5 py-0.5 bg-gray-100 text-gray-700 text-xs font-semibold rounded-md border border-gray-200">
+                                <h3 className={`text-base font-semibold ${themeClasses.headingText}`}>Mike Brown</h3>
+                                <span className={`inline-flex items-center px-2.5 py-0.5 ${theme === 'light' ? 'bg-gray-100 text-gray-700 border border-gray-200' : 'bg-zinc-800 text-zinc-300 border border-zinc-700'} text-xs font-semibold rounded-md`}>
                                   Member
                                 </span>
                               </div>
-                              <p className="text-sm text-gray-600 mb-1">mike.brown@perryhomes.com</p>
-                              <p className="text-xs text-gray-400">Can view & comment • Joined Apr 5, 2024</p>
+                              <p className={`text-sm ${themeClasses.bodyText} mb-1`}>mike.brown@perryhomes.com</p>
+                              <p className={`text-xs ${themeClasses.metaText}`}>Can view & comment • Joined Apr 5, 2024</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <button className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors">
+                            <button className={`p-2 ${themeClasses.metaText} ${theme === 'light' ? 'hover:text-gray-700 hover:bg-gray-100' : 'hover:text-zinc-300 hover:bg-zinc-800'} rounded-lg transition-colors`}>
                               <MoreHorizontal size={20} />
                             </button>
                           </div>
@@ -3749,30 +4499,30 @@ export default function BuilderProfilePage() {
                       </div>
 
                       {/* Pending Invitation */}
-                      <div className="p-5 bg-orange-50/50">
+                      <div className={`p-5 ${theme === 'light' ? 'bg-orange-50/50' : 'bg-orange-900/10'}`}>
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-4 flex-1">
                             <div className="relative">
-                              <div className="w-14 h-14 rounded-full bg-orange-100 flex items-center justify-center shadow-sm">
+                              <div className={`w-14 h-14 rounded-full ${theme === 'light' ? 'bg-orange-100' : 'bg-orange-900/30'} flex items-center justify-center shadow-sm`}>
                                 <Mail size={24} className="text-orange-600" />
                               </div>
                             </div>
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center gap-2.5 mb-1.5">
-                                <h3 className="text-base font-semibold text-gray-900">emily.rodriguez@perryhomes.com</h3>
-                                <span className="inline-flex items-center px-2.5 py-0.5 bg-orange-100 text-orange-700 text-xs font-semibold rounded-md border border-orange-200">
+                                <h3 className={`text-base font-semibold ${themeClasses.headingText}`}>emily.rodriguez@perryhomes.com</h3>
+                                <span className={`inline-flex items-center px-2.5 py-0.5 ${theme === 'light' ? 'bg-orange-100 text-orange-700 border border-orange-200' : 'bg-orange-900/30 text-orange-400 border border-orange-700/50'} text-xs font-semibold rounded-md`}>
                                   Pending
                                 </span>
                               </div>
-                              <p className="text-sm text-gray-600 mb-1">Invited as Manager</p>
-                              <p className="text-xs text-gray-400">Invitation sent 2 days ago</p>
+                              <p className={`text-sm ${themeClasses.bodyText} mb-1`}>Invited as Manager</p>
+                              <p className={`text-xs ${themeClasses.metaText}`}>Invitation sent 2 days ago</p>
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
-                            <button className="px-4 py-2 text-sm font-medium text-orange-600 hover:text-orange-700 hover:bg-orange-100 rounded-lg transition-colors">
+                            <button className={`px-4 py-2 text-sm font-medium text-orange-600 ${theme === 'light' ? 'hover:text-orange-700 hover:bg-orange-100' : 'hover:text-orange-400 hover:bg-orange-900/30'} rounded-lg transition-colors`}>
                               Resend
                             </button>
-                            <button className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors">
+                            <button className={`px-4 py-2 text-sm font-medium ${theme === 'light' ? 'text-gray-600 hover:text-gray-900 hover:bg-gray-100' : 'text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800'} rounded-lg transition-colors`}>
                               Revoke
                             </button>
                           </div>
@@ -3781,43 +4531,43 @@ export default function BuilderProfilePage() {
                     </div>
 
                     {/* Roles & Permissions Info */}
-                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-6">
-                      <h3 className="text-sm font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                    <div className={`${themeClasses.cardBg} border ${themeClasses.modalBorder} rounded-lg p-6`}>
+                      <h3 className={`text-sm font-semibold ${themeClasses.headingText} mb-4 flex items-center gap-2`}>
                         <Shield size={16} />
                         Roles & Permissions
                       </h3>
                       <div className="space-y-3">
                         <div className="flex gap-3">
                           <div className="w-20 shrink-0">
-                            <span className="inline-flex items-center px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-medium rounded">
+                            <span className={`inline-flex items-center px-2 py-0.5 ${theme === 'light' ? 'bg-purple-100 text-purple-700' : 'bg-purple-900/30 text-purple-400'} text-xs font-medium rounded`}>
                               Owner
                             </span>
                           </div>
-                          <p className="text-xs text-gray-600">Full access to all features, billing, and team management. Can delete the company profile.</p>
+                          <p className={`text-xs ${themeClasses.bodyText}`}>Full access to all features, billing, and team management. Can delete the company profile.</p>
                         </div>
                         <div className="flex gap-3">
                           <div className="w-20 shrink-0">
-                            <span className="inline-flex items-center px-2 py-0.5 bg-blue-100 text-blue-700 text-xs font-medium rounded">
+                            <span className={`inline-flex items-center px-2 py-0.5 ${theme === 'light' ? 'bg-blue-100 text-blue-700' : 'bg-blue-900/30 text-blue-400'} text-xs font-medium rounded`}>
                               Admin
                             </span>
                           </div>
-                          <p className="text-xs text-gray-600">Can manage team members, edit settings, and access all content. Cannot access billing.</p>
+                          <p className={`text-xs ${themeClasses.bodyText}`}>Can manage team members, edit settings, and access all content. Cannot access billing.</p>
                         </div>
                         <div className="flex gap-3">
                           <div className="w-20 shrink-0">
-                            <span className="inline-flex items-center px-2 py-0.5 bg-green-100 text-green-700 text-xs font-medium rounded">
+                            <span className={`inline-flex items-center px-2 py-0.5 ${theme === 'light' ? 'bg-green-100 text-green-700' : 'bg-green-900/30 text-green-400'} text-xs font-medium rounded`}>
                               Manager
                             </span>
                           </div>
-                          <p className="text-xs text-gray-600">Can create, edit, and publish content. Can manage properties and communities.</p>
+                          <p className={`text-xs ${themeClasses.bodyText}`}>Can create, edit, and publish content. Can manage properties and communities.</p>
                         </div>
                         <div className="flex gap-3">
                           <div className="w-20 shrink-0">
-                            <span className="inline-flex items-center px-2 py-0.5 bg-gray-100 text-gray-700 text-xs font-medium rounded">
+                            <span className={`inline-flex items-center px-2 py-0.5 ${theme === 'light' ? 'bg-gray-100 text-gray-700' : 'bg-zinc-800 text-zinc-300'} text-xs font-medium rounded`}>
                               Member
                             </span>
                           </div>
-                          <p className="text-xs text-gray-600">Can view all content, comment on posts, and interact with the community.</p>
+                          <p className={`text-xs ${themeClasses.bodyText}`}>Can view all content, comment on posts, and interact with the community.</p>
                         </div>
                       </div>
                     </div>
@@ -3827,27 +4577,27 @@ export default function BuilderProfilePage() {
                 {/* Integrations Section */}
                 {activeSettingsTab === 'integrations' && (
                   <div className="max-w-2xl mx-auto">
-                    <h2 className="text-2xl font-semibold text-gray-900 mb-2">Integrations</h2>
-                    <p className="text-sm text-gray-500 mb-8">Coming soon...</p>
+                    <h2 className={`text-2xl font-semibold ${themeClasses.headingText} mb-2`}>Integrations</h2>
+                    <p className={`text-sm ${themeClasses.metaText} mb-8`}>Coming soon...</p>
                   </div>
                 )}
 
                 {/* API Keys Section */}
                 {activeSettingsTab === 'api' && (
                   <div className="max-w-2xl mx-auto">
-                    <h2 className="text-2xl font-semibold text-gray-900 mb-2">API Keys</h2>
-                    <p className="text-sm text-gray-500 mb-8">Coming soon...</p>
+                    <h2 className={`text-2xl font-semibold ${themeClasses.headingText} mb-2`}>API Keys</h2>
+                    <p className={`text-sm ${themeClasses.metaText} mb-8`}>Coming soon...</p>
                   </div>
                 )}
               </div>
             </div>
 
             {/* Modal Footer */}
-            <div className="p-6 border-t border-gray-200 flex items-center justify-end gap-3">
+            <div className={`p-6 border-t ${themeClasses.modalBorder} flex items-center justify-end gap-3`}>
               <button
                 type="button"
                 onClick={() => setShowSettingsModal(false)}
-                className="px-4 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 transition-colors"
+                className={`px-4 py-2 text-sm font-medium ${themeClasses.bodyText} ${theme === 'light' ? 'hover:text-gray-900' : 'hover:text-white'} transition-colors`}
               >
                 Cancel
               </button>
@@ -3866,6 +4616,9 @@ export default function BuilderProfilePage() {
           </div>
         </div>
       )}
+
+      {/* Mobile Bottom Navigation - Shows only on mobile */}
+      <MobileBottomNav user={user} />
     </div>
   );
 }
