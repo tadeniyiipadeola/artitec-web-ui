@@ -7,13 +7,16 @@
  * Mobile (<lg): Mobile container with bottom nav
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { logger, createLogContext } from '@/utils/logger';
 import { DynamicSideNav } from '@/components/DynamicSideNav';
 import ArtitecHeader from '@/components/ArtitecHeader';
 import MobileBottomNav from '@/components/MobileBottomNav';
+import { getCommunityById } from '@/data/communities';
+import { useQuery } from '@tanstack/react-query';
+import { buildersService } from '@/services/api/builders.service';
 import {
   Menu,
   Bell,
@@ -104,16 +107,41 @@ interface BuilderLocation {
   avatar?: string;
 }
 
-// Mock Perry Homes locations - replace with actual API data
-const perryHomesLocations: BuilderLocation[] = [
-  { id: 'BLD-1', name: 'Perry Homes', location: 'Greater Houston Area', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
-  { id: 'BLD-1-DFW', name: 'Perry Homes', location: 'Dallas-Fort Worth', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
-  { id: 'BLD-1-AUS', name: 'Perry Homes', location: 'Austin', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
-  { id: 'BLD-1-SAT', name: 'Perry Homes', location: 'San Antonio', avatar: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?w=100&h=100&fit=crop' },
-];
-
 export default function ModernHomeFeed() {
   const { user, loading, logout } = useAuth();
+
+  // Fetch all builder profiles for the current user
+  const { data: myProfiles = [] } = useQuery({
+    queryKey: ['my-builder-profiles'],
+    queryFn: async () => {
+      try {
+        return await buildersService.getMyBuilderProfiles();
+      } catch (err: any) {
+        console.error('Failed to fetch my builder profiles:', err);
+        return [];
+      }
+    },
+    enabled: !!user && (user?.role === 'sales_rep' || user?.role === 'corporate_management' || user?.role === 'builder'),
+  });
+
+  // Transform profiles for sidebar locations dropdown
+  const builderLocations = useMemo(() => {
+    return myProfiles.map((profile: any) => ({
+      id: profile.builder_id || profile.user_id,
+      name: profile.name || 'Builder',
+      location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
+      avatar: profile.avatar || '/artitec-logo.png',
+    }));
+  }, [myProfiles]);
+
+  // Get managed communities for community admins
+  const managedCommunities = useMemo(() => {
+    if (user?.role === 'community_admin') {
+      const highlands = getCommunityById('CMY-1');
+      return highlands ? [{ id: highlands.id, name: highlands.name, avatar: highlands.avatar }] : [];
+    }
+    return [];
+  }, [user?.role]);
   const router = useRouter();
   const [posts, setPosts] = useState<FeedPost[]>([]);
   const [page, setPage] = useState(0);
@@ -227,11 +255,8 @@ export default function ModernHomeFeed() {
           collapsed={sidebarCollapsed}
           onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
           onLogout={logout}
-          builderLocations={
-            user?.role === 'sales_rep' || user?.role === 'corporate_management'
-              ? perryHomesLocations
-              : undefined
-          }
+          builderLocations={builderLocations}
+          communities={managedCommunities}
         />
 
         {/* Main Content */}
@@ -273,15 +298,15 @@ export default function ModernHomeFeed() {
                 <div className="flex gap-4 overflow-x-auto hide-scrollbar snap-x pb-2">
                   {/* Add Story */}
                   <div className="flex flex-col items-center gap-2 snap-start shrink-0 group cursor-pointer">
-                    <div className="w-[72px] h-[72px] bg-gray-200 rounded-2xl relative flex items-center justify-center p-[2px]">
-                      <div className="w-full h-full bg-gray-50 rounded-[14px] flex items-center justify-center border border-dashed border-gray-300 group-hover:border-gray-400 transition-colors">
-                        <Plus className="w-6 h-6 text-gray-400" />
+                    <div className="w-[72px] h-[72px] bg-gray-200 dark:bg-zinc-800 rounded-2xl relative flex items-center justify-center p-[2px]">
+                      <div className="w-full h-full bg-gray-50 dark:bg-zinc-900 rounded-[14px] flex items-center justify-center border border-dashed border-gray-300 dark:border-zinc-700 group-hover:border-gray-400 dark:group-hover:border-zinc-600 transition-colors">
+                        <Plus className="w-6 h-6 text-gray-400 dark:text-zinc-500" />
                       </div>
-                      <div className="absolute bottom-0 right-0 w-6 h-6 bg-brand-400 rounded-full flex items-center justify-center shadow-lg border-2 border-white">
+                      <div className="absolute bottom-0 right-0 w-6 h-6 bg-brand-400 rounded-full flex items-center justify-center shadow-lg border-2 border-white dark:border-zinc-950">
                         <Plus className="w-3.5 h-3.5 text-brand-950" strokeWidth={3} />
                       </div>
                     </div>
-                    <span className="text-[11px] font-medium text-gray-600">Your Story</span>
+                    <span className="text-[11px] font-medium text-gray-600 dark:text-zinc-400">Your Story</span>
                   </div>
 
                   {/* Stories */}
@@ -301,7 +326,7 @@ export default function ModernHomeFeed() {
                           {!story.seen && <div className="absolute inset-0 bg-black/10"></div>}
                         </div>
                       </div>
-                      <span className={`text-[11px] font-medium ${story.seen ? 'text-gray-400' : 'text-gray-700'}`}>{story.name}</span>
+                      <span className={`text-[11px] font-medium ${story.seen ? 'text-gray-400 dark:text-zinc-500' : 'text-gray-700 dark:text-zinc-300'}`}>{story.name}</span>
                     </div>
                   ))}
                 </div>
@@ -467,30 +492,30 @@ export default function ModernHomeFeed() {
       </div>
 
       {/* MOBILE LAYOUT (below lg) */}
-      <div className="lg:hidden min-h-screen bg-gray-50">
+      <div className="lg:hidden min-h-screen bg-gray-50 dark:bg-zinc-950">
         {/* Mobile App Container */}
-        <div className="w-full h-screen bg-white relative flex flex-col overflow-hidden">
+        <div className="w-full h-screen bg-white dark:bg-zinc-900 relative flex flex-col overflow-hidden">
           {/* Header */}
-          <header className="flex-none px-5 py-4 bg-white/95 backdrop-blur-md z-30 sticky top-0 border-b border-gray-200">
+          <header className="flex-none px-5 py-4 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md z-30 sticky top-0 border-b border-gray-200 dark:border-zinc-800">
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
-                <button className="text-gray-600 hover:text-gray-900 transition-colors">
+                <button className="text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition-colors">
                   <Menu size={24} strokeWidth={1.5} />
                 </button>
-                <h1 className="text-xl font-bold text-gray-900 tracking-tight">Home Feed</h1>
+                <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">Home Feed</h1>
               </div>
               <div className="flex items-center gap-4">
-                <button className="text-gray-600 hover:text-gray-900 transition-colors relative">
+                <button className="text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition-colors relative">
                   <Bell size={20} strokeWidth={1.5} />
                   <span className="absolute top-0 right-0 w-2 h-2 bg-brand-400 rounded-full shadow-[0_0_8px_rgba(245,196,48,0.6)]"></span>
                 </button>
-                <div className="w-8 h-8 rounded-full bg-gray-100 ring-1 ring-gray-200 overflow-hidden">
+                <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-zinc-800 ring-1 ring-gray-200 dark:ring-zinc-700 overflow-hidden">
                   {user?.firstName && user?.lastName ? (
                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-400 to-brand-500 text-brand-950 font-semibold text-sm">
                       {user.firstName[0]}{user.lastName[0]}
                     </div>
                   ) : (
-                    <div className="w-full h-full bg-gray-200"></div>
+                    <div className="w-full h-full bg-gray-200 dark:bg-zinc-700"></div>
                   )}
                 </div>
               </div>
@@ -498,35 +523,35 @@ export default function ModernHomeFeed() {
 
             {/* Search Bar */}
             <div className="relative group">
-              <Search className="absolute left-3 top-2.5 text-gray-400 w-4 h-4 group-focus-within:text-brand-400 transition-colors" />
+              <Search className="absolute left-3 top-2.5 text-gray-400 dark:text-zinc-500 w-4 h-4 group-focus-within:text-brand-400 transition-colors" />
               <input
                 type="text"
                 placeholder="Search projects, builders..."
-                className="w-full bg-gray-100 border border-gray-200 rounded-xl pl-9 pr-10 py-2 text-sm text-gray-900 focus:outline-none focus:border-brand-400 focus:bg-white transition-all placeholder:text-gray-400"
+                className="w-full bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl pl-9 pr-10 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-brand-400 focus:bg-white dark:focus:bg-zinc-700 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
               />
-              <div className="absolute right-2 top-2 flex items-center gap-1 px-1.5 py-0.5 rounded border border-gray-300 bg-white">
-                <Command className="w-3 h-3 text-gray-400" />
-                <span className="text-[10px] font-medium text-gray-500">K</span>
+              <div className="absolute right-2 top-2 flex items-center gap-1 px-1.5 py-0.5 rounded border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700">
+                <Command className="w-3 h-3 text-gray-400 dark:text-zinc-500" />
+                <span className="text-[10px] font-medium text-gray-500 dark:text-zinc-400">K</span>
               </div>
             </div>
           </header>
 
           {/* Main Content */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden relative bg-gray-50 pb-24 scroll-smooth">
+          <main className="flex-1 overflow-y-auto overflow-x-hidden relative bg-gray-50 dark:bg-zinc-950 pb-24 scroll-smooth">
             {/* Stories Section */}
             <div className="pt-5 pb-2">
               <div className="flex gap-4 overflow-x-auto px-5 hide-scrollbar snap-x">
                 {/* Add Story */}
                 <div className="flex flex-col items-center gap-2 snap-start shrink-0 group cursor-pointer">
-                  <div className="w-[72px] h-[72px] bg-gray-200 rounded-2xl relative flex items-center justify-center p-[2px]">
-                    <div className="w-full h-full bg-gray-50 rounded-[14px] flex items-center justify-center border border-dashed border-gray-300 group-hover:border-gray-400 transition-colors">
-                      <Plus className="w-6 h-6 text-gray-400" />
+                  <div className="w-[72px] h-[72px] bg-gray-200 dark:bg-zinc-800 rounded-2xl relative flex items-center justify-center p-[2px]">
+                    <div className="w-full h-full bg-gray-50 dark:bg-zinc-900 rounded-[14px] flex items-center justify-center border border-dashed border-gray-300 dark:border-zinc-700 group-hover:border-gray-400 dark:group-hover:border-zinc-600 transition-colors">
+                      <Plus className="w-6 h-6 text-gray-400 dark:text-zinc-500" />
                     </div>
-                    <div className="absolute bottom-0 right-0 w-6 h-6 bg-brand-400 rounded-full flex items-center justify-center shadow-lg border-2 border-white">
+                    <div className="absolute bottom-0 right-0 w-6 h-6 bg-brand-400 rounded-full flex items-center justify-center shadow-lg border-2 border-white dark:border-zinc-900">
                       <Plus className="w-3.5 h-3.5 text-brand-950" strokeWidth={3} />
                     </div>
                   </div>
-                  <span className="text-[11px] font-medium text-gray-600">Your Story</span>
+                  <span className="text-[11px] font-medium text-gray-600 dark:text-zinc-400">Your Story</span>
                 </div>
 
                 {/* Stories */}
@@ -546,7 +571,7 @@ export default function ModernHomeFeed() {
                         {!story.seen && <div className="absolute inset-0 bg-black/10"></div>}
                       </div>
                     </div>
-                    <span className={`text-[11px] font-medium ${story.seen ? 'text-gray-400' : 'text-gray-700'}`}>{story.name}</span>
+                    <span className={`text-[11px] font-medium ${story.seen ? 'text-gray-400 dark:text-zinc-500' : 'text-gray-700 dark:text-zinc-300'}`}>{story.name}</span>
                   </div>
                 ))}
               </div>

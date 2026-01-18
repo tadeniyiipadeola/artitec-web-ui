@@ -11,12 +11,16 @@
  * - Left sidebar with navigation
  */
 
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
 import { GoogleMap, Marker, useJsApiLoader } from '@react-google-maps/api';
-import ArtitecSideNav from '@/components/ArtitecSideNav';
+import { DynamicSideNav } from '@/components/DynamicSideNav';
 import ArtitecHeader from '@/components/ArtitecHeader';
+import MobileBottomNav from '@/components/MobileBottomNav';
+import { getCommunityById } from '@/data/communities';
+import { useQuery } from '@tanstack/react-query';
+import { buildersService } from '@/services/api/builders.service';
 
 type Category = 'For Sale' | 'For Rent' | 'Sold';
 type SortOption = 'relevance' | 'price_high' | 'price_low' | 'newest' | 'size_large' | 'size_small';
@@ -65,8 +69,48 @@ interface Property {
   priceChange?: number;
 }
 
+interface BuilderLocation {
+  id: string;
+  name: string;
+  location: string;
+  avatar?: string;
+}
+
 export default function ExplorePage() {
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+
+  // Fetch all builder profiles for the current user
+  const { data: myProfiles = [] } = useQuery({
+    queryKey: ['my-builder-profiles'],
+    queryFn: async () => {
+      try {
+        return await buildersService.getMyBuilderProfiles();
+      } catch (err: any) {
+        console.error('Failed to fetch my builder profiles:', err);
+        return [];
+      }
+    },
+    enabled: !!user && (user?.role === 'sales_rep' || user?.role === 'corporate_management' || user?.role === 'builder'),
+  });
+
+  // Transform profiles for sidebar locations dropdown
+  const builderLocations = useMemo(() => {
+    return myProfiles.map((profile: any) => ({
+      id: profile.builder_id || profile.user_id,
+      name: profile.name || 'Builder',
+      location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
+      avatar: profile.avatar || '/artitec-logo.png',
+    }));
+  }, [myProfiles]);
+
+  // Get managed communities for community admins
+  const managedCommunities = useMemo(() => {
+    if (user?.role === 'community_admin') {
+      const highlands = getCommunityById('CMY-1');
+      return highlands ? [{ id: highlands.id, name: highlands.name, avatar: highlands.avatar }] : [];
+    }
+    return [];
+  }, [user?.role]);
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -560,11 +604,15 @@ export default function ExplorePage() {
   return (
     <div className="flex h-screen overflow-hidden bg-white dark:bg-black">
       {/* Dark Sidebar */}
-      <ArtitecSideNav
+      <DynamicSideNav
         user={user}
         activePage="explore"
+        context="platform"
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        onLogout={logout}
+        builderLocations={builderLocations}
+        communities={managedCommunities}
       />
 
       {/* Main Content */}
@@ -658,16 +706,16 @@ export default function ExplorePage() {
             }
           `}</style>
           {/* List View (Left Side) */}
-          <div className={`${showMapOnMobile ? 'hidden lg:block' : 'block'} ${mapFullscreen ? 'hidden' : 'w-full lg:w-[60%] xl:w-[55%]'} flex flex-col h-full bg-white/50 backdrop-blur-sm relative z-10 shadow-xl transition-all duration-300`}>
+          <div className={`${showMapOnMobile ? 'hidden lg:block' : 'block'} ${mapFullscreen ? 'hidden' : 'w-full lg:w-[60%] xl:w-[55%]'} flex flex-col h-full bg-white/50 dark:bg-zinc-900/50 backdrop-blur-sm relative z-10 shadow-xl transition-all duration-300`}>
             {/* Filters Bar */}
-            <div className="sticky top-0 z-20 bg-white/80 backdrop-blur-xl border-b border-gray-200/50 px-4 py-3 flex items-center gap-2 overflow-x-auto scrollbar-hide supports-[backdrop-filter]:bg-white/70">
+            <div className="sticky top-0 z-20 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-xl border-b border-gray-200/50 dark:border-zinc-800/50 px-4 py-3 flex items-center gap-2 overflow-x-auto scrollbar-hide supports-[backdrop-filter]:bg-white/70 dark:supports-[backdrop-filter]:bg-zinc-900/70">
               {/* Type Filter Buttons */}
               <button
                 onClick={() => setSelectedType('all')}
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
                   selectedType === 'all'
-                    ? 'bg-gray-900 text-white hover:bg-gray-800 scale-105 shadow-lg'
-                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
+                    ? 'bg-gray-900 dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-100 scale-105 shadow-lg'
+                    : 'bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:border-gray-400 dark:hover:border-zinc-600 hover:shadow-md active:scale-95'
                 }`}
               >
                 {selectedType === 'all' && (
@@ -682,7 +730,7 @@ export default function ExplorePage() {
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
                   selectedType === 'property'
                     ? 'bg-blue-600 text-white hover:bg-blue-700 scale-105 shadow-lg'
-                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
+                    : 'bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:border-gray-400 dark:hover:border-zinc-600 hover:shadow-md active:scale-95'
                 }`}
               >
                 {selectedType === 'property' && (
@@ -697,7 +745,7 @@ export default function ExplorePage() {
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
                   selectedType === 'builder'
                     ? 'bg-amber-500 text-white hover:bg-amber-600 scale-105 shadow-lg'
-                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
+                    : 'bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:border-gray-400 dark:hover:border-zinc-600 hover:shadow-md active:scale-95'
                 }`}
               >
                 {selectedType === 'builder' && (
@@ -712,7 +760,7 @@ export default function ExplorePage() {
                 className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-medium shadow-sm transition-all duration-300 transform flex-shrink-0 ${
                   selectedType === 'community'
                     ? 'bg-green-500 text-white hover:bg-green-600 scale-105 shadow-lg'
-                    : 'bg-white border border-gray-200 text-gray-700 hover:border-gray-400 hover:shadow-md active:scale-95'
+                    : 'bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 hover:border-gray-400 dark:hover:border-zinc-600 hover:shadow-md active:scale-95'
                 }`}
               >
                 {selectedType === 'community' && (
@@ -725,47 +773,47 @@ export default function ExplorePage() {
               {/* Property-specific filters - only show when Property is selected */}
               {selectedType === 'property' && (
                 <>
-                  <div className="h-6 w-px bg-gray-200 mx-1"></div>
+                  <div className="h-6 w-px bg-gray-200 dark:bg-zinc-700 mx-1"></div>
                   <button
                     onClick={() => setShowFilters(true)}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 rounded-full text-xs font-medium hover:border-gray-300 dark:hover:border-zinc-600 transition flex-shrink-0"
                   >
                     For Sale
-                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="h-3 w-3 text-gray-400 dark:text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </button>
                   <button
                     onClick={() => setShowFilters(true)}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 rounded-full text-xs font-medium hover:border-gray-300 dark:hover:border-zinc-600 transition flex-shrink-0"
                   >
                     Price
-                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="h-3 w-3 text-gray-400 dark:text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </button>
                   <button
                     onClick={() => setShowFilters(true)}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 rounded-full text-xs font-medium hover:border-gray-300 dark:hover:border-zinc-600 transition flex-shrink-0"
                   >
                     Beds & Baths
-                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="h-3 w-3 text-gray-400 dark:text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </button>
                   <button
                     onClick={() => setShowFilters(true)}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 rounded-full text-xs font-medium hover:border-gray-300 dark:hover:border-zinc-600 transition flex-shrink-0"
                   >
                     Home Type
-                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="h-3 w-3 text-gray-400 dark:text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                     </svg>
                   </button>
-                  <div className="h-6 w-px bg-gray-200 mx-2"></div>
+                  <div className="h-6 w-px bg-gray-200 dark:bg-zinc-700 mx-2"></div>
                   <button
                     onClick={() => setShowFilters(true)}
-                    className="flex items-center gap-2 px-3 py-1.5 bg-white border border-gray-200 text-gray-700 rounded-full text-xs font-medium hover:border-gray-300 transition flex-shrink-0 relative"
+                    className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 rounded-full text-xs font-medium hover:border-gray-300 dark:hover:border-zinc-600 transition flex-shrink-0 relative"
                   >
                     More Filters
                     {activeFilterCount > 0 && (
@@ -773,7 +821,7 @@ export default function ExplorePage() {
                         {activeFilterCount}
                       </span>
                     )}
-                    <svg className="h-3 w-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <svg className="h-3 w-3 text-gray-400 dark:text-zinc-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.5 6h9.75M10.5 6a1.5 1.5 0 11-3 0m3 0a1.5 1.5 0 10-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m-9.75 0h9.75" />
                     </svg>
                   </button>
@@ -917,7 +965,7 @@ export default function ExplorePage() {
                             id={`property-${item.id}`}
                             key={item.id}
                             onClick={() => router.push(`/property/${item.id}`)}
-                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 dark:bg-zinc-800 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
                           >
                             {/* Image Carousel */}
                             <div
@@ -1035,7 +1083,7 @@ export default function ExplorePage() {
                           <div
                             key={item.id}
                             onClick={() => router.push(`/profile/profile/builder/${item.id}`)}
-                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 dark:bg-zinc-800 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
                           >
                             <img
                               src={item.imageUrl}
@@ -1079,7 +1127,7 @@ export default function ExplorePage() {
                           <div
                             key={item.id}
                             onClick={() => router.push(`/community/${item.id}`)}
-                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
+                            className="group relative aspect-[4/5] overflow-hidden rounded-2xl bg-gray-100 dark:bg-zinc-800 cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-2xl"
                           >
                             <img
                               src={item.imageUrl}
@@ -1137,7 +1185,7 @@ export default function ExplorePage() {
           </div>
 
           {/* Map View (Right Side - Desktop Only) */}
-          <div className={`${showMapOnMobile ? 'block' : 'hidden lg:block'} ${mapFullscreen ? 'w-full' : 'w-full lg:w-[40%] xl:w-[45%]'} h-full bg-gray-100 relative overflow-hidden border-l border-gray-200 transition-all duration-300`}>
+          <div className={`${showMapOnMobile ? 'block' : 'hidden lg:block'} ${mapFullscreen ? 'w-full' : 'w-full lg:w-[40%] xl:w-[45%]'} h-full bg-gray-100 dark:bg-zinc-900 relative overflow-hidden border-l border-gray-200 dark:border-zinc-800 transition-all duration-300`}>
             {/* Google Map */}
             {isLoaded ? (
               <GoogleMap
@@ -1327,6 +1375,9 @@ export default function ExplorePage() {
           </div>
         </div>
       )}
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav user={user} />
 
     </div>
   );

@@ -25,6 +25,7 @@ import {
 } from 'lucide-react';
 import { TabLink } from '@/components/profile';
 import UserProfileSideNav from '@/components/UserProfileSideNav';
+import MobileBottomNav from '@/components/MobileBottomNav';
 import { usersService } from '@/services/api/users.service';
 import { buildersService } from '@/services/api/builders.service';
 import { corporateProfileService } from '@/services/api/corporate-profile.service';
@@ -1181,6 +1182,9 @@ export default function CorporateManagementProfilePage() {
           )}
           </div>
         </main>
+
+        {/* Mobile Bottom Navigation */}
+        <MobileBottomNav user={user} />
       </div>
     </div>
   );

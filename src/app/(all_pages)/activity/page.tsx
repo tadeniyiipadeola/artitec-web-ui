@@ -12,11 +12,15 @@
  * - Mentions and system notifications
  */
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import ArtitecSideNav from '@/components/ArtitecSideNav';
+import { DynamicSideNav } from '@/components/DynamicSideNav';
 import ArtitecHeader from '@/components/ArtitecHeader';
+import MobileBottomNav from '@/components/MobileBottomNav';
+import { getCommunityById } from '@/data/communities';
+import { useQuery } from '@tanstack/react-query';
+import { buildersService } from '@/services/api/builders.service';
 
 type ActivityType = 'like' | 'comment' | 'follow' | 'property_update' | 'mention' | 'trending' | 'invite';
 type FilterType = 'all' | 'mentions' | 'likes' | 'system';
@@ -47,9 +51,49 @@ interface Activity {
   additionalInfo?: string;
 }
 
+interface BuilderLocation {
+  id: string;
+  name: string;
+  location: string;
+  avatar?: string;
+}
+
 export default function ActivityPage() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+
+  // Fetch all builder profiles for the current user
+  const { data: myProfiles = [] } = useQuery({
+    queryKey: ['my-builder-profiles'],
+    queryFn: async () => {
+      try {
+        return await buildersService.getMyBuilderProfiles();
+      } catch (err: any) {
+        console.error('Failed to fetch my builder profiles:', err);
+        return [];
+      }
+    },
+    enabled: !!user && (user?.role === 'sales_rep' || user?.role === 'corporate_management' || user?.role === 'builder'),
+  });
+
+  // Transform profiles for sidebar locations dropdown
+  const builderLocations = useMemo(() => {
+    return myProfiles.map((profile: any) => ({
+      id: profile.builder_id || profile.user_id,
+      name: profile.name || 'Builder',
+      location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
+      avatar: profile.avatar || '/artitec-logo.png',
+    }));
+  }, [myProfiles]);
+
+  // Get managed communities for community admins
+  const managedCommunities = useMemo(() => {
+    if (user?.role === 'community_admin') {
+      const highlands = getCommunityById('CMY-1');
+      return highlands ? [{ id: highlands.id, name: highlands.name, avatar: highlands.avatar }] : [];
+    }
+    return [];
+  }, [user?.role]);
   const [filter, setFilter] = useState<FilterType>('all');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
@@ -247,11 +291,15 @@ export default function ActivityPage() {
   return (
     <div className="flex h-screen overflow-hidden bg-white dark:bg-black">
       {/* Dark Sidebar */}
-      <ArtitecSideNav
+      <DynamicSideNav
         user={user}
         activePage="activity"
+        context="platform"
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
+        onLogout={logout}
+        builderLocations={builderLocations}
+        communities={managedCommunities}
       />
 
       {/* Main Content */}
@@ -378,25 +426,25 @@ export default function ActivityPage() {
 
                     {/* Avatar with Badge */}
                     <div className="relative shrink-0">
-                      <div className="w-10 h-10 rounded-full border border-white bg-gray-100 overflow-hidden shadow-sm">
+                      <div className="w-10 h-10 rounded-full border border-white dark:border-zinc-800 bg-gray-100 dark:bg-zinc-800 overflow-hidden shadow-sm">
                         {activity.user.avatar ? (
                           <img src={activity.user.avatar} alt={activity.user.name} className="w-full h-full object-cover" />
                         ) : (
                           <div className={`w-full h-full flex items-center justify-center ${
-                            activity.badge?.type === 'trending' ? 'border border-amber-100 bg-amber-50' : 'bg-gray-50 border border-gray-100'
+                            activity.badge?.type === 'trending' ? 'border border-amber-100 dark:border-amber-900 bg-amber-50 dark:bg-amber-900/30' : 'bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700'
                           }`}>
                             {getBadgeIcon(activity.badge?.type || 'system')}
                           </div>
                         )}
                       </div>
                       {activity.badge && activity.user.avatar && (
-                        <div className="absolute -bottom-1 -right-1 p-0.5 bg-white rounded-full">
-                          <div className={`p-1 rounded-full border border-white ${
-                            activity.badge.color === 'rose' ? 'bg-rose-50' :
-                            activity.badge.color === 'blue' ? 'bg-blue-50' :
-                            activity.badge.color === 'violet' ? 'bg-violet-50' :
-                            activity.badge.color === 'emerald' ? 'bg-emerald-50' :
-                            activity.badge.color === 'amber' ? 'bg-amber-50' : 'bg-gray-50'
+                        <div className="absolute -bottom-1 -right-1 p-0.5 bg-white dark:bg-zinc-900 rounded-full">
+                          <div className={`p-1 rounded-full border border-white dark:border-zinc-800 ${
+                            activity.badge.color === 'rose' ? 'bg-rose-50 dark:bg-rose-900/30' :
+                            activity.badge.color === 'blue' ? 'bg-blue-50 dark:bg-blue-900/30' :
+                            activity.badge.color === 'violet' ? 'bg-violet-50 dark:bg-violet-900/30' :
+                            activity.badge.color === 'emerald' ? 'bg-emerald-50 dark:bg-emerald-900/30' :
+                            activity.badge.color === 'amber' ? 'bg-amber-50 dark:bg-amber-900/30' : 'bg-gray-50 dark:bg-zinc-800'
                           }`}>
                             {getBadgeIcon(activity.badge.type)}
                           </div>
@@ -431,8 +479,8 @@ export default function ActivityPage() {
                               }}
                               className={`text-[11px] font-semibold px-3 py-1.5 rounded-md transition-all shadow-sm ${
                                 action.variant === 'primary'
-                                  ? 'bg-gray-900 text-white hover:bg-gray-800'
-                                  : 'border border-gray-200 text-gray-700 bg-white hover:bg-gray-50 hover:border-gray-300'
+                                  ? 'bg-gray-900 dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-100'
+                                  : 'border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-zinc-300 bg-white dark:bg-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-700 hover:border-gray-300 dark:hover:border-zinc-600'
                               }`}
                             >
                               {action.label}
@@ -444,7 +492,7 @@ export default function ActivityPage() {
 
                     {/* Thumbnail */}
                     {activity.thumbnail && (
-                      <div className="shrink-0 h-11 w-11 rounded-lg bg-gray-100 overflow-hidden border border-gray-200">
+                      <div className="shrink-0 h-11 w-11 rounded-lg bg-gray-100 dark:bg-zinc-800 overflow-hidden border border-gray-200 dark:border-zinc-700">
                         <img src={activity.thumbnail} className="w-full h-full object-cover" alt="Post" />
                       </div>
                     )}
@@ -472,25 +520,25 @@ export default function ActivityPage() {
 
                     {/* Avatar with Badge */}
                     <div className="relative shrink-0">
-                      <div className="w-10 h-10 rounded-full border border-white bg-gray-100 overflow-hidden shadow-sm">
+                      <div className="w-10 h-10 rounded-full border border-white dark:border-zinc-800 bg-gray-100 dark:bg-zinc-800 overflow-hidden shadow-sm">
                         {activity.user.avatar ? (
                           <img src={activity.user.avatar} alt={activity.user.name} className="w-full h-full object-cover" />
                         ) : (
                           <div className={`w-full h-full flex items-center justify-center ${
-                            activity.badge?.type === 'trending' ? 'border border-amber-100 bg-amber-50' : 'bg-gray-50 border border-gray-100'
+                            activity.badge?.type === 'trending' ? 'border border-amber-100 dark:border-amber-900 bg-amber-50 dark:bg-amber-900/30' : 'bg-gray-50 dark:bg-zinc-800 border border-gray-100 dark:border-zinc-700'
                           }`}>
                             {getBadgeIcon(activity.badge?.type || 'system')}
                           </div>
                         )}
                       </div>
                       {activity.badge && activity.user.avatar && (
-                        <div className="absolute -bottom-1 -right-1 p-0.5 bg-white rounded-full">
-                          <div className={`p-1 rounded-full border border-white ${
-                            activity.badge.color === 'rose' ? 'bg-rose-50' :
-                            activity.badge.color === 'blue' ? 'bg-blue-50' :
-                            activity.badge.color === 'violet' ? 'bg-violet-50' :
-                            activity.badge.color === 'emerald' ? 'bg-emerald-50' :
-                            activity.badge.color === 'amber' ? 'bg-amber-50' : 'bg-gray-50'
+                        <div className="absolute -bottom-1 -right-1 p-0.5 bg-white dark:bg-zinc-900 rounded-full">
+                          <div className={`p-1 rounded-full border border-white dark:border-zinc-800 ${
+                            activity.badge.color === 'rose' ? 'bg-rose-50 dark:bg-rose-900/30' :
+                            activity.badge.color === 'blue' ? 'bg-blue-50 dark:bg-blue-900/30' :
+                            activity.badge.color === 'violet' ? 'bg-violet-50 dark:bg-violet-900/30' :
+                            activity.badge.color === 'emerald' ? 'bg-emerald-50 dark:bg-emerald-900/30' :
+                            activity.badge.color === 'amber' ? 'bg-amber-50 dark:bg-amber-900/30' : 'bg-gray-50 dark:bg-zinc-800'
                           }`}>
                             {getBadgeIcon(activity.badge.type)}
                           </div>
@@ -505,7 +553,7 @@ export default function ActivityPage() {
                       </p>
 
                       {activity.additionalInfo && activity.type === 'mention' && (
-                        <div className="mt-2 pl-3 border-l-2 border-gray-200 text-[13px] text-gray-500 italic">
+                        <div className="mt-2 pl-3 border-l-2 border-gray-200 dark:border-zinc-700 text-[13px] text-gray-500 dark:text-zinc-400 italic">
                           {activity.additionalInfo}
                         </div>
                       )}
@@ -529,7 +577,7 @@ export default function ActivityPage() {
                                 e.stopPropagation();
                                 action.onClick();
                               }}
-                              className="text-[11px] font-medium text-gray-500 hover:text-gray-900 flex items-center gap-1 transition-colors"
+                              className="text-[11px] font-medium text-gray-500 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white flex items-center gap-1 transition-colors"
                             >
                               <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -543,7 +591,7 @@ export default function ActivityPage() {
 
                     {/* Thumbnail */}
                     {activity.thumbnail && (
-                      <div className="shrink-0 h-11 w-11 rounded-lg bg-gray-100 overflow-hidden border border-gray-200">
+                      <div className="shrink-0 h-11 w-11 rounded-lg bg-gray-100 dark:bg-zinc-800 overflow-hidden border border-gray-200 dark:border-zinc-700">
                         <img src={activity.thumbnail} className="w-full h-full object-cover" alt="Post" />
                       </div>
                     )}
@@ -556,22 +604,22 @@ export default function ActivityPage() {
             {groupedActivities.week.length > 0 && (
               <>
                 <div className="px-4 pt-6 pb-2">
-                  <h3 className="text-[10px] font-bold text-gray-400 uppercase tracking-wider">This Week</h3>
+                  <h3 className="text-[10px] font-bold text-gray-400 dark:text-zinc-500 uppercase tracking-wider">This Week</h3>
                 </div>
                 {groupedActivities.week.map((activity) => (
                   <div
                     key={activity.id}
                     onClick={() => activity.actionUrl && router.push(activity.actionUrl)}
-                    className="group relative flex items-start gap-4 p-4 rounded-xl hover:bg-white/50 transition-all cursor-pointer border border-transparent hover:border-gray-100 opacity-80 hover:opacity-100"
+                    className="group relative flex items-start gap-4 p-4 rounded-xl hover:bg-white/50 dark:hover:bg-zinc-800/50 transition-all cursor-pointer border border-transparent hover:border-gray-100 dark:hover:border-zinc-700 opacity-80 hover:opacity-100"
                   >
                     {/* Timestamp */}
                     <div className="absolute top-4 right-4 flex items-center gap-2">
-                      <span className="text-[10px] text-gray-400 font-medium">{activity.timestamp}</span>
+                      <span className="text-[10px] text-gray-400 dark:text-zinc-500 font-medium">{activity.timestamp}</span>
                     </div>
 
                     {/* Avatar with Badge */}
                     <div className="relative shrink-0">
-                      <div className="w-10 h-10 rounded-full border border-gray-100 bg-gray-50 flex items-center justify-center">
+                      <div className="w-10 h-10 rounded-full border border-gray-100 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 flex items-center justify-center">
                         {activity.user.avatar ? (
                           <img src={activity.user.avatar} alt={activity.user.name} className="w-full h-full object-cover rounded-full" />
                         ) : (
@@ -582,8 +630,8 @@ export default function ActivityPage() {
 
                     {/* Content */}
                     <div className="flex-1 pr-12">
-                      <p className="text-[13px] text-gray-900 leading-snug mb-3">
-                        <span className="font-semibold text-gray-900">{activity.user.name}</span> {activity.message}
+                      <p className="text-[13px] text-gray-900 dark:text-zinc-200 leading-snug mb-3">
+                        <span className="font-semibold text-gray-900 dark:text-white">{activity.user.name}</span> {activity.message}
                       </p>
 
                       {activity.actions && (
@@ -597,8 +645,8 @@ export default function ActivityPage() {
                               }}
                               className={`text-[11px] font-semibold px-3 py-1.5 rounded-md transition-all ${
                                 action.variant === 'primary'
-                                  ? 'bg-gray-900 text-white hover:bg-gray-800 shadow-sm'
-                                  : 'border border-gray-200 text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                                  ? 'bg-gray-900 dark:bg-white text-white dark:text-black hover:bg-gray-800 dark:hover:bg-gray-100 shadow-sm'
+                                  : 'border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-zinc-300 hover:bg-gray-50 dark:hover:bg-zinc-700 hover:text-gray-900 dark:hover:text-white'
                               }`}
                             >
                               {action.label}
@@ -614,7 +662,7 @@ export default function ActivityPage() {
 
             {/* Load More */}
             <div className="p-8 text-center">
-              <button className="text-[11px] text-gray-400 hover:text-gray-900 font-medium transition-colors flex items-center justify-center gap-1 mx-auto">
+              <button className="text-[11px] text-gray-400 dark:text-zinc-500 hover:text-gray-900 dark:hover:text-white font-medium transition-colors flex items-center justify-center gap-1 mx-auto">
                 <svg className="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
                   <path d="M3 3v5h5" />
@@ -650,7 +698,7 @@ export default function ActivityPage() {
                     <div key={community.id} className="group cursor-pointer">
                       <div className="flex items-center justify-between mb-2">
                         <div className="flex items-center gap-3">
-                          <div className="h-10 w-10 rounded-lg bg-gray-100 overflow-hidden shrink-0">
+                          <div className="h-10 w-10 rounded-lg bg-gray-100 dark:bg-zinc-800 overflow-hidden shrink-0">
                             <img src={community.image} alt="" className="h-full w-full object-cover" />
                           </div>
                           <div>
@@ -658,16 +706,16 @@ export default function ActivityPage() {
                             <p className="text-xs text-gray-500 dark:text-zinc-400">{community.location}</p>
                           </div>
                         </div>
-                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${community.growth.startsWith('+') ? 'text-emerald-600 bg-emerald-50' : 'text-gray-500 bg-gray-100'}`}>
+                        <span className={`text-xs font-semibold px-2 py-1 rounded-full ${community.growth.startsWith('+') ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-900/30' : 'text-gray-500 dark:text-zinc-400 bg-gray-100 dark:bg-zinc-800'}`}>
                           {community.growth}
                         </span>
                       </div>
                       {community.metric && (
-                        <div className="bg-gray-50/50 backdrop-blur-sm rounded-lg p-3 border border-gray-100/50">
+                        <div className="bg-gray-50/50 dark:bg-zinc-800/50 backdrop-blur-sm rounded-lg p-3 border border-gray-100/50 dark:border-zinc-700/50">
                           <div className="flex items-end justify-between gap-4">
                             <div>
-                              <p className="text-[10px] text-gray-400 uppercase tracking-wide font-medium">{community.metric.label}</p>
-                              <p className="text-sm font-semibold text-gray-800">{community.metric.value}</p>
+                              <p className="text-[10px] text-gray-400 dark:text-zinc-500 uppercase tracking-wide font-medium">{community.metric.label}</p>
+                              <p className="text-sm font-semibold text-gray-800 dark:text-zinc-200">{community.metric.value}</p>
                             </div>
                             {/* Mini Sparkline */}
                             <svg className="h-6 w-16 text-emerald-500" viewBox="0 0 64 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -729,6 +777,9 @@ export default function ActivityPage() {
           </aside>
         </div>
       </main>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav user={user} />
     </div>
   </div>
   );

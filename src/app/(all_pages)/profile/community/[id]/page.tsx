@@ -73,6 +73,7 @@ import {
 } from 'lucide-react';
 import CommunitySideNav from '@/components/CommunitySideNav';
 import CommunityHeader from './components/CommunityHeader';
+import MobileBottomNav from '@/components/MobileBottomNav';
 
 type Tab = 'feed' | 'about' | 'members' | 'events' | 'media' | 'phases';
 
@@ -3207,7 +3208,7 @@ function ActiveBuildersSection({ builders }: { builders: any[] }) {
           {builders.map((builder) => (
             <Link
               key={builder.id}
-              href={`/profile/profile/builder/${builder.id}`}
+              href={`/profile/builder/${builder.id}`}
               className="group bg-white rounded-xl border border-gray-200 hover:border-brand-400/30 hover:shadow-md transition-all duration-200 overflow-hidden"
             >
               {/* Builder Logo with Gold Ring */}
@@ -3972,6 +3973,9 @@ function MediaCard({ media }: { media: CommunityMedia }) {
           )}
         </div>
       </div>
+
+      {/* Mobile Bottom Navigation */}
+      <MobileBottomNav user={user} />
     </div>
   );
 }

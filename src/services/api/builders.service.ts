@@ -89,6 +89,24 @@ class BuildersService {
 
     return response.json();
   }
+
+  async uploadBuilderCoverPhoto(userId: string, file: File): Promise<{ success: boolean; cover_photo_url: string; message: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+
+    const response = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/profiles/builders/${userId}/upload-cover-photo`, {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.detail || 'Failed to upload cover photo');
+    }
+
+    return response.json();
+  }
 }
 
 export const buildersService = new BuildersService();

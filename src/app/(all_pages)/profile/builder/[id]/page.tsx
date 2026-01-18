@@ -9,6 +9,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { buildersService } from '@/services/api/builders.service';
 import Image from 'next/image';
@@ -276,8 +277,8 @@ export default function BuilderProfilePage() {
   const params = useParams();
   const router = useRouter();
   const { user, adminMode } = useAuth();
+  const { theme, setTheme } = useTheme();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark'>('light');
   const [activeTab, setActiveTab] = useState<Tab>('feed');
   const [customFont, setCustomFont] = useState<{ name: string; url: string } | null>(null);
   const fontInputRef = useRef<HTMLInputElement>(null);
@@ -593,6 +594,12 @@ export default function BuilderProfilePage() {
   const builder = useMemo(() => {
     if (!builderData) return null;
 
+    console.log('🔄 Builder data received:', {
+      cover_photo: builderData.cover_photo,
+      avatar: builderData.avatar,
+      hasBuilderData: !!builderData
+    });
+
     return {
       id: builderData.builder_id || builderData.id,
       user_id: builderData.user_id,
@@ -613,13 +620,15 @@ export default function BuilderProfilePage() {
         followers: mockFollowers.length.toString(),
       },
       coverType: 'images', // Default to images
-      coverImages: [
-        'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2564',
-        'https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=2564',
-        'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
-        'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=2564',
-        'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2564',
-      ],
+      coverImages: builderData.cover_photo
+        ? [builderData.cover_photo]
+        : [
+          'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2564',
+          'https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=2564',
+          'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&w=2564',
+        ],
       coverVideo: null,
       coverVideoType: null,
       avatar: builderData.avatar || '/artitec-logo.png',
@@ -1015,6 +1024,57 @@ export default function BuilderProfilePage() {
     );
   }
 
+  // Access control: Prevent builders from viewing other builders' profiles
+  const isBuilderRole = user?.role === 'builder' || user?.role === 'sales_rep' || user?.role === 'corporate_management';
+  const isOwnProfile = user?.id === builder?.ownerId || user?.public_id === builder?.ownerId;
+
+  if (isBuilderRole && !isOwnProfile && !adminMode) {
+    // Audit log: Record access denial attempt
+    // TODO: Replace console.warn with proper audit logging service
+    console.warn('[SECURITY] Builder profile access denied', {
+      timestamp: new Date().toISOString(),
+      deniedUser: {
+        id: user?.id || user?.public_id,
+        role: user?.role,
+        email: user?.email,
+      },
+      attemptedProfile: {
+        builderId: builder?.id,
+        ownerId: builder?.ownerId,
+      },
+      reason: 'Builder attempting to access another builder\'s profile',
+      userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : 'unknown',
+    });
+
+    return (
+      <div className="flex h-screen items-center justify-center bg-gray-50 dark:bg-zinc-950">
+        <div className="text-center max-w-md mx-auto px-6">
+          <div className="w-16 h-16 bg-amber-100 dark:bg-amber-900/20 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Lock size={32} className="text-amber-600 dark:text-amber-500" />
+          </div>
+          <h2 className="text-xl font-semibold text-gray-900 dark:text-white mb-2">Access Restricted</h2>
+          <p className="text-gray-600 dark:text-zinc-400 mb-6">
+            Builder profiles can only be viewed by their owners. You can only access your own builder profile.
+          </p>
+          <div className="flex gap-3 justify-center">
+            <button
+              onClick={() => router.push('/feed')}
+              className="px-4 py-2 bg-gray-200 dark:bg-zinc-800 text-gray-700 dark:text-zinc-300 rounded-lg hover:bg-gray-300 dark:hover:bg-zinc-700 transition-colors"
+            >
+              Go to Home Feed
+            </button>
+            <button
+              onClick={() => router.push(`/profile/${user?.id || user?.public_id}`)}
+              className="px-4 py-2 bg-brand-500 text-white rounded-lg hover:bg-brand-600 transition-colors"
+            >
+              Go to My Profile
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   // Handle profile image upload
   const handleProfileImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1047,11 +1107,13 @@ export default function BuilderProfilePage() {
   };
 
   // Handle cover image upload
-  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (files) {
+    if (files && files.length > 0) {
       const filesArray = Array.from(files);
       setSelectedCoverFiles(filesArray);
+
+      // Create preview URLs
       const newImages: string[] = [];
       filesArray.forEach((file) => {
         const reader = new FileReader();
@@ -1063,6 +1125,32 @@ export default function BuilderProfilePage() {
         };
         reader.readAsDataURL(file);
       });
+
+      // Upload the first image to the backend
+      if (!builder?.user_id) {
+        console.error('No user_id available for upload');
+        return;
+      }
+
+      const firstFile = filesArray[0];
+
+      try {
+        const result = await buildersService.uploadBuilderCoverPhoto(builder.user_id, firstFile);
+
+        console.log('✅ Cover photo uploaded successfully:', result.cover_photo_url);
+        console.log('🔄 Invalidating query cache for builder-profile:', profileId);
+
+        // Invalidate and refetch the builder profile
+        await queryClient.invalidateQueries({ queryKey: ['builder-profile', profileId] });
+
+        console.log('✅ Query invalidated, React Query should refetch now');
+
+        // Clear selection after successful upload
+        setSelectedCoverFiles([]);
+      } catch (error: any) {
+        console.error('❌ Error uploading cover photo:', error);
+        alert(error.message || 'Failed to upload cover photo');
+      }
     }
   };
 
