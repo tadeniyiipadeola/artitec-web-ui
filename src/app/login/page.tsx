@@ -455,22 +455,27 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full bg-brand-400 hover:bg-brand-500 text-black font-semibold h-12 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg shadow-brand-400/20 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+                  className="w-full relative overflow-hidden bg-brand-400 hover:bg-brand-500 text-black font-semibold h-12 rounded-md text-base transition-all flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(245,196,48,0.2)] hover:shadow-[0_0_30px_rgba(245,196,48,0.3)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6 group"
                 >
-                  {isLoading ? (
-                    <>
-                      <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                      </svg>
-                      Signing in...
-                    </>
-                  ) : (
-                    <>
-                      Sign in
-                      <ArrowRight size={20} />
-                    </>
-                  )}
+                  {/* Animated Gradient Overlay - Only on Hover */}
+                  <div className="absolute inset-y-0 -left-full w-[200%] opacity-0 group-hover:opacity-100 bg-gradient-to-r from-transparent via-white/80 to-transparent group-hover:animate-shimmer-sweep mix-blend-overlay"></div>
+
+                  <span className="relative z-10 flex items-center gap-3">
+                    {isLoading ? (
+                      <>
+                        <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        Signing in...
+                      </>
+                    ) : (
+                      <>
+                        Sign in
+                        <ArrowRight size={20} />
+                      </>
+                    )}
+                  </span>
                 </button>
 
                 {/* Divider */}
@@ -635,22 +640,27 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading || !agreeToTerms || password !== confirmPassword}
-                  className="w-full bg-brand-400 hover:bg-brand-500 text-black font-semibold h-12 rounded-xl text-base transition-all flex items-center justify-center gap-3 shadow-lg shadow-brand-400/20 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6"
+                  className="w-full relative overflow-hidden bg-brand-400 hover:bg-brand-500 text-black font-semibold h-12 rounded-md text-base transition-all flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(245,196,48,0.2)] hover:shadow-[0_0_30px_rgba(245,196,48,0.3)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6 group"
                 >
-                  {isLoading ? (
-                    <>
-                      <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                      </svg>
-                      Creating account...
-                    </>
-                  ) : (
-                    <>
-                      Create account
-                      <ArrowRight size={20} />
-                    </>
-                  )}
+                  {/* Animated Gradient Overlay - Only on Hover */}
+                  <div className="absolute inset-y-0 -left-full w-[200%] opacity-0 group-hover:opacity-100 bg-gradient-to-r from-transparent via-white/80 to-transparent group-hover:animate-shimmer-sweep mix-blend-overlay"></div>
+
+                  <span className="relative z-10 flex items-center gap-3">
+                    {isLoading ? (
+                      <>
+                        <svg className="animate-spin h-5 w-5" fill="none" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                        </svg>
+                        Creating account...
+                      </>
+                    ) : (
+                      <>
+                        Create account
+                        <ArrowRight size={20} />
+                      </>
+                    )}
+                  </span>
                 </button>
 
                 {/* Divider */}
@@ -714,10 +724,38 @@ export default function LoginPage() {
                 </>
               )}
             </p>
+
+            {/* Developer Access Link */}
+            <div className="mt-6 text-center">
+              <Link
+                href="/developer-login"
+                className="inline-flex items-center gap-1.5 text-xs text-zinc-600 dark:text-zinc-500 hover:text-zinc-400 dark:hover:text-zinc-300 transition-colors"
+              >
+                <svg className="w-3 h-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4" />
+                </svg>
+                Developer Access
+              </Link>
+            </div>
           </div>
         </div>
 
       </div>
+
+      <style jsx global>{`
+        @keyframes shimmer-sweep {
+          0% {
+            left: -100%;
+          }
+          100% {
+            left: 100%;
+          }
+        }
+
+        .animate-shimmer-sweep {
+          animation: shimmer-sweep 0.8s ease-out;
+        }
+      `}</style>
     </div>
   );
 }

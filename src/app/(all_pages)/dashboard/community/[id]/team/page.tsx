@@ -65,7 +65,7 @@ export default function TeamManagement() {
 
   const filteredUsers = allUsers.filter((user) =>
     user.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (user.first_name + ' ' + user.last_name).toLowerCase().includes(searchQuery.toLowerCase())
+    (user.firstName + ' ' + user.lastName).toLowerCase().includes(searchQuery.toLowerCase())
   );
 
   const handleAddAdmin = async (userId: string) => {
@@ -201,13 +201,13 @@ export default function TeamManagement() {
                 <div className="flex items-center gap-4 min-w-[30%]">
                   <div className="relative">
                     <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center text-white font-bold text-xs ring-1 ring-gray-100">
-                      {admin.first_name?.charAt(0) || admin.email.charAt(0).toUpperCase()}
+                      {admin.firstName?.charAt(0) || admin.email.charAt(0).toUpperCase()}
                     </div>
                     <div className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-green-500 border-2 border-white rounded-full"></div>
                   </div>
                   <div>
                     <p className="text-sm font-medium text-slate-900 leading-none">
-                      {admin.first_name && admin.last_name ? `${admin.first_name} ${admin.last_name}` : admin.email}
+                      {admin.firstName && admin.lastName ? `${admin.firstName} ${admin.lastName}` : admin.email}
                     </p>
                     <p className="text-[11px] text-gray-400 mt-1 font-light">{admin.email}</p>
                   </div>
@@ -312,11 +312,11 @@ export default function TeamManagement() {
                   >
                     <div className="flex items-center gap-2 flex-1 min-w-0">
                       <div className="w-7 h-7 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white font-bold text-[10px] flex-shrink-0">
-                        {user.first_name?.charAt(0) || user.email.charAt(0).toUpperCase()}
+                        {user.firstName?.charAt(0) || user.email.charAt(0).toUpperCase()}
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-medium text-purple-900 truncate">
-                          {user.first_name && user.last_name ? `${user.first_name} ${user.last_name}` : user.email}
+                          {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email}
                         </p>
                         <p className="text-[10px] text-purple-600 truncate">{user.email}</p>
                       </div>

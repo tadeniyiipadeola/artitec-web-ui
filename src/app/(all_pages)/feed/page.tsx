@@ -27,7 +27,25 @@ import {
   MessageCircle,
   Send,
   Bookmark,
-  MoreHorizontal
+  MoreHorizontal,
+  Camera,
+  X,
+  Upload,
+  Image as ImageIcon,
+  Video,
+  FlipHorizontal,
+  Zap,
+  CheckCircle2,
+  ChevronRight,
+  ImagePlus,
+  ZapOff,
+  Music,
+  Timer,
+  Sparkles,
+  RefreshCcw,
+  ChevronDown,
+  Maximize2,
+  Layers
 } from 'lucide-react';
 import Image from 'next/image';
 
@@ -126,12 +144,27 @@ export default function ModernHomeFeed() {
 
   // Transform profiles for sidebar locations dropdown
   const builderLocations = useMemo(() => {
-    return myProfiles.map((profile: any) => ({
-      id: profile.builder_id || profile.user_id,
-      name: profile.name || 'Builder',
-      location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
-      avatar: profile.avatar || '/artitec-logo.png',
-    }));
+    // Group profiles by company name to ensure consistent logo usage
+    const companyLogos: Record<string, string> = {};
+
+    // First pass: collect company logos (prefer company_logo, fallback to avatar)
+    myProfiles.forEach((profile: any) => {
+      const companyName = profile.name || 'Builder';
+      if (!companyLogos[companyName] && (profile.company_logo || profile.avatar)) {
+        companyLogos[companyName] = profile.company_logo || profile.avatar;
+      }
+    });
+
+    // Second pass: map profiles with consistent company logos
+    return myProfiles.map((profile: any) => {
+      const companyName = profile.name || 'Builder';
+      return {
+        id: profile.builder_id || profile.user_id,
+        name: companyName,
+        location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
+        avatar: companyLogos[companyName] || profile.avatar || '/artitec-logo.png',
+      };
+    });
   }, [myProfiles]);
 
   // Get managed communities for community admins
@@ -147,9 +180,29 @@ export default function ModernHomeFeed() {
   const [page, setPage] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  // Create flow modal states
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showCameraScreen, setShowCameraScreen] = useState(false);
+  const [showGalleryScreen, setShowGalleryScreen] = useState(false);
+
   const observerTarget = useRef<HTMLDivElement>(null);
 
   const pageSize = 5;
+
+  // Close modals with ESC key
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (showCameraScreen) setShowCameraScreen(false);
+        else if (showGalleryScreen) setShowGalleryScreen(false);
+        else if (showCreateModal) setShowCreateModal(false);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showCameraScreen, showGalleryScreen, showCreateModal]);
 
   useEffect(() => {
     const context = createLogContext('ModernHomeFeed', {
@@ -297,7 +350,9 @@ export default function ModernHomeFeed() {
               <div className="mb-6">
                 <div className="flex gap-4 overflow-x-auto hide-scrollbar snap-x pb-2">
                   {/* Add Story */}
-                  <div className="flex flex-col items-center gap-2 snap-start shrink-0 group cursor-pointer">
+                  <div onClick={() => {
+                    setShowCreateModal(true);
+                  }} className="flex flex-col items-center gap-2 snap-start shrink-0 group cursor-pointer">
                     <div className="w-[72px] h-[72px] bg-gray-200 dark:bg-zinc-800 rounded-2xl relative flex items-center justify-center p-[2px]">
                       <div className="w-full h-full bg-gray-50 dark:bg-zinc-900 rounded-[14px] flex items-center justify-center border border-dashed border-gray-300 dark:border-zinc-700 group-hover:border-gray-400 dark:group-hover:border-zinc-600 transition-colors">
                         <Plus className="w-6 h-6 text-gray-400 dark:text-zinc-500" />
@@ -492,119 +547,368 @@ export default function ModernHomeFeed() {
       </div>
 
       {/* MOBILE LAYOUT (below lg) */}
-      <div className="lg:hidden min-h-screen bg-gray-50 dark:bg-zinc-950">
-        {/* Mobile App Container */}
-        <div className="w-full h-screen bg-white dark:bg-zinc-900 relative flex flex-col overflow-hidden">
-          {/* Header */}
-          <header className="flex-none px-5 py-4 bg-white/95 dark:bg-zinc-900/95 backdrop-blur-md z-30 sticky top-0 border-b border-gray-200 dark:border-zinc-800">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center gap-3">
-                <button className="text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition-colors">
-                  <Menu size={24} strokeWidth={1.5} />
-                </button>
-                <h1 className="text-xl font-bold text-gray-900 dark:text-white tracking-tight">Home Feed</h1>
-              </div>
-              <div className="flex items-center gap-4">
-                <button className="text-gray-600 dark:text-zinc-400 hover:text-gray-900 dark:hover:text-white transition-colors relative">
-                  <Bell size={20} strokeWidth={1.5} />
-                  <span className="absolute top-0 right-0 w-2 h-2 bg-brand-400 rounded-full shadow-[0_0_8px_rgba(245,196,48,0.6)]"></span>
-                </button>
-                <div className="w-8 h-8 rounded-full bg-gray-100 dark:bg-zinc-800 ring-1 ring-gray-200 dark:ring-zinc-700 overflow-hidden">
-                  {user?.firstName && user?.lastName ? (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-brand-400 to-brand-500 text-brand-950 font-semibold text-sm">
-                      {user.firstName[0]}{user.lastName[0]}
-                    </div>
-                  ) : (
-                    <div className="w-full h-full bg-gray-200 dark:bg-zinc-700"></div>
-                  )}
+      <div className="lg:hidden flex flex-col h-screen overflow-hidden bg-white dark:bg-black">
+        {/* Header */}
+        <ArtitecHeader settingsHref="/settings/account" showSearch={false}>
+          <div className="flex flex-col gap-0.5 overflow-hidden">
+            <div className="font-franklin text-xl font-bold text-black dark:text-white tracking-tight leading-tight">
+              Home Feed
+            </div>
+          </div>
+        </ArtitecHeader>
+
+        {/* Main Content */}
+        <main className="flex-1 overflow-y-auto overflow-x-hidden relative bg-gray-50 dark:bg-zinc-950 pb-24 scroll-smooth">
+          {/* Stories Section */}
+          <div className="pt-6 pb-4 px-5">
+            <div className="flex gap-4 overflow-x-auto hide-scrollbar snap-x pb-2">
+              {/* Add Story */}
+              <div onClick={() => {
+                setShowCreateModal(true);
+              }} className="flex flex-col items-center gap-2 snap-start shrink-0 group cursor-pointer">
+                <div className="w-[72px] h-[72px] bg-gray-200 dark:bg-zinc-800 rounded-2xl relative flex items-center justify-center p-[2px]">
+                  <div className="w-full h-full bg-gray-50 dark:bg-zinc-900 rounded-[14px] flex items-center justify-center border border-dashed border-gray-300 dark:border-zinc-700 group-hover:border-gray-400 dark:group-hover:border-zinc-600 transition-colors">
+                    <Plus className="w-6 h-6 text-gray-400 dark:text-zinc-500" />
+                  </div>
+                  <div className="absolute bottom-0 right-0 w-6 h-6 bg-brand-400 rounded-full flex items-center justify-center shadow-lg border-2 border-white dark:border-zinc-950">
+                    <Plus className="w-3.5 h-3.5 text-brand-950" strokeWidth={3} />
+                  </div>
                 </div>
+                <span className="text-[11px] font-medium text-gray-600 dark:text-zinc-400">Your Story</span>
               </div>
-            </div>
 
-            {/* Search Bar */}
-            <div className="relative group">
-              <Search className="absolute left-3 top-2.5 text-gray-400 dark:text-zinc-500 w-4 h-4 group-focus-within:text-brand-400 transition-colors" />
-              <input
-                type="text"
-                placeholder="Search projects, builders..."
-                className="w-full bg-gray-100 dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 rounded-xl pl-9 pr-10 py-2 text-sm text-gray-900 dark:text-white focus:outline-none focus:border-brand-400 focus:bg-white dark:focus:bg-zinc-700 transition-all placeholder:text-gray-400 dark:placeholder:text-zinc-500"
-              />
-              <div className="absolute right-2 top-2 flex items-center gap-1 px-1.5 py-0.5 rounded border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700">
-                <Command className="w-3 h-3 text-gray-400 dark:text-zinc-500" />
-                <span className="text-[10px] font-medium text-gray-500 dark:text-zinc-400">K</span>
-              </div>
-            </div>
-          </header>
-
-          {/* Main Content */}
-          <main className="flex-1 overflow-y-auto overflow-x-hidden relative bg-gray-50 dark:bg-zinc-950 pb-24 scroll-smooth">
-            {/* Stories Section */}
-            <div className="pt-5 pb-2">
-              <div className="flex gap-4 overflow-x-auto px-5 hide-scrollbar snap-x">
-                {/* Add Story */}
-                <div className="flex flex-col items-center gap-2 snap-start shrink-0 group cursor-pointer">
-                  <div className="w-[72px] h-[72px] bg-gray-200 dark:bg-zinc-800 rounded-2xl relative flex items-center justify-center p-[2px]">
-                    <div className="w-full h-full bg-gray-50 dark:bg-zinc-900 rounded-[14px] flex items-center justify-center border border-dashed border-gray-300 dark:border-zinc-700 group-hover:border-gray-400 dark:group-hover:border-zinc-600 transition-colors">
-                      <Plus className="w-6 h-6 text-gray-400 dark:text-zinc-500" />
-                    </div>
-                    <div className="absolute bottom-0 right-0 w-6 h-6 bg-brand-400 rounded-full flex items-center justify-center shadow-lg border-2 border-white dark:border-zinc-900">
-                      <Plus className="w-3.5 h-3.5 text-brand-950" strokeWidth={3} />
+              {/* Stories */}
+              {sampleStories.map((story) => (
+                <div key={story.id} className="flex flex-col items-center gap-2 snap-start shrink-0 cursor-pointer">
+                  <div className={`w-[72px] h-[72px] ${story.seen ? 'story-ring-gray' : 'story-ring'} p-[2px]`}>
+                    <div className="w-full h-full rounded-[14px] overflow-hidden relative">
+                      {story.avatarURL && (
+                        <Image
+                          src={story.avatarURL}
+                          alt={story.name}
+                          width={72}
+                          height={72}
+                          className={`w-full h-full object-cover ${story.seen ? 'grayscale' : ''}`}
+                        />
+                      )}
+                      {!story.seen && <div className="absolute inset-0 bg-black/10"></div>}
                     </div>
                   </div>
-                  <span className="text-[11px] font-medium text-gray-600 dark:text-zinc-400">Your Story</span>
+                  <span className={`text-[11px] font-medium ${story.seen ? 'text-gray-400 dark:text-zinc-500' : 'text-gray-700 dark:text-zinc-300'}`}>{story.name}</span>
                 </div>
+              ))}
+            </div>
+          </div>
 
-                {/* Stories */}
-                {sampleStories.map((story) => (
-                  <div key={story.id} className="flex flex-col items-center gap-2 snap-start shrink-0 cursor-pointer">
-                    <div className={`w-[72px] h-[72px] ${story.seen ? 'story-ring-gray' : 'story-ring'} p-[2px]`}>
-                      <div className="w-full h-full rounded-[14px] overflow-hidden relative">
-                        {story.avatarURL && (
-                          <Image
-                            src={story.avatarURL}
-                            alt={story.name}
-                            width={72}
-                            height={72}
-                            className={`w-full h-full object-cover ${story.seen ? 'grayscale' : ''}`}
-                          />
-                        )}
-                        {!story.seen && <div className="absolute inset-0 bg-black/10"></div>}
-                      </div>
-                    </div>
-                    <span className={`text-[11px] font-medium ${story.seen ? 'text-gray-400 dark:text-zinc-500' : 'text-gray-700 dark:text-zinc-300'}`}>{story.name}</span>
-                  </div>
-                ))}
-              </div>
+          {/* Feed Section */}
+          <div className="px-5 py-6">
+            <div className="space-y-6">
+              {posts.map((post, idx) => (
+                <FeedCard
+                  key={post.id}
+                  post={post}
+                  idx={idx}
+                  onLike={() => toggleLike(post.id)}
+                  onSave={() => toggleSave(post.id)}
+                />
+              ))}
             </div>
 
-            {/* Feed Section */}
-            <div className="px-5 py-6">
-              <div className="space-y-6">
-                {posts.map((post, idx) => (
-                  <FeedCard
-                    key={post.id}
-                    post={post}
-                    idx={idx}
-                    onLike={() => toggleLike(post.id)}
-                    onSave={() => toggleSave(post.id)}
-                  />
-                ))}
+            {isLoading && (
+              <div className="flex justify-center py-8">
+                <div className="animate-spin rounded-full h-8 h-8 border-b-2 border-brand-400"></div>
               </div>
+            )}
 
-              {isLoading && (
-                <div className="flex justify-center py-8">
-                  <div className="animate-spin rounded-full h-8 h-8 border-b-2 border-brand-400"></div>
-                </div>
-              )}
+            <div ref={observerTarget} className="h-4" />
+          </div>
+        </main>
 
-              <div ref={observerTarget} className="h-4" />
-            </div>
-          </main>
-
-          {/* Mobile Bottom Navigation */}
-          <MobileBottomNav user={user} />
-        </div>
+        {/* Mobile Bottom Navigation */}
+        <MobileBottomNav user={user} />
       </div>
+
+      {/* CREATE MODAL OVERLAY (Menu) */}
+      {showCreateModal && (
+        <div className="fixed inset-0 z-[60] bg-zinc-950/95 backdrop-blur-xl flex flex-col transition-all duration-300">
+          <div className="flex justify-end p-6 pt-12">
+            <button
+              onClick={() => setShowCreateModal(false)}
+              className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all"
+            >
+              <X className="w-5 h-5" strokeWidth={2} />
+            </button>
+          </div>
+
+          <div className="flex-1 flex flex-col px-6 pb-20 justify-center">
+            <h2 className="text-3xl font-serif italic text-white mb-2 text-center">Create Reel</h2>
+            <p className="text-xs text-zinc-500 text-center mb-10">Share your moments with the world.</p>
+
+            <div className="space-y-4">
+              {/* Camera Option Trigger */}
+              <button
+                onClick={() => {
+                  setShowCreateModal(false);
+                  setShowCameraScreen(true);
+                }}
+                className="w-full h-24 rounded-3xl bg-zinc-900 border border-zinc-800 flex items-center justify-between px-6 group hover:bg-zinc-800 transition-all hover:border-zinc-600 hover:shadow-lg relative overflow-hidden"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-amber-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div className="flex items-center gap-4 relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-black border border-zinc-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <Camera className="w-6 h-6 text-amber-500" strokeWidth={2} />
+                  </div>
+                  <div className="flex flex-col items-start gap-0.5">
+                    <span className="text-sm font-semibold text-white">Record Video</span>
+                    <span className="text-[10px] text-zinc-500">Open Camera</span>
+                  </div>
+                </div>
+                <ChevronRight className="text-zinc-600 group-hover:text-white transition-colors" strokeWidth={2} />
+              </button>
+
+              {/* Upload Option Trigger */}
+              <button
+                onClick={() => {
+                  setShowCreateModal(false);
+                  setShowGalleryScreen(true);
+                }}
+                className="w-full h-24 rounded-3xl bg-zinc-900 border border-zinc-800 flex items-center justify-between px-6 group hover:bg-zinc-800 transition-all hover:border-zinc-600 hover:shadow-lg relative overflow-hidden"
+              >
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
+                <div className="flex items-center gap-4 relative z-10">
+                  <div className="w-12 h-12 rounded-2xl bg-black border border-zinc-700 flex items-center justify-center group-hover:scale-110 transition-transform">
+                    <ImagePlus className="w-6 h-6 text-blue-400" strokeWidth={2} />
+                  </div>
+                  <div className="flex flex-col items-start gap-0.5">
+                    <span className="text-sm font-semibold text-white">Upload Media</span>
+                    <span className="text-[10px] text-zinc-500">Select from Gallery</span>
+                  </div>
+                </div>
+                <ChevronRight className="text-zinc-600 group-hover:text-white transition-colors" strokeWidth={2} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* CAMERA SCREEN */}
+      {showCameraScreen && (
+        <div className="fixed inset-0 z-[70] bg-black flex flex-col">
+          {/* Camera Viewfinder */}
+          <div className="relative flex-1 bg-zinc-900 overflow-hidden rounded-b-3xl">
+            {/* Simulating Camera Feed */}
+            <Image
+              src="https://images.unsplash.com/photo-1516035069371-29a1b244cc32?q=80&w=1000&auto=format&fit=crop"
+              alt="Camera feed"
+              fill
+              className="object-cover opacity-60"
+            />
+            <div className="absolute inset-0 bg-black/20 backdrop-blur-[1px]"></div>
+
+            {/* Top Camera Controls */}
+            <div className="absolute top-0 w-full pt-12 px-6 flex justify-between items-center z-10">
+              <button
+                onClick={() => setShowCameraScreen(false)}
+                className="w-10 h-10 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center text-white border border-white/10"
+              >
+                <X className="w-5 h-5" strokeWidth={2} />
+              </button>
+              <div className="px-3 py-1 rounded-full bg-red-500/20 backdrop-blur-md border border-red-500/30 flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse"></div>
+                <span className="text-[10px] font-semibold text-white tracking-widest">REC</span>
+              </div>
+              <button className="w-10 h-10 rounded-full bg-black/20 backdrop-blur-md flex items-center justify-center text-white border border-white/10">
+                <ZapOff className="w-5 h-5" strokeWidth={2} />
+              </button>
+            </div>
+
+            {/* Grid Lines (Subtle) */}
+            <div className="absolute inset-0 pointer-events-none opacity-20">
+              <div className="w-full h-1/3 border-b border-white"></div>
+              <div className="w-full h-1/3 border-b border-white top-1/3 absolute"></div>
+              <div className="h-full w-1/3 border-r border-white absolute top-0 left-0"></div>
+              <div className="h-full w-1/3 border-r border-white absolute top-0 right-1/3"></div>
+            </div>
+
+            {/* Side Tools */}
+            <div className="absolute right-4 top-1/3 flex flex-col gap-4">
+              <button className="flex flex-col items-center gap-1 group">
+                <div className="w-8 h-8 rounded-full bg-black/40 backdrop-blur flex items-center justify-center text-white group-hover:bg-amber-500 transition-colors">
+                  <Music className="w-4 h-4" strokeWidth={2} />
+                </div>
+                <span className="text-[9px] font-medium text-white shadow-black drop-shadow-md">Sound</span>
+              </button>
+              <button className="flex flex-col items-center gap-1 group">
+                <div className="w-8 h-8 rounded-full bg-black/40 backdrop-blur flex items-center justify-center text-white group-hover:bg-amber-500 transition-colors">
+                  <Timer className="w-4 h-4" strokeWidth={2} />
+                </div>
+                <span className="text-[9px] font-medium text-white shadow-black drop-shadow-md">Timer</span>
+              </button>
+              <button className="flex flex-col items-center gap-1 group">
+                <div className="w-8 h-8 rounded-full bg-black/40 backdrop-blur flex items-center justify-center text-white group-hover:bg-amber-500 transition-colors">
+                  <Sparkles className="w-4 h-4" strokeWidth={2} />
+                </div>
+                <span className="text-[9px] font-medium text-white shadow-black drop-shadow-md">Filters</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Bottom Camera Controls */}
+          <div className="h-32 bg-black px-8 pb-4 pt-6 flex items-center justify-between">
+            <div className="w-10 h-10 rounded-lg bg-zinc-800 border border-zinc-700 overflow-hidden relative cursor-pointer group">
+              <Image
+                src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=100&auto=format&fit=crop"
+                alt="Gallery"
+                fill
+                className="object-cover opacity-60 group-hover:opacity-100 transition-opacity"
+              />
+            </div>
+
+            {/* Shutter Button */}
+            <button className="w-20 h-20 rounded-full border-4 border-white/20 flex items-center justify-center relative group active:scale-95 transition-transform">
+              <div className="w-16 h-16 rounded-full bg-white group-hover:bg-amber-500 transition-colors duration-300"></div>
+            </button>
+
+            <button className="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-400 hover:text-white hover:bg-zinc-800">
+              <RefreshCcw className="w-5 h-5" strokeWidth={2} />
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* GALLERY / UPLOAD SCREEN */}
+      {showGalleryScreen && (
+        <div className="fixed inset-0 z-[70] bg-zinc-950 flex flex-col">
+          {/* Header */}
+          <div className="pt-12 pb-4 px-6 flex items-center justify-between bg-zinc-950 z-20">
+            <button
+              onClick={() => setShowGalleryScreen(false)}
+              className="text-zinc-400 hover:text-white flex items-center gap-1"
+            >
+              <X className="w-5 h-5" strokeWidth={2} />
+              <span className="text-sm font-medium">Cancel</span>
+            </button>
+            <div className="flex items-center gap-1 cursor-pointer">
+              <span className="text-sm font-bold text-white">Recents</span>
+              <ChevronDown className="text-zinc-500 w-3 h-3" strokeWidth={2} />
+            </div>
+            <button className="text-amber-500 hover:text-amber-400 text-sm font-semibold">Next</button>
+          </div>
+
+          {/* Selected Image Preview Area */}
+          <div className="w-full aspect-square bg-zinc-900 relative border-y border-zinc-900">
+            <Image
+              src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=800&auto=format&fit=crop"
+              alt="Selected image"
+              fill
+              className="object-cover"
+            />
+            <button className="absolute bottom-4 left-4 w-8 h-8 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white border border-white/10">
+              <Maximize2 className="w-4 h-4" strokeWidth={2} />
+            </button>
+            <button className="absolute bottom-4 right-4 w-8 h-8 rounded-full bg-black/60 backdrop-blur flex items-center justify-center text-white border border-white/10">
+              <Layers className="w-4 h-4" strokeWidth={2} />
+            </button>
+          </div>
+
+          {/* Scrollable Grid */}
+          <div className="flex-1 overflow-y-auto bg-zinc-950">
+            <div className="grid grid-cols-4 gap-0.5 pb-20">
+              {/* Photo Items */}
+              <div className="aspect-square bg-zinc-900 relative group cursor-pointer opacity-50 hover:opacity-100 transition-opacity">
+                <Image
+                  src="https://images.unsplash.com/photo-1542291026-7eec264c27ff?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+                <div className="absolute inset-0 border-2 border-amber-500 z-10 pointer-events-none"></div>
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1600607686527-6fb886090705?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1520697830682-bbb6e85e2b0b?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1515378960530-7c0da6231fb1?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1534120247760-c44c3e4a62f1?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+                <Video className="absolute top-1 right-1 text-white w-3 h-3" strokeWidth={2} />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1492633423870-43d1cd2775eb?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1531746020798-e6953c6e8e04?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+              <div className="aspect-square bg-zinc-900 cursor-pointer hover:opacity-80 relative">
+                <Image
+                  src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?q=80&w=200&auto=format&fit=crop"
+                  alt="Gallery item"
+                  fill
+                  className="object-cover"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

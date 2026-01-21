@@ -221,6 +221,9 @@ export default function BuyerProfilePage() {
     email: '',
     phone: '',
     bio: '',
+    followers: 0,
+    following: 0,
+    joinedDate: new Date().toISOString(),
     budgetMin: 0,
     budgetMax: 0,
     bedrooms: 3,
@@ -2489,9 +2492,7 @@ function PreferenceItem({
 }
 
 // Mini Home Card Component
-function MiniHomeCard({ home }: { home: SavedHome }) {
-  const { theme } = useTheme();
-
+function MiniHomeCard({ home, theme }: { home: SavedHome; theme: 'light' | 'dark' }) {
   const themeClasses = {
     headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
     metaText: theme === 'light' ? 'text-gray-500' : 'text-gray-400',

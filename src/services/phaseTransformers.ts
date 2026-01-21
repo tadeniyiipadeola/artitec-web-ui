@@ -92,7 +92,7 @@ export function transformLotToBackendCreate(
   phase_id: number;
   community_id: string;
   lot_number: string;
-  status: string;
+  status: 'available' | 'sold' | 'reserved' | 'unavailable' | 'on_hold';
   boundary_coordinates: Array<{ x: number; y: number }>;
   square_footage?: number;
   price?: string;
@@ -127,7 +127,7 @@ export function transformLotToBackendCreate(
  */
 export function transformLotToBackendUpdate(frontendLot: Partial<Lot>): {
   lot_number?: string;
-  status?: string;
+  status?: 'available' | 'sold' | 'reserved' | 'unavailable' | 'on_hold';
   boundary_coordinates?: Array<{ x: number; y: number }>;
   square_footage?: number;
   price?: string;
@@ -210,7 +210,7 @@ export function transformPhaseToFrontend(backendPhase: PhaseBackend): Phase {
 export function transformPhaseToBackendCreate(frontendPhase: Omit<Phase, 'id' | 'lots' | 'stats'>): {
   name: string;
   description?: string;
-  status?: string;
+  status?: 'planning' | 'active' | 'completed' | 'on_hold';
 } {
   return {
     name: frontendPhase.name,

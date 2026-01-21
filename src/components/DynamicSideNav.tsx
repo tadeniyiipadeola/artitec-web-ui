@@ -363,6 +363,11 @@ export function DynamicSideNav({
             {/* Builder Location Switcher */}
             {(
               <div className="mb-6 px-3">
+                {!sidebarCollapsed && (
+                  <p className="text-[11px] font-semibold text-gray-600 uppercase tracking-widest mb-3 pl-2">
+                    {builderLocations.length === 1 ? 'Builder Profile' : 'Builders Profile'}
+                  </p>
+                )}
                 <div className="relative">
                   <button
                     onClick={() => !sidebarCollapsed && setShowSwitcher(!showSwitcher)}
@@ -641,43 +646,117 @@ export function DynamicSideNav({
         {showProfileMenu && !sidebarCollapsed && (
           <div className="absolute bottom-full left-4 right-4 mb-2 bg-[#1a1f2e] border border-gray-700 rounded-lg shadow-xl overflow-hidden">
             <div className="p-2">
-              {/* User's Profile Page */}
+              {/* Profile Section Label */}
+              <div className="px-3 pt-1 pb-2">
+                <p className="text-[10px] font-semibold text-gray-500 uppercase tracking-widest">
+                  My Profile
+                </p>
+              </div>
+
+              {/* About */}
               {user?.id && (
                 <Link
-                  href={`/profile/${user.id}`}
+                  href={
+                    user.role === 'corporate_management'
+                      ? `/profile/corporate-management/${user.id}`
+                      : user.role === 'sales_rep'
+                      ? `/profile/builder/sales-rep/${user.id}`
+                      : `/profile/${user.id}`
+                  }
                   onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors"
+                  className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${
+                    profileActive
+                      ? 'bg-brand-400/20 text-brand-400'
+                      : 'text-gray-300 hover:bg-white/5'
+                  }`}
                 >
-                  <UserCircle size={18} />
-                  <span>Your Profile</span>
+                  <Info size={18} />
+                  <span className="text-sm">About</span>
                 </Link>
               )}
+
+              {/* Experience */}
+              {user?.id && (
+                <Link
+                  href={
+                    user.role === 'corporate_management'
+                      ? `/profile/corporate-management/${user.id}?tab=experience`
+                      : user.role === 'sales_rep'
+                      ? `/profile/builder/sales-rep/${user.id}?tab=experience`
+                      : `/profile/${user.id}?tab=experience`
+                  }
+                  onClick={() => setShowProfileMenu(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
+                >
+                  <Briefcase size={18} />
+                  <span className="text-sm">Experience</span>
+                </Link>
+              )}
+
+              {/* Contact */}
+              {user?.id && (
+                <Link
+                  href={
+                    user.role === 'corporate_management'
+                      ? `/profile/corporate-management/${user.id}?tab=contact`
+                      : user.role === 'sales_rep'
+                      ? `/profile/builder/sales-rep/${user.id}?tab=contact`
+                      : `/profile/${user.id}?tab=contact`
+                  }
+                  onClick={() => setShowProfileMenu(false)}
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
+                >
+                  <Mail size={18} />
+                  <span className="text-sm">Contact</span>
+                </Link>
+              )}
+
+              {/* Messages */}
+              <Link
+                href="/messages"
+                onClick={() => setShowProfileMenu(false)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
+              >
+                <Mail size={18} />
+                <span className="text-sm">Messages</span>
+              </Link>
+
+              {/* Divider */}
+              <div className="my-1 border-t border-gray-700"></div>
 
               {/* Admin Dashboard - only for community_admin */}
               {isAdmin && currentCommunity?.id && (
                 <Link
                   href={`/profile/community/${currentCommunity.id}/admin/dashboard`}
                   onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center gap-3 px-3 py-2.5 rounded-md text-sm text-gray-300 hover:bg-white/5 hover:text-white transition-colors"
+                  className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
                 >
                   <Shield size={18} className="text-brand-400" />
-                  <span>Admin Dashboard</span>
+                  <span className="text-sm">Admin Dashboard</span>
                 </Link>
               )}
 
-              {/* Logout */}
+              {/* Settings */}
+              <Link
+                href="/settings"
+                onClick={() => setShowProfileMenu(false)}
+                className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-300 hover:bg-white/5 transition-colors"
+              >
+                <Settings size={18} />
+                <span className="text-sm">Settings</span>
+              </Link>
+
+              {/* Sign Out */}
               {onLogout && (
                 <button
                   onClick={() => {
                     setShowProfileMenu(false);
                     onLogout();
                   }}
-                  className="flex items-center gap-3 w-full px-3 py-2.5 rounded-md text-sm text-gray-300 hover:bg-white/5 hover:text-red-400 transition-colors"
+                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-red-400 hover:bg-red-500/10 transition-colors"
                 >
-                  <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
-                  </svg>
-                  <span>Logout</span>
+                  <LogOut size={18} />
+                  <span className="text-sm">Sign Out</span>
                 </button>
               )}
             </div>

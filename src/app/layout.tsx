@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Libre_Franklin } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { DeveloperAuthProvider } from "@/contexts/DeveloperAuthContext";
 import { QueryProvider } from "@/contexts/QueryProvider";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 
@@ -45,7 +46,9 @@ export default function RootLayout({
         <ThemeProvider>
           <QueryProvider>
             <AuthProvider>
-              {children}
+              <DeveloperAuthProvider>
+                {children}
+              </DeveloperAuthProvider>
             </AuthProvider>
           </QueryProvider>
         </ThemeProvider>

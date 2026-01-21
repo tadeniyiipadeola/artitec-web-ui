@@ -322,7 +322,7 @@ export default function BuilderFeedPage() {
     <div className="flex h-screen bg-gray-50">
       <ArtitecSideNav
         user={user}
-        currentCommunity={null}
+        currentCommunity={undefined}
         collapsed={sidebarCollapsed}
         onToggleCollapse={() => setSidebarCollapsed(!sidebarCollapsed)}
       />

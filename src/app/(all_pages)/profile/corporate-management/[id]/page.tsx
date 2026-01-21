@@ -1,9 +1,10 @@
 'use client';
 
 import { useState, useEffect, useMemo } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/contexts/AuthContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import Image from 'next/image';
 import {
   MapPin,
@@ -21,7 +22,11 @@ import {
   Save,
   X,
   Plus,
-  Trash2
+  Trash2,
+  Bell,
+  Settings,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react';
 import { TabLink } from '@/components/profile';
 import UserProfileSideNav from '@/components/UserProfileSideNav';
@@ -139,10 +144,36 @@ export default function CorporateManagementProfilePage() {
   const params = useParams();
   const profileId = params.id as string;
   const { user } = useAuth();
+  const { theme, setTheme } = useTheme();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState('about');
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
+
+  // Theme classes
+  const themeClasses = {
+    mainBg: theme === 'light' ? 'bg-white' : 'bg-black',
+    containerBg: theme === 'light' ? 'bg-gray-50' : 'bg-zinc-950',
+    coverGradient: theme === 'light'
+      ? 'bg-gradient-to-t from-gray-50/40 via-gray-50/10 to-transparent'
+      : 'bg-gradient-to-t from-zinc-950/40 via-zinc-950/10 to-transparent',
+    avatarRing: theme === 'light' ? 'bg-white' : 'bg-zinc-950',
+    avatarBg: theme === 'light' ? 'bg-gray-900' : 'bg-zinc-800',
+    headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
+    bodyText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
+    metaText: theme === 'light' ? 'text-gray-500' : 'text-zinc-500',
+    cardBg: theme === 'light' ? 'bg-white border-gray-200' : 'bg-zinc-900/50 border-zinc-800',
+    tabBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-800',
+    tabBg: theme === 'light' ? 'bg-white/95' : 'bg-zinc-950/95',
+    buttonPrimary: theme === 'light'
+      ? 'bg-white hover:bg-gray-50 border-gray-200 text-gray-700'
+      : 'bg-zinc-800 hover:bg-zinc-700 border-zinc-700 text-zinc-200',
+    inputBg: theme === 'light' ? 'bg-white' : 'bg-zinc-900',
+    inputBorder: theme === 'light' ? 'border-gray-200' : 'border-zinc-700',
+    inputText: theme === 'light' ? 'text-gray-900' : 'text-zinc-100',
+  };
 
   // Edit mode states
   const [isEditingBio, setIsEditingBio] = useState(false);
@@ -425,7 +456,7 @@ export default function CorporateManagementProfilePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50 flex">
+    <div className="flex h-screen overflow-hidden bg-white">
       {/* Sidebar Navigation */}
       <UserProfileSideNav
         user={user || {
@@ -449,11 +480,11 @@ export default function CorporateManagementProfilePage() {
       />
 
       {/* Main Content */}
-      <div className="flex-1 flex flex-col min-w-0 bg-gray-50">
-        <main className="flex-1 flex flex-col h-full overflow-hidden bg-white relative">
+      <div className={`flex-1 flex flex-col min-w-0 ${themeClasses.containerBg}`}>
+        <main className={`flex-1 flex flex-col h-full overflow-hidden ${themeClasses.mainBg} relative`}>
           <div className="flex-1 overflow-y-auto">
           {/* Cover Section */}
-          <div className="relative h-96 bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 border-b-2 border-brand-400 overflow-hidden">
+          <div className="relative h-96 bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 border-b-2 border-brand-400 overflow-hidden group">
             {/* Cover Image Carousel */}
             {profile.coverImages.map((image, index) => (
               <div
@@ -472,16 +503,88 @@ export default function CorporateManagementProfilePage() {
               </div>
             ))}
 
+            {/* Carousel Navigation Arrows */}
+            {profile.coverImages && profile.coverImages.length > 1 && (
+              <>
+                <button
+                  onClick={() => setCurrentImageIndex((prev) =>
+                    prev === 0 ? profile.coverImages.length - 1 : prev - 1
+                  )}
+                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                >
+                  <ChevronLeft size={24} />
+                </button>
+                <button
+                  onClick={() => setCurrentImageIndex((prev) =>
+                    prev === profile.coverImages.length - 1 ? 0 : prev + 1
+                  )}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                >
+                  <ChevronRight size={24} />
+                </button>
+              </>
+            )}
+
+            {/* Carousel Dots Indicator */}
+            {profile.coverImages && profile.coverImages.length > 1 && (
+              <div className="absolute bottom-6 left-1/2 -translate-x-1/2 flex gap-2 z-20">
+                {profile.coverImages.map((_: any, index: number) => (
+                  <button
+                    key={index}
+                    onClick={() => setCurrentImageIndex(index)}
+                    className={`transition-all rounded-full pointer-events-auto ${
+                      index === currentImageIndex
+                        ? 'w-8 h-2 bg-white'
+                        : 'w-2 h-2 bg-white/50 hover:bg-white/75'
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Notification and Settings Icons - Top Right */}
+            <div className="absolute top-4 right-4 flex gap-2 z-30 pointer-events-auto">
+              {/* Notification Icon */}
+              <button
+                onClick={() => router.push('/activity')}
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors relative"
+                title="Notifications"
+              >
+                <Bell size={16} />
+                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-black/40" />
+              </button>
+
+              {/* Corporate Management Icon */}
+              {user?.id && (
+                <button
+                  onClick={() => router.push(`/profile/builder/${user.id}`)}
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                  title="Builder Profile"
+                >
+                  <Briefcase size={16} />
+                </button>
+              )}
+
+              {/* Settings Icon */}
+              <button
+                onClick={() => setShowSettingsModal(true)}
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                title="Settings"
+              >
+                <Settings size={16} />
+              </button>
+            </div>
+
             {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-t from-gray-50/40 via-gray-50/10 to-transparent" />
+            <div className={`absolute inset-0 ${themeClasses.coverGradient} pointer-events-none`} />
           </div>
 
           {/* Profile Header */}
-          <div className="max-w-6xl mx-auto px-6 -mt-12">
-            <div className="flex flex-col md:flex-row items-start md:items-end gap-6 mb-6">
+          <div className="max-w-6xl mx-auto px-6 pb-6">
+            <div className="relative -mt-16 lg:-mt-6 mb-6 flex flex-col items-center lg:flex-row lg:items-end gap-6">
               {/* Avatar */}
-              <div className="relative group">
-                <div className="w-36 h-36 rounded-full bg-white p-1 shadow-xl shadow-slate-200/50">
+              <div className="relative group z-20">
+                <div className={`relative w-28 h-28 lg:w-36 lg:h-36 rounded-full ${themeClasses.avatarRing} ring-4 ${theme === 'light' ? 'ring-white' : 'ring-zinc-950'} p-1 shadow-xl shadow-slate-200/50`}>
                   <div className="w-full h-full rounded-full overflow-hidden bg-gray-100 relative">
                     <Image
                       src={profile.avatar}
@@ -492,81 +595,90 @@ export default function CorporateManagementProfilePage() {
                   </div>
                 </div>
                 {profile.isVerified && (
-                  <div className="absolute -bottom-2 right-0 w-12 h-12 bg-white rounded-full flex items-center justify-center shadow-lg">
-                    <CheckCircle className="text-green-600" size={32} fill="currentColor" />
+                  <div
+                    className="absolute bottom-2 right-1 w-6 h-6 lg:w-10 lg:h-10 flex items-center justify-center"
+                    title="Verified"
+                  >
+                    <svg className="w-full h-full text-green-600 drop-shadow-md" fill="currentColor" viewBox="0 0 20 20">
+                      <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zm7.44 5.252a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                    </svg>
                   </div>
                 )}
               </div>
 
               {/* Profile Info */}
-              <div className="flex-1">
-                <h1 className="text-3xl font-bold text-gray-900 tracking-tight mb-1">
-                  {profile.name}
-                </h1>
-                <div className="flex flex-wrap items-center gap-3 text-sm font-medium text-gray-500 mb-4">
-                  <div className="flex items-center gap-1.5">
-                    <Briefcase size={14} />
-                    <span>{profile.title}</span>
+              <div className="flex-1 pb-1">
+                <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
+                  <div className="text-center lg:text-left">
+                    <h1 className={`text-2xl lg:text-3xl font-bold ${themeClasses.headingText} tracking-tight mb-2`}>
+                      {profile.name}
+                    </h1>
+                    <div className="flex flex-col gap-1.5 items-center lg:items-start">
+                      <div className={`flex flex-wrap items-center gap-3 text-sm font-medium ${themeClasses.metaText}`}>
+                        <div className="flex items-center gap-1.5">
+                          <Briefcase size={14} />
+                          <span>{profile.title}</span>
+                        </div>
+                        <div className="w-1 h-1 bg-slate-300 rounded-full" />
+                        <div className="flex items-center gap-1.5">
+                          <Building2 size={14} />
+                          <span>{profile.company}</span>
+                        </div>
+                        <div className="w-1 h-1 bg-slate-300 rounded-full" />
+                        <div className="flex items-center gap-1.5">
+                          <MapPin size={14} />
+                          <span>{profile.location}</span>
+                        </div>
+                      </div>
+                    </div>
                   </div>
-                  <div className="w-1 h-1 bg-slate-300 rounded-full" />
-                  <div className="flex items-center gap-1.5">
-                    <Building2 size={14} />
-                    <span>{profile.company}</span>
-                  </div>
-                  <div className="w-1 h-1 bg-slate-300 rounded-full" />
-                  <div className="flex items-center gap-1.5">
-                    <MapPin size={14} />
-                    <span>{profile.location}</span>
+
+                  {/* Action Buttons */}
+                  <div className="flex items-center justify-center lg:justify-start gap-3">
+                    {isOwnProfile ? (
+                      <>
+                        <button className="px-4 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-gray-700 font-medium text-sm flex items-center gap-2 transition-colors">
+                          <Share2 size={16} />
+                          Share Profile
+                        </button>
+                        <button
+                          onClick={() => setActiveTab('about')}
+                          className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-md font-medium text-sm flex items-center gap-2 transition-colors"
+                        >
+                          <Edit2 size={16} />
+                          Edit Profile
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button className="px-4 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-gray-700 font-medium text-sm flex items-center gap-2 transition-colors">
+                          <Share2 size={16} />
+                          Share
+                        </button>
+                        <button className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-md font-medium text-sm flex items-center gap-2 transition-colors">
+                          <MessageCircle size={16} />
+                          Message
+                        </button>
+                      </>
+                    )}
                   </div>
                 </div>
-              </div>
-
-              {/* Action Buttons */}
-              <div className="flex items-center gap-3 mt-4 md:mt-0">
-                {isOwnProfile ? (
-                  <>
-                    <button className="px-4 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-gray-700 font-medium text-sm flex items-center gap-2 transition-colors">
-                      <Share2 size={16} />
-                      Share Profile
-                    </button>
-                    <button
-                      onClick={() => setActiveTab('about')}
-                      className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-md font-medium text-sm flex items-center gap-2 transition-colors"
-                    >
-                      <Edit2 size={16} />
-                      Edit Profile
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button className="px-4 py-2 bg-white hover:bg-gray-50 border border-gray-200 rounded-md text-gray-700 font-medium text-sm flex items-center gap-2 transition-colors">
-                      <Share2 size={16} />
-                      Share
-                    </button>
-                    <button className="px-4 py-2 bg-gray-900 hover:bg-gray-800 text-white rounded-md font-medium text-sm flex items-center gap-2 transition-colors">
-                      <MessageCircle size={16} />
-                      Message
-                    </button>
-                  </>
-                )}
               </div>
             </div>
           </div>
 
           {/* Tab Navigation */}
-          <div className="border-b border-gray-200 mb-8 sticky top-0 bg-gray-50/95 backdrop-blur z-20">
-            <div className="max-w-6xl mx-auto px-6">
-              <nav className="flex gap-8 overflow-x-auto no-scrollbar">
-                <TabLink active={activeTab === 'about'} onClick={() => setActiveTab('about')}>
-                  About
-                </TabLink>
-                <TabLink active={activeTab === 'experience'} onClick={() => setActiveTab('experience')}>
-                  Experience
-                </TabLink>
-                <TabLink active={activeTab === 'contact'} onClick={() => setActiveTab('contact')}>
-                  Contact
-                </TabLink>
-              </nav>
+          <div className={`border-b ${themeClasses.tabBorder} mb-8 sticky top-0 ${themeClasses.tabBg} backdrop-blur z-20 max-w-6xl mx-auto px-6`}>
+            <div className="flex items-center gap-8 overflow-x-auto no-scrollbar">
+              <TabLink active={activeTab === 'about'} onClick={() => setActiveTab('about')} theme={theme}>
+                About
+              </TabLink>
+              <TabLink active={activeTab === 'experience'} onClick={() => setActiveTab('experience')} theme={theme}>
+                Experience
+              </TabLink>
+              <TabLink active={activeTab === 'contact'} onClick={() => setActiveTab('contact')} theme={theme}>
+                Contact
+              </TabLink>
             </div>
           </div>
 
@@ -577,9 +689,9 @@ export default function CorporateManagementProfilePage() {
                 {/* Main Content */}
                 <div className="lg:col-span-2 space-y-6">
                   {/* Bio */}
-                  <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                  <div className={`rounded-2xl border p-6 shadow-sm ${themeClasses.cardBg}`}>
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-lg font-bold text-gray-900">About</h2>
+                      <h2 className={`text-lg font-bold ${themeClasses.headingText}`}>About</h2>
                       {isOwnProfile && !isEditingBio && (
                         <button
                           onClick={() => setIsEditingBio(true)}
@@ -622,9 +734,9 @@ export default function CorporateManagementProfilePage() {
                   </div>
 
                   {/* Achievements */}
-                  <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                  <div className={`rounded-2xl border p-6 shadow-sm ${themeClasses.cardBg}`}>
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-lg font-bold text-gray-900 flex items-center gap-2">
+                      <h2 className={`text-lg font-bold ${themeClasses.headingText} flex items-center gap-2`}>
                         <Award size={20} className="text-yellow-500" />
                         Key Achievements
                       </h2>
@@ -703,9 +815,9 @@ export default function CorporateManagementProfilePage() {
                   </div>
 
                   {/* Education */}
-                  <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                  <div className={`rounded-2xl border p-6 shadow-sm ${themeClasses.cardBg}`}>
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-lg font-bold text-gray-900">Education</h2>
+                      <h2 className={`text-lg font-bold ${themeClasses.headingText}`}>Education</h2>
                       {isOwnProfile && !isEditingEducation && (
                         <button
                           onClick={() => setIsEditingEducation(true)}
@@ -797,9 +909,9 @@ export default function CorporateManagementProfilePage() {
                 {/* Sidebar */}
                 <div className="space-y-6">
                   {/* Expertise */}
-                  <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                  <div className={`rounded-2xl border p-6 shadow-sm ${themeClasses.cardBg}`}>
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="font-bold text-gray-900">Areas of Expertise</h3>
+                      <h3 className={`font-bold ${themeClasses.headingText}`}>Areas of Expertise</h3>
                       {isOwnProfile && !isEditingExpertise && (
                         <button
                           onClick={() => setIsEditingExpertise(true)}
@@ -880,8 +992,8 @@ export default function CorporateManagementProfilePage() {
                   </div>
 
                   {/* Quick Info */}
-                  <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-                    <h3 className="font-bold text-gray-900 mb-4">Details</h3>
+                  <div className={`rounded-2xl border p-6 shadow-sm ${themeClasses.cardBg}`}>
+                    <h3 className={`font-bold ${themeClasses.headingText} mb-4`}>Details</h3>
                     <div className="space-y-3">
                       <div className="flex items-start gap-3">
                         <Building2 size={16} className="text-gray-400 mt-0.5" />
@@ -909,7 +1021,7 @@ export default function CorporateManagementProfilePage() {
 
                   {/* Social Links */}
                   {profile.linkedin && (
-                    <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
+                    <div className={`rounded-2xl border p-6 shadow-sm ${themeClasses.cardBg}`}>
                       <a
                         href={profile.linkedin}
                         target="_blank"
@@ -928,39 +1040,39 @@ export default function CorporateManagementProfilePage() {
 
           {activeTab === 'experience' && (
             <div className="max-w-6xl mx-auto px-6 pb-12">
-              <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
-                <h2 className="text-2xl font-bold text-gray-900 mb-6">Professional Experience</h2>
+              <div className={`rounded-2xl border p-8 shadow-sm ${themeClasses.cardBg}`}>
+                <h2 className={`text-2xl font-bold ${themeClasses.headingText} mb-6`}>Professional Experience</h2>
 
                 <div className="space-y-8">
                   <div className="border-l-4 border-brand-400 pl-6">
                     <div className="flex items-start justify-between mb-2">
                       <div>
-                        <h3 className="text-lg font-bold text-gray-900">{profile.title}</h3>
-                        <p className="text-gray-600 font-medium">{profile.company}</p>
+                        <h3 className={`text-lg font-bold ${themeClasses.headingText}`}>{profile.title}</h3>
+                        <p className={`${themeClasses.bodyText} font-medium`}>{profile.company}</p>
                       </div>
-                      <span className="text-sm text-gray-500">{profile.joinedDate} - Present</span>
+                      <span className={`text-sm ${themeClasses.metaText}`}>{profile.joinedDate} - Present</span>
                     </div>
-                    <p className="text-gray-700 mt-3 leading-relaxed">
+                    <p className={`${themeClasses.bodyText} mt-3 leading-relaxed`}>
                       Leading corporate operations and strategic initiatives for one of Texas's premier home builders.
                       Responsible for operational excellence, team development, and cross-functional collaboration across
                       multiple departments and communities.
                     </p>
                     <div className="mt-4">
-                      <h4 className="font-semibold text-gray-900 mb-2">Key Responsibilities:</h4>
+                      <h4 className={`font-semibold ${themeClasses.headingText} mb-2`}>Key Responsibilities:</h4>
                       <ul className="space-y-2">
-                        <li className="flex items-start gap-2 text-gray-700">
+                        <li className={`flex items-start gap-2 ${themeClasses.bodyText}`}>
                           <CheckCircle size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
                           <span>Strategic planning and execution of corporate initiatives</span>
                         </li>
-                        <li className="flex items-start gap-2 text-gray-700">
+                        <li className={`flex items-start gap-2 ${themeClasses.bodyText}`}>
                           <CheckCircle size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
                           <span>Operations management across multiple business units</span>
                         </li>
-                        <li className="flex items-start gap-2 text-gray-700">
+                        <li className={`flex items-start gap-2 ${themeClasses.bodyText}`}>
                           <CheckCircle size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
                           <span>Team leadership and professional development</span>
                         </li>
-                        <li className="flex items-start gap-2 text-gray-700">
+                        <li className={`flex items-start gap-2 ${themeClasses.bodyText}`}>
                           <CheckCircle size={16} className="text-green-600 mt-0.5 flex-shrink-0" />
                           <span>Process optimization and efficiency improvements</span>
                         </li>
@@ -976,9 +1088,9 @@ export default function CorporateManagementProfilePage() {
             <div className="max-w-6xl mx-auto px-6 pb-12">
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 {/* Contact Information */}
-                <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
+                <div className={`rounded-2xl border p-8 shadow-sm ${themeClasses.cardBg}`}>
                   <div className="flex items-center justify-between mb-6">
-                    <h2 className="text-2xl font-bold text-gray-900">Contact Information</h2>
+                    <h2 className={`text-2xl font-bold ${themeClasses.headingText}`}>Contact Information</h2>
                     {isOwnProfile && !isEditingContact && (
                       <button
                         onClick={() => setIsEditingContact(true)}
@@ -1129,8 +1241,8 @@ export default function CorporateManagementProfilePage() {
                 </div>
 
                 {/* Contact Form */}
-                <div className="bg-white rounded-2xl border border-gray-200 p-8 shadow-sm">
-                  <h2 className="text-2xl font-bold text-gray-900 mb-6">Send a Message</h2>
+                <div className={`rounded-2xl border p-8 shadow-sm ${themeClasses.cardBg}`}>
+                  <h2 className={`text-2xl font-bold ${themeClasses.headingText} mb-6`}>Send a Message</h2>
 
                   <form className="space-y-4">
                     <div>
@@ -1182,10 +1294,10 @@ export default function CorporateManagementProfilePage() {
           )}
           </div>
         </main>
-
-        {/* Mobile Bottom Navigation */}
-        <MobileBottomNav user={user} />
       </div>
+
+      {/* Mobile Bottom Navigation - Shows only on mobile */}
+      <MobileBottomNav user={user} />
     </div>
   );
 }

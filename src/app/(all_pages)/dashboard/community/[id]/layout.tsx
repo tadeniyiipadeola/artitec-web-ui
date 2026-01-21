@@ -267,15 +267,15 @@ export default function CommunityAdminLayout({
                   {user.avatar ? (
                     <Image
                       src={user.avatar}
-                      alt={user.first_name || user.email || 'User'}
+                      alt={user.firstName || user.email || 'User'}
                       width={40}
                       height={40}
                       className="w-full h-full object-cover"
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-black font-semibold text-sm">
-                      {user.first_name?.charAt(0)?.toUpperCase() || user.email?.charAt(0).toUpperCase()}
-                      {user.last_name?.charAt(0)?.toUpperCase() || ''}
+                      {user.firstName?.charAt(0)?.toUpperCase() || user.email?.charAt(0).toUpperCase()}
+                      {user.lastName?.charAt(0)?.toUpperCase() || ''}
                     </div>
                   )}
                 </div>
@@ -283,7 +283,7 @@ export default function CommunityAdminLayout({
               {!sidebarCollapsed && (
                 <div className="flex flex-col overflow-hidden flex-1 min-w-0">
                   <span className="text-sm font-semibold text-white truncate">
-                    {user.first_name && user.last_name ? `${user.first_name} ${user.last_name}` : user.email}
+                    {user.firstName && user.lastName ? `${user.firstName} ${user.lastName}` : user.email}
                   </span>
                   <span className="text-xs text-gray-500 truncate">Community Admin</span>
                 </div>

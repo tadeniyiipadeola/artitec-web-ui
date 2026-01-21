@@ -8,7 +8,8 @@ import { User } from '@/types/api';
 type MemberStatus = 'active' | 'pending' | 'inactive';
 type MemberRole = 'member' | 'moderator' | 'admin';
 
-interface ExtendedMember extends User {
+interface ExtendedMember extends Omit<User, 'role'> {
+  role: MemberRole;
   status?: MemberStatus;
   joined_date?: string;
   last_active?: string;
@@ -23,6 +24,12 @@ interface ImportedEmail {
   lastName?: string;
   isValid: boolean;
 }
+
+// Helper function to convert UserRole to MemberRole
+const userRoleToMemberRole = (userRole: string): MemberRole => {
+  if (userRole === 'community_admin' || userRole === 'admin') return 'admin';
+  return 'member';
+};
 
 export default function MembersPage() {
   const params = useParams();
@@ -52,6 +59,7 @@ export default function MembersPage() {
       // Extend members with mock data for demonstration
       const extendedMembers: ExtendedMember[] = data.map((member, idx) => ({
         ...member,
+        role: userRoleToMemberRole(member.role),
         status: idx < 2 ? 'pending' : 'active',
         joined_date: new Date(Date.now() - Math.random() * 365 * 24 * 60 * 60 * 1000).toISOString(),
         last_active: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString(),
@@ -68,14 +76,14 @@ export default function MembersPage() {
 
   const filteredMembers = members.filter(member => {
     const matchesSearch =
-      member.first_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      member.last_name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      member.firstName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      member.lastName?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       member.email.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesTab =
       activeTab === 'all' ? member.status !== 'pending' :
       activeTab === 'pending' ? member.status === 'pending' :
-      activeTab === 'moderators' ? member.role === 'moderator' || member.role === 'community_admin' :
+      activeTab === 'moderators' ? member.role === 'admin' :
       true;
 
     return matchesSearch && matchesTab;
@@ -126,7 +134,7 @@ export default function MembersPage() {
   };
 
   const pendingCount = members.filter(m => m.status === 'pending').length;
-  const moderatorCount = members.filter(m => m.role === 'moderator' || m.role === 'community_admin').length;
+  const moderatorCount = members.filter(m => m.role === 'admin').length;
 
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -489,13 +497,13 @@ export default function MembersPage() {
                       <div className="flex items-center gap-3">
                         <div className="h-10 w-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0">
                           <span className="text-sm font-bold text-white">
-                            {(member.first_name?.[0] || member.email[0]).toUpperCase()}
+                            {(member.firstName?.[0] || member.email[0]).toUpperCase()}
                           </span>
                         </div>
                         <div className="flex flex-col min-w-0">
                           <span className="text-sm font-medium text-gray-900 truncate">
-                            {member.first_name && member.last_name
-                              ? `${member.first_name} ${member.last_name}`
+                            {member.firstName && member.lastName
+                              ? `${member.firstName} ${member.lastName}`
                               : member.email}
                           </span>
                           <span className="text-xs text-gray-500 truncate">{member.email}</span>

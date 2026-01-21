@@ -9,11 +9,10 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/AuthContext';
-import { useEffect } from 'react';
-import { CommunityDataProvider } from '../admin/context/CommunityDataContext';
-import MessagesPageContent from '../admin/messages/page';
+import { useEffect, useState } from 'react';
+import { CommunityDataProvider } from '../../../../dashboard/community/[id]/context/CommunityDataContext';
+import MessagesPageContent from '../../../../dashboard/community/[id]/messages/page';
 import CommunitySideNav from '@/components/CommunitySideNav';
-import { useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 

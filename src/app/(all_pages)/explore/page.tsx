@@ -95,12 +95,27 @@ export default function ExplorePage() {
 
   // Transform profiles for sidebar locations dropdown
   const builderLocations = useMemo(() => {
-    return myProfiles.map((profile: any) => ({
-      id: profile.builder_id || profile.user_id,
-      name: profile.name || 'Builder',
-      location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
-      avatar: profile.avatar || '/artitec-logo.png',
-    }));
+    // Group profiles by company name to ensure consistent logo usage
+    const companyLogos: Record<string, string> = {};
+
+    // First pass: collect company logos (prefer company_logo, fallback to avatar)
+    myProfiles.forEach((profile: any) => {
+      const companyName = profile.name || 'Builder';
+      if (!companyLogos[companyName] && (profile.company_logo || profile.avatar)) {
+        companyLogos[companyName] = profile.company_logo || profile.avatar;
+      }
+    });
+
+    // Second pass: map profiles with consistent company logos
+    return myProfiles.map((profile: any) => {
+      const companyName = profile.name || 'Builder';
+      return {
+        id: profile.builder_id || profile.user_id,
+        name: companyName,
+        location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
+        avatar: companyLogos[companyName] || profile.avatar || '/artitec-logo.png',
+      };
+    });
   }, [myProfiles]);
 
   // Get managed communities for community admins
@@ -497,14 +512,14 @@ export default function ExplorePage() {
       }
     }
 
-    if (filters.minPrice && property.price < filters.minPrice) return false;
-    if (filters.maxPrice && property.price > filters.maxPrice) return false;
-    if (filters.minBeds && property.bedrooms < filters.minBeds) return false;
-    if (filters.maxBeds && property.bedrooms > filters.maxBeds) return false;
-    if (filters.minBaths && property.bathrooms < filters.minBaths) return false;
-    if (filters.maxBaths && property.bathrooms > filters.maxBaths) return false;
-    if (filters.minSqft && property.squareFeet < filters.minSqft) return false;
-    if (filters.maxSqft && property.squareFeet > filters.maxSqft) return false;
+    if (filters.minPrice && property.price != null && property.price < filters.minPrice) return false;
+    if (filters.maxPrice && property.price != null && property.price > filters.maxPrice) return false;
+    if (filters.minBeds && property.bedrooms != null && property.bedrooms < filters.minBeds) return false;
+    if (filters.maxBeds && property.bedrooms != null && property.bedrooms > filters.maxBeds) return false;
+    if (filters.minBaths && property.bathrooms != null && property.bathrooms < filters.minBaths) return false;
+    if (filters.maxBaths && property.bathrooms != null && property.bathrooms > filters.maxBaths) return false;
+    if (filters.minSqft && property.squareFeet != null && property.squareFeet < filters.minSqft) return false;
+    if (filters.maxSqft && property.squareFeet != null && property.squareFeet > filters.maxSqft) return false;
 
     return true;
   });

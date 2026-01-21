@@ -73,7 +73,7 @@ export default function MobileBottomNav({ user }: MobileBottomNavProps) {
         </Link>
 
         {/* Profile */}
-        <Link href={user?.id ? `/profile/${user.id}` : '/profile'} className="flex flex-col items-center gap-1 w-14 group">
+        <Link href={user?.id ? `/profile/builder/${user.id}` : '/profile/builder'} className="flex flex-col items-center gap-1 w-14 group">
           <div className={`relative p-1.5 rounded-xl transition-all duration-300 group-hover:scale-105 ${
             pathname?.startsWith('/profile')
               ? 'bg-zinc-800/50 text-brand-400 shadow-[0_0_15px_-3px_rgba(245,196,48,0.3)] border border-brand-500/20'

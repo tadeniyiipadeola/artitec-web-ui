@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { dashboardService, AdminDashboardStats, AdminQuickStats, AdminActivity, AdminSystemStatus } from '@/services/dashboard.service';
 
 export default function AdminHomefeedPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [platformStats, setPlatformStats] = useState<AdminDashboardStats | null>(null);
+  const [quickStats, setQuickStats] = useState<AdminQuickStats | null>(null);
+  const [recentActivity, setRecentActivity] = useState<AdminActivity[]>([]);
+  const [systemStatus, setSystemStatus] = useState<AdminSystemStatus | null>(null);
 
   useEffect(() => {
     if (!loading && (!user || user.role !== 'admin')) {
@@ -15,7 +21,35 @@ export default function AdminHomefeedPage() {
     }
   }, [user, loading, router]);
 
-  if (loading || !user) {
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      if (!user) return;
+
+      try {
+        const [stats, quick, activity, status] = await Promise.all([
+          dashboardService.getAdminDashboardStats(),
+          dashboardService.getAdminQuickStats(),
+          dashboardService.getAdminRecentActivity(),
+          dashboardService.getAdminSystemStatus(),
+        ]);
+
+        setPlatformStats(stats);
+        setQuickStats(quick);
+        setRecentActivity(activity);
+        setSystemStatus(status);
+      } catch (error) {
+        console.error('Failed to fetch dashboard data:', error);
+      } finally {
+        setDashboardLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchDashboardData();
+    }
+  }, [user]);
+
+  if (loading || !user || dashboardLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gold-mid/5 to-gold-mid/10">
         <div className="text-center">
@@ -28,27 +62,20 @@ export default function AdminHomefeedPage() {
     );
   }
 
-  // Mock platform statistics
-  const platformStats = [
-    { label: 'Total Users', value: '12,458', change: '+284 this week', color: 'blue' },
-    { label: 'Active Listings', value: '3,247', change: '+156 this month', color: 'green' },
-    { label: 'Total Builders', value: '842', change: '+23 verified', color: 'purple' },
-    { label: 'Communities', value: '234', change: '189 active', color: 'gold-mid' },
-  ];
+  // Format platform stats for display
+  const platformStatsDisplay = platformStats ? [
+    { label: 'Total Users', value: platformStats.totalUsers.toLocaleString(), change: platformStats.usersChange, color: 'blue' },
+    { label: 'Active Listings', value: platformStats.activeListings.toLocaleString(), change: platformStats.listingsChange, color: 'green' },
+    { label: 'Total Builders', value: platformStats.totalBuilders.toLocaleString(), change: platformStats.buildersChange, color: 'purple' },
+    { label: 'Communities', value: platformStats.communities.toString(), change: platformStats.communitiesChange, color: 'gold-mid' },
+  ] : [];
 
-  const recentActivity = [
-    { type: 'user', action: 'New builder registered', name: 'Perry Homes', time: '5 min ago' },
-    { type: 'listing', action: 'Property listing approved', name: 'Oakwood Estates #45', time: '12 min ago' },
-    { type: 'report', action: 'Report submitted', name: 'User content review', time: '1 hour ago' },
-    { type: 'payment', action: 'Payment received', name: 'Premium subscription', time: '2 hours ago' },
-  ];
-
-  const quickStats = [
-    { label: 'Revenue Today', value: '$12,450', icon: '💰' },
-    { label: 'Active Sessions', value: '1,284', icon: '👥' },
-    { label: 'Pending Reviews', value: '47', icon: '📋' },
-    { label: 'Support Tickets', value: '12', icon: '🎫' },
-  ];
+  const quickStatsDisplay = quickStats ? [
+    { label: 'Revenue Today', value: quickStats.revenueToday, icon: '💰' },
+    { label: 'Active Sessions', value: quickStats.activeSessions.toLocaleString(), icon: '👥' },
+    { label: 'Pending Reviews', value: quickStats.pendingReviews.toString(), icon: '📋' },
+    { label: 'Support Tickets', value: quickStats.supportTickets.toString(), icon: '🎫' },
+  ] : [];
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -100,7 +127,7 @@ export default function AdminHomefeedPage() {
 
         {/* Platform Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          {platformStats.map((stat, index) => (
+          {platformStatsDisplay.map((stat, index) => (
             <div key={index} className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
               <p className="text-sm font-medium text-gray-600 mb-2">{stat.label}</p>
               <p className="text-3xl font-bold text-gray-900 mb-2">{stat.value}</p>
@@ -111,7 +138,7 @@ export default function AdminHomefeedPage() {
 
         {/* Quick Stats Grid */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-          {quickStats.map((stat, index) => (
+          {quickStatsDisplay.map((stat, index) => (
             <div key={index} className="bg-gradient-to-br from-white to-gray-50 rounded-xl p-4 border border-gray-200 hover:shadow-md transition-shadow">
               <div className="text-2xl mb-2">{stat.icon}</div>
               <p className="text-xl font-bold text-gray-900">{stat.value}</p>
@@ -235,36 +262,56 @@ export default function AdminHomefeedPage() {
             </div>
 
             {/* System Status */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">System Status</h3>
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">API Status</span>
-                  <span className="flex items-center text-sm text-green-600">
-                    <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-                    Operational
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Database</span>
-                  <span className="flex items-center text-sm text-green-600">
-                    <span className="w-2 h-2 rounded-full bg-green-500 mr-2"></span>
-                    Healthy
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Storage</span>
-                  <span className="flex items-center text-sm text-yellow-600">
-                    <span className="w-2 h-2 rounded-full bg-yellow-500 mr-2"></span>
-                    78% Used
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-gray-600">Uptime</span>
-                  <span className="text-sm text-gray-900 font-medium">99.9%</span>
+            {systemStatus && (
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 className="text-lg font-bold text-gray-900 mb-4">System Status</h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">API Status</span>
+                    <span className={`flex items-center text-sm ${
+                      systemStatus.apiStatus === 'operational' ? 'text-green-600' :
+                      systemStatus.apiStatus === 'degraded' ? 'text-yellow-600' : 'text-red-600'
+                    }`}>
+                      <span className={`w-2 h-2 rounded-full mr-2 ${
+                        systemStatus.apiStatus === 'operational' ? 'bg-green-500' :
+                        systemStatus.apiStatus === 'degraded' ? 'bg-yellow-500' : 'bg-red-500'
+                      }`}></span>
+                      {systemStatus.apiStatus.charAt(0).toUpperCase() + systemStatus.apiStatus.slice(1)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">Database</span>
+                    <span className={`flex items-center text-sm ${
+                      systemStatus.databaseStatus === 'healthy' ? 'text-green-600' :
+                      systemStatus.databaseStatus === 'warning' ? 'text-yellow-600' : 'text-red-600'
+                    }`}>
+                      <span className={`w-2 h-2 rounded-full mr-2 ${
+                        systemStatus.databaseStatus === 'healthy' ? 'bg-green-500' :
+                        systemStatus.databaseStatus === 'warning' ? 'bg-yellow-500' : 'bg-red-500'
+                      }`}></span>
+                      {systemStatus.databaseStatus.charAt(0).toUpperCase() + systemStatus.databaseStatus.slice(1)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">Storage</span>
+                    <span className={`flex items-center text-sm ${
+                      systemStatus.storageUsed < 70 ? 'text-green-600' :
+                      systemStatus.storageUsed < 90 ? 'text-yellow-600' : 'text-red-600'
+                    }`}>
+                      <span className={`w-2 h-2 rounded-full mr-2 ${
+                        systemStatus.storageUsed < 70 ? 'bg-green-500' :
+                        systemStatus.storageUsed < 90 ? 'bg-yellow-500' : 'bg-red-500'
+                      }`}></span>
+                      {systemStatus.storageUsed}% Used
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-gray-600">Uptime</span>
+                    <span className="text-sm text-gray-900 font-medium">{systemStatus.uptime}</span>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
           </div>
         </div>
       </main>

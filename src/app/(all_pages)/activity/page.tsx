@@ -78,12 +78,27 @@ export default function ActivityPage() {
 
   // Transform profiles for sidebar locations dropdown
   const builderLocations = useMemo(() => {
-    return myProfiles.map((profile: any) => ({
-      id: profile.builder_id || profile.user_id,
-      name: profile.name || 'Builder',
-      location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
-      avatar: profile.avatar || '/artitec-logo.png',
-    }));
+    // Group profiles by company name to ensure consistent logo usage
+    const companyLogos: Record<string, string> = {};
+
+    // First pass: collect company logos (prefer company_logo, fallback to avatar)
+    myProfiles.forEach((profile: any) => {
+      const companyName = profile.name || 'Builder';
+      if (!companyLogos[companyName] && (profile.company_logo || profile.avatar)) {
+        companyLogos[companyName] = profile.company_logo || profile.avatar;
+      }
+    });
+
+    // Second pass: map profiles with consistent company logos
+    return myProfiles.map((profile: any) => {
+      const companyName = profile.name || 'Builder';
+      return {
+        id: profile.builder_id || profile.user_id,
+        name: companyName,
+        location: profile.city && profile.state ? `${profile.city}, ${profile.state}` : profile.city || 'Location',
+        avatar: companyLogos[companyName] || profile.avatar || '/artitec-logo.png',
+      };
+    });
   }, [myProfiles]);
 
   // Get managed communities for community admins

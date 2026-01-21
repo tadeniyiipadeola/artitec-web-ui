@@ -13,6 +13,7 @@ class APIClient {
 
     this.client = axios.create({
       baseURL: API_BASE_URL,
+      timeout: 5000, // 5 second timeout
       headers: {
         'Content-Type': 'application/json',
       },

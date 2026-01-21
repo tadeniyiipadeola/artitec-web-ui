@@ -956,7 +956,7 @@ export default function BuilderProfilePage() {
 
     // Add markers for filtered communities
     filteredCommunities.forEach((community, index) => {
-      const isActive = selectedCommunityId === community.id || (selectedCommunityId === null && index === 0);
+      const isActive = String(selectedCommunityId) === String(community.id) || (selectedCommunityId === null && index === 0);
 
       const marker = new google.maps.Marker({
         position: { lat: community.coordinates.lat, lng: community.coordinates.lng },
@@ -982,7 +982,7 @@ export default function BuilderProfilePage() {
 
       // Add click listener
       marker.addListener('click', () => {
-        setSelectedCommunityId(community.id);
+        setSelectedCommunityId(Number(community.id));
       });
 
       markersRef.current.push(marker);
@@ -1865,9 +1865,42 @@ export default function BuilderProfilePage() {
               )}
             </div>
 
+            {/* Notification and Settings Icons - Top Right */}
+            <div className="absolute top-4 right-4 flex gap-2 z-30 pointer-events-auto">
+              {/* Notification Icon */}
+              <button
+                onClick={() => router.push('/activity')}
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors relative"
+                title="Notifications"
+              >
+                <Bell size={16} />
+                <span className="absolute top-1 right-1 w-2 h-2 bg-red-500 rounded-full border-2 border-black/40" />
+              </button>
+
+              {/* Corporate Management Icon */}
+              {user?.id && (
+                <button
+                  onClick={() => router.push(`/profile/corporate-management/${user.id}`)}
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                  title="Corporate Management"
+                >
+                  <Briefcase size={16} />
+                </button>
+              )}
+
+              {/* Settings Icon */}
+              <button
+                onClick={() => setShowSettingsModal(true)}
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                title="Settings"
+              >
+                <Settings size={16} />
+              </button>
+            </div>
+
             {/* Skip to Carousel Button */}
             {!showCarousel && builder.coverType === 'video' && (
-              <div className="absolute top-4 right-4 flex gap-2 z-20 pointer-events-auto">
+              <div className="absolute top-16 right-4 flex gap-2 z-20 pointer-events-auto">
                 <button
                   onClick={() => {
                     setShowCarousel(true);
@@ -1883,7 +1916,7 @@ export default function BuilderProfilePage() {
 
             {/* Back to Video Button */}
             {showCarousel && builder.coverType === 'video' && videoEnded && (
-              <div className="absolute top-4 right-4 flex gap-2 z-20 pointer-events-auto">
+              <div className="absolute top-16 right-4 flex gap-2 z-20 pointer-events-auto">
                 <button
                   onClick={() => {
                     setShowCarousel(false);
@@ -2691,11 +2724,11 @@ export default function BuilderProfilePage() {
 
                         <div className="flex-1 overflow-y-auto p-4 space-y-3">
                           {filteredCommunities.map((community, index) => {
-                            const isActive = selectedCommunityId === community.id || (selectedCommunityId === null && index === 0);
+                            const isActive = String(selectedCommunityId) === String(community.id) || (selectedCommunityId === null && index === 0);
                             return (
                               <div
                                 key={community.id}
-                                onClick={() => setSelectedCommunityId(community.id)}
+                                onClick={() => setSelectedCommunityId(Number(community.id))}
                                 className={`group p-3 rounded-xl cursor-pointer transition-all relative overflow-hidden ${
                                   isActive
                                     ? theme === 'light'
@@ -3575,7 +3608,7 @@ export default function BuilderProfilePage() {
                           </span>
                           <input
                             type="text"
-                            defaultValue={builder?.builder_id?.toLowerCase()}
+                            defaultValue={builder?.id?.toString().toLowerCase()}
                             className={`flex-1 min-w-0 block w-full ${themeClasses.inputBg} border ${themeClasses.inputBorder} rounded-none rounded-r-lg px-3 py-2.5 text-sm ${themeClasses.inputText} focus:outline-none focus:border-brand-500 focus:ring-1 focus:ring-brand-500 transition-all`}
                           />
                         </div>

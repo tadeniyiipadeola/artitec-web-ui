@@ -1,13 +1,19 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
+import { dashboardService, SalesDashboardStats, Lead, Showing, SalesPerformance } from '@/services/dashboard.service';
 
 export default function SalesRepHomefeedPage() {
   const router = useRouter();
   const { user, loading } = useAuth();
+  const [dashboardLoading, setDashboardLoading] = useState(true);
+  const [salesStats, setSalesStats] = useState<SalesDashboardStats | null>(null);
+  const [recentLeads, setRecentLeads] = useState<Lead[]>([]);
+  const [upcomingShowings, setUpcomingShowings] = useState<Showing[]>([]);
+  const [performance, setPerformance] = useState<SalesPerformance | null>(null);
 
   useEffect(() => {
     if (!loading && (!user || user.role !== 'sales_rep')) {
@@ -15,7 +21,35 @@ export default function SalesRepHomefeedPage() {
     }
   }, [user, loading, router]);
 
-  if (loading || !user) {
+  useEffect(() => {
+    const fetchDashboardData = async () => {
+      if (!user) return;
+
+      try {
+        const [stats, leads, showings, perf] = await Promise.all([
+          dashboardService.getSalesDashboardStats(),
+          dashboardService.getRecentLeads(),
+          dashboardService.getUpcomingShowings(),
+          dashboardService.getSalesPerformance(),
+        ]);
+
+        setSalesStats(stats);
+        setRecentLeads(leads);
+        setUpcomingShowings(showings);
+        setPerformance(perf);
+      } catch (error) {
+        console.error('Failed to fetch dashboard data:', error);
+      } finally {
+        setDashboardLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchDashboardData();
+    }
+  }, [user]);
+
+  if (loading || !user || dashboardLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-gold-mid/5 to-gold-mid/10">
         <div className="text-center">
@@ -28,26 +62,13 @@ export default function SalesRepHomefeedPage() {
     );
   }
 
-  // Mock sales data
-  const salesStats = [
-    { label: 'Active Leads', value: '24', change: '+6 this week', color: 'blue' },
-    { label: 'Showings Scheduled', value: '8', change: '3 today', color: 'green' },
-    { label: 'Pending Offers', value: '3', change: '1 new', color: 'purple' },
-    { label: 'Closed This Month', value: '5', change: '$2.4M volume', color: 'gold-mid' },
-  ];
-
-  const recentLeads = [
-    { name: 'Sarah Johnson', property: 'Oakwood Estates #45', status: 'hot', time: '2 hours ago', nextAction: 'Follow-up call' },
-    { name: 'Mike Chen', property: 'Riverside Commons #12', status: 'warm', time: '5 hours ago', nextAction: 'Schedule showing' },
-    { name: 'Emily Davis', property: 'Sunset Ridge Model', status: 'warm', time: '1 day ago', nextAction: 'Send proposal' },
-    { name: 'Robert Taylor', property: 'Meadow Brook #78', status: 'cold', time: '2 days ago', nextAction: 'Check in' },
-  ];
-
-  const upcomingShowings = [
-    { time: '10:00 AM', client: 'Sarah Johnson', property: 'Oakwood Estates #45', address: '123 Oak St' },
-    { time: '2:00 PM', client: 'Mike Chen', property: 'Riverside Commons #12', address: '456 River Rd' },
-    { time: '4:30 PM', client: 'Jessica Brown', property: 'Highland Park #23', address: '789 Park Ave' },
-  ];
+  // Format sales stats for display
+  const salesStatsDisplay = salesStats ? [
+    { label: 'Active Leads', value: salesStats.activeLeads.toString(), change: salesStats.leadsChange, color: 'blue' },
+    { label: 'Showings Scheduled', value: salesStats.showingsScheduled.toString(), change: salesStats.showingsChange, color: 'green' },
+    { label: 'Pending Offers', value: salesStats.pendingOffers.toString(), change: salesStats.offersChange, color: 'purple' },
+    { label: 'Closed This Month', value: salesStats.closedThisMonth.toString(), change: salesStats.closedVolume, color: 'gold-mid' },
+  ] : [];
 
   return (
     <div className="min-h-screen bg-gray-50 pb-20">
@@ -97,7 +118,7 @@ export default function SalesRepHomefeedPage() {
 
         {/* Sales Stats */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          {salesStats.map((stat, index) => (
+          {salesStatsDisplay.map((stat, index) => (
             <div key={index} className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
               <p className="text-sm font-medium text-gray-600 mb-2">{stat.label}</p>
               <p className="text-3xl font-bold text-gray-900 mb-2">{stat.value}</p>
@@ -221,30 +242,32 @@ export default function SalesRepHomefeedPage() {
             </div>
 
             {/* Performance */}
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
-              <h3 className="text-lg font-bold text-gray-900 mb-4">This Month</h3>
-              <div className="space-y-4">
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-gray-600">Goal Progress</span>
-                    <span className="text-sm font-bold text-gray-900">83%</span>
+            {performance && (
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 className="text-lg font-bold text-gray-900 mb-4">This Month</h3>
+                <div className="space-y-4">
+                  <div>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-gray-600">Goal Progress</span>
+                      <span className="text-sm font-bold text-gray-900">{performance.goalProgress}%</span>
+                    </div>
+                    <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
+                      <div className="h-full bg-gradient-to-r from-gold-mid to-gold-deep rounded-full" style={{ width: `${performance.goalProgress}%` }}></div>
+                    </div>
                   </div>
-                  <div className="h-2 bg-gray-200 rounded-full overflow-hidden">
-                    <div className="h-full bg-gradient-to-r from-gold-mid to-gold-deep rounded-full" style={{ width: '83%' }}></div>
-                  </div>
-                </div>
-                <div className="pt-4 border-t border-gray-200">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm text-gray-600">Sales Volume</span>
-                    <span className="text-sm font-bold text-gray-900">$2.4M</span>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm text-gray-600">Commission</span>
-                    <span className="text-sm font-bold text-green-600">$72,000</span>
+                  <div className="pt-4 border-t border-gray-200">
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="text-sm text-gray-600">Sales Volume</span>
+                      <span className="text-sm font-bold text-gray-900">{performance.salesVolume}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-gray-600">Commission</span>
+                      <span className="text-sm font-bold text-green-600">{performance.commission}</span>
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            )}
 
             {/* Top Properties */}
             <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
