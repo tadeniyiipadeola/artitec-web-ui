@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { X, RefreshCw, CheckCircle2, XCircle, AlertCircle } from 'lucide-react';
-import type { SyncProgress } from '@/services/builder-scraper.service';
+import type { SyncProgress } from '@/services/developer/builder-scraper.service';
 
 interface SyncModalProps {
   isOpen: boolean;

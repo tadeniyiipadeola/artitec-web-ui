@@ -1,5 +1,5 @@
 import type { Lot } from './LotCard';
-import type { HierarchyData } from '@/services/builder-scraper.service';
+import type { HierarchyData } from '@/services/developer/builder-scraper.service';
 
 export const mockHierarchy: HierarchyData = {
   states: [

@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import { ChevronRight, Search, RefreshCw, Map, MapPin, ChevronLeft } from 'lucide-react';
-import type { HierarchyData } from '@/services/builder-scraper.service';
+import type { HierarchyData } from '@/services/developer/builder-scraper.service';
 import { mockHierarchy } from './mockData';
 
 interface HierarchyTreeProps {
