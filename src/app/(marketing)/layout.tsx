@@ -1,9 +1,13 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 
 export const metadata: Metadata = {
-  title: 'Artitec - Premier Real Estate Platform',
-  description: 'Connect buyers, builders, and communities on one powerful platform.',
+  title: 'Artitec - Build Community Together',
+  description: 'Where Home Buyers and Builders Build Community Together. Discover your dream home, connect with neighbors before you move in.',
+  openGraph: {
+    title: 'Artitec - Build Community Together',
+    description: 'Where Home Buyers and Builders Build Community Together',
+    type: 'website',
+  },
 };
 
 export default function MarketingLayout({
@@ -12,9 +16,8 @@ export default function MarketingLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-white dark:bg-gray-900">
-      {/* Main Content */}
-      <main>{children}</main>
+    <div className="min-h-screen bg-[#030303]">
+      {children}
     </div>
   );
 }
