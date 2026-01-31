@@ -421,17 +421,75 @@
     </div>
 
     <script>
+        const API_URL = 'http://localhost:8000/v1/waitlist';
+        
+        // Load waitlist count on page load
+        async function loadWaitlistCount() {
+            try {
+                const res = await fetch(`${API_URL}/count`);
+                const data = await res.json();
+                const countEl = document.querySelector('.avatar-ring + .w-10');
+                if (countEl && data.count) {
+                    countEl.textContent = `+${data.count}`;
+                }
+            } catch (e) {
+                console.log('Could not load waitlist count');
+            }
+        }
+        loadWaitlistCount();
+        
         // Form submission
-        document.getElementById('beta-form').addEventListener('submit', function(e) {
+        document.getElementById('beta-form').addEventListener('submit', async function(e) {
             e.preventDefault();
             
-            // Here you would normally send to your backend
-            // For now, just show success modal
             const formData = new FormData(this);
-            console.log('Beta signup:', Object.fromEntries(formData));
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
             
-            // Show success modal
-            document.getElementById('success-modal').classList.remove('hidden');
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="iconify animate-spin" data-icon="lucide:loader-2" width="18"></span> Joining...';
+            
+            try {
+                const response = await fetch(`${API_URL}/join`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: formData.get('email'),
+                        first_name: formData.get('firstName'),
+                        last_name: formData.get('lastName'),
+                        role: formData.get('role'),
+                        location: formData.get('location') || null,
+                        wants_updates: formData.get('updates') === 'on'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Update position display if returned
+                    if (data.position) {
+                        const positionEl = document.querySelector('#success-modal .text-gray-400');
+                        if (positionEl) {
+                            positionEl.textContent = `You're #${data.position} on the list! We'll be in touch soon with your exclusive beta access.`;
+                        }
+                    }
+                    // Show success modal
+                    document.getElementById('success-modal').classList.remove('hidden');
+                    this.reset();
+                } else {
+                    // Show error
+                    alert(data.detail || 'Something went wrong. Please try again.');
+                }
+            } catch (error) {
+                console.error('Signup error:', error);
+                alert('Network error. Please check your connection and try again.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
         });
         
         function closeModal() {
