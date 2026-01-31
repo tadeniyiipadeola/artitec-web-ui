@@ -94,7 +94,7 @@ export function DeveloperAuthProvider({ children }: { children: ReactNode }) {
         console.log('[DeveloperAuth] Login successful (development mode)');
 
         // Redirect to developer dashboard
-        router.push('/developer');
+        router.push('/developer/dashboard');
       } else {
         throw new Error('Email and password are required');
       }
@@ -131,7 +131,7 @@ export function DeveloperAuthProvider({ children }: { children: ReactNode }) {
       }
 
       setUser(developerUser);
-      router.push('/developer');
+      router.push('/developer/dashboard');
       */
     } catch (err: any) {
       const errorMessage = err.message || err.response?.data?.message || 'Login failed. Please check your credentials.';

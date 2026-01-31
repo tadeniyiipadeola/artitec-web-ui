@@ -13,13 +13,13 @@ export default function MemberCard({ member }: MemberCardProps) {
       <div className="flex items-start gap-3">
         {/* Avatar with brand ring */}
         <div className="relative flex-shrink-0">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px]">
+          <div className="w-12 h-12 rounded-full profile-ring p-[2px]">
             <Image
               src={member.avatar}
               alt={member.name}
               width={48}
               height={48}
-              className="w-full h-full rounded-full object-cover border-2 border-white"
+              className="w-full h-full rounded-full object-cover"
             />
           </div>
           {member.verified && (

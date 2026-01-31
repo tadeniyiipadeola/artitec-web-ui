@@ -20,6 +20,7 @@ export interface ApiChange {
   old_value: string | null;
   new_value: string | null;
   change_type: string;
+  change_category: 'new_entity' | 'status_update' | 'enrichment' | null;
   status: 'pending' | 'approved' | 'rejected' | 'applied';
   confidence: number;
   source_url: string | null;
@@ -54,6 +55,7 @@ export interface Change {
   reviewed: boolean;
   entityType: string;
   changeType: string;
+  changeCategory: 'new_entity' | 'status_update' | 'enrichment' | null;
   sourceUrl: string | null;
   apiChange: ApiChange; // Keep reference to original API data
 }
@@ -64,7 +66,7 @@ class ChangesAPIClient {
   constructor() {
     this.client = axios.create({
       baseURL: API_BASE_URL,
-      timeout: 5000, // 5 second timeout
+      timeout: 30000, // 30 second timeout
       headers: {
         'Content-Type': 'application/json',
       },
@@ -129,23 +131,41 @@ class ChangesAPIClient {
   }
 
   async approveChange(changeId: number): Promise<void> {
-    await this.client.post(`/admin/collection/changes/${changeId}/approve`);
+    console.log('[ChangesService] Approving change', changeId);
+    await this.client.post(`/admin/collection/changes/${changeId}/review`, {
+      action: 'approve',
+      notes: null
+    });
+    console.log('[ChangesService] Change', changeId, 'approved successfully');
   }
 
   async rejectChange(changeId: number): Promise<void> {
-    await this.client.post(`/admin/collection/changes/${changeId}/reject`);
+    console.log('[ChangesService] Rejecting change', changeId);
+    await this.client.post(`/admin/collection/changes/${changeId}/review`, {
+      action: 'reject',
+      notes: null
+    });
+    console.log('[ChangesService] Change', changeId, 'rejected successfully');
   }
 
   async bulkApprove(changeIds: number[]): Promise<void> {
-    await this.client.post('/admin/collection/changes/bulk-approve', {
+    console.log('[ChangesService] Bulk approving', changeIds.length, 'changes');
+    await this.client.post('/admin/collection/changes/review-bulk', {
       change_ids: changeIds,
+      action: 'approve',
+      notes: null
     });
+    console.log('[ChangesService] Bulk approved', changeIds.length, 'changes successfully');
   }
 
   async bulkReject(changeIds: number[]): Promise<void> {
-    await this.client.post('/admin/collection/changes/bulk-reject', {
+    console.log('[ChangesService] Bulk rejecting', changeIds.length, 'changes');
+    await this.client.post('/admin/collection/changes/review-bulk', {
       change_ids: changeIds,
+      action: 'reject',
+      notes: null
     });
+    console.log('[ChangesService] Bulk rejected', changeIds.length, 'changes successfully');
   }
 
   // Transform API change to UI change
@@ -173,6 +193,7 @@ class ChangesAPIClient {
       reviewed,
       entityType: apiChange.entity_type,
       changeType: apiChange.change_type,
+      changeCategory: apiChange.change_category,
       sourceUrl: apiChange.source_url,
       apiChange,
     };

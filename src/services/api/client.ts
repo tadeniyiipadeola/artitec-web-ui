@@ -1,6 +1,6 @@
 import axios, { AxiosInstance, AxiosRequestConfig } from 'axios';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://100.94.199.71:8000/v1';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/v1';
 
 class APIClient {
   private client: AxiosInstance;
@@ -13,7 +13,7 @@ class APIClient {
 
     this.client = axios.create({
       baseURL: API_BASE_URL,
-      timeout: 5000, // 5 second timeout
+      timeout: 60000, // 60 second timeout (increased for slow admin stats)
       headers: {
         'Content-Type': 'application/json',
       },
@@ -26,7 +26,11 @@ class APIClient {
           console.log(`[APIClient] ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`);
         }
 
-        const token = typeof window !== 'undefined' ? localStorage.getItem('access_token') : null;
+        // Use dev token for admin routes, regular token for others
+        const isAdminRoute = config.url?.includes('/admin/');
+        const tokenKey = isAdminRoute ? 'dev_access_token' : 'access_token';
+        const token = typeof window !== 'undefined' ? localStorage.getItem(tokenKey) : null;
+
         if (token && config.headers) {
           config.headers.Authorization = `Bearer ${token}`;
         }
@@ -51,12 +55,22 @@ class APIClient {
   }
 
   async get<T>(url: string, config?: AxiosRequestConfig) {
-    const response = await this.client.get<T>(url, config);
+    // Increase timeout for scraper operations and admin endpoints (they may be slow when processing lots of data)
+    const finalConfig = url.includes('/scrapers/') || url.includes('/sync/') || url.includes('/admin/')
+      ? { ...config, timeout: 60000 } // 60 seconds for scraper and admin endpoints
+      : config;
+
+    const response = await this.client.get<T>(url, finalConfig);
     return response.data;
   }
 
   async post<T>(url: string, data?: any, config?: AxiosRequestConfig) {
-    const response = await this.client.post<T>(url, data, config);
+    // Increase timeout for scraper operations and admin endpoints (they run in background)
+    const finalConfig = url.includes('/scrapers/') || url.includes('/sync/') || url.includes('/admin/')
+      ? { ...config, timeout: 60000 } // 60 seconds for scraper and admin endpoints
+      : config;
+
+    const response = await this.client.post<T>(url, data, finalConfig);
     return response.data;
   }
 

@@ -156,8 +156,8 @@ export default function CommunitySideNav({
               title={sidebarCollapsed ? currentCommunity.name : undefined}
             >
               {sidebarCollapsed ? (
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                  <div className="w-full h-full rounded-full overflow-hidden relative">
                     {currentCommunity.avatar ? (
                       <Image
                         src={currentCommunity.avatar}
@@ -176,8 +176,8 @@ export default function CommunitySideNav({
               ) : (
                 <>
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                      <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                    <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                      <div className="w-full h-full rounded-full overflow-hidden relative">
                         {currentCommunity.avatar ? (
                           <Image
                             src={currentCommunity.avatar}
@@ -223,8 +223,8 @@ export default function CommunitySideNav({
                       }`}
                       onClick={() => setShowCommunitySwitcher(false)}
                     >
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                        <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                      <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                        <div className="w-full h-full rounded-full overflow-hidden relative">
                           {community.avatar ? (
                             <Image
                               src={community.avatar}
@@ -316,8 +316,8 @@ export default function CommunitySideNav({
             }`}
             title={sidebarCollapsed ? user?.name || 'User Menu' : undefined}
           >
-            <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-              <div className="w-full h-full rounded-full overflow-hidden bg-white">
+            <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+              <div className="w-full h-full rounded-full overflow-hidden relative">
                 {user?.avatar ? (
                   <Image
                     src={user.avatar}
@@ -327,7 +327,7 @@ export default function CommunitySideNav({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-white text-sm font-semibold">
+                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#f5c430] to-[#fffaeb] text-white text-sm font-semibold">
                     {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                   </div>
                 )}

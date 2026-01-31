@@ -115,6 +115,7 @@ export default function DeveloperLoginPage() {
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full bg-zinc-900/50 border border-zinc-800 rounded-md pl-9 pr-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400 transition-all"
                   placeholder="manager@developer.com"
+                  suppressHydrationWarning
                 />
               </div>
             </div>
@@ -140,6 +141,7 @@ export default function DeveloperLoginPage() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   className="w-full bg-zinc-900/50 border border-zinc-800 rounded-md pl-9 pr-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 focus:outline-none focus:border-brand-400 focus:ring-1 focus:ring-brand-400 transition-all"
+                  suppressHydrationWarning
                 />
               </div>
             </div>
@@ -180,7 +182,7 @@ export default function DeveloperLoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full relative overflow-hidden bg-brand-400 hover:bg-brand-500 text-black text-sm font-medium py-2.5 rounded-md shadow-[0_0_20px_rgba(245,196,48,0.15)] hover:shadow-[0_0_25px_rgba(245,196,48,0.25)] transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
+              className="w-full relative overflow-hidden bg-white hover:bg-gray-50 text-gray-900 text-sm font-medium py-2.5 rounded-md shadow-md hover:shadow-lg transition-all transform active:scale-[0.98] flex items-center justify-center gap-2 group disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {/* Animated Gradient Overlay - Only on Hover */}
               <div className="absolute inset-y-0 -left-full w-[200%] opacity-0 group-hover:opacity-100 bg-gradient-to-r from-transparent via-white/80 to-transparent group-hover:animate-shimmer-sweep mix-blend-overlay"></div>

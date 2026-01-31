@@ -187,8 +187,8 @@ export default function UserProfileSideNav({
                 title={sidebarCollapsed ? currentBuilder.name : undefined}
               >
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                  <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                    <div className="w-full h-full rounded-full overflow-hidden relative">
                       {currentBuilder.avatar ? (
                         <Image
                           src={currentBuilder.avatar}
@@ -236,8 +236,8 @@ export default function UserProfileSideNav({
                         }`}
                         onClick={() => setShowBuilderSwitcher(false)}
                       >
-                        <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                          <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                        <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                          <div className="w-full h-full rounded-full overflow-hidden relative">
                             {location.avatar ? (
                               <Image
                                 src={location.avatar}
@@ -282,8 +282,8 @@ export default function UserProfileSideNav({
               title={sidebarCollapsed ? currentProfile.name : undefined}
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                  <div className="w-full h-full rounded-full overflow-hidden relative">
                     {currentProfile.avatar ? (
                       <Image
                         src={currentProfile.avatar}
@@ -293,7 +293,7 @@ export default function UserProfileSideNav({
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-white text-sm font-semibold">
+                      <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#f5c430] to-[#fffaeb] text-white text-sm font-semibold">
                         {currentProfile.name.charAt(0).toUpperCase()}
                       </div>
                     )}

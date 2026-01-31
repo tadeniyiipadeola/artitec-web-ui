@@ -1568,7 +1568,7 @@ export default function CommunityProfilePage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
+    <div className="flex h-screen overflow-hidden relative">
       <CommunitySideNav
         user={user}
         currentCommunity={{ id: community.id, name: community.name, avatar: community.avatar }}
@@ -1589,12 +1589,12 @@ export default function CommunityProfilePage() {
                 <input
                   type="text"
                   placeholder="Search communities..."
-                  className="bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
+                  className="bg-black/40 backdrop-blur-md /10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
                 />
               </div>
               <Link
                 href={`/profile/community/${community.id}/messages`}
-                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md /10 text-white hover:bg-zinc-800 transition-colors"
                 title="Messages"
               >
                 <MessageCircle size={16} />
@@ -1604,7 +1604,7 @@ export default function CommunityProfilePage() {
               <div className="relative" ref={notificationRef}>
                 <button
                   onClick={() => setShowNotifications(!showNotifications)}
-                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors relative"
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md /10 text-white hover:bg-zinc-800 transition-colors relative"
                   title="Notifications"
                 >
                   <Bell size={16} />
@@ -1810,7 +1810,7 @@ export default function CommunityProfilePage() {
               <div className="relative" ref={settingsMenuRef}>
                 <button
                   onClick={() => setShowSettingsMenu(!showSettingsMenu)}
-                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md /10 text-white hover:bg-zinc-800 transition-colors"
                   title="Settings"
                 >
                   <Settings size={16} />
@@ -1946,7 +1946,7 @@ export default function CommunityProfilePage() {
                   onClick={() => setCoverSlideIndex((prev) =>
                     prev === 0 ? community.coverImages.length - 1 : prev - 1
                   )}
-                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                  className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full /20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
                 >
                   <ChevronLeft size={24} />
                 </button>
@@ -1954,7 +1954,7 @@ export default function CommunityProfilePage() {
                   onClick={() => setCoverSlideIndex((prev) =>
                     prev === community.coverImages.length - 1 ? 0 : prev + 1
                   )}
-                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full /20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
                 >
                   <ChevronRight size={24} />
                 </button>
@@ -1991,7 +1991,7 @@ export default function CommunityProfilePage() {
                     videoPlayer.playVideo();
                   }
                 }}
-                className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 flex items-center gap-2 transition-colors"
+                className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg /20 flex items-center gap-2 transition-colors"
               >
                 <Play size={14} />
                 Play Video
@@ -2026,14 +2026,14 @@ export default function CommunityProfilePage() {
               <div className="absolute bottom-4 right-4 flex gap-2 z-20 pointer-events-auto">
                 <button
                   onClick={() => coverInputRef.current?.click()}
-                  className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors"
+                  className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md /10 flex items-center gap-2 transition-colors"
                 >
                   <Camera size={14} />
                   Add Photos
                 </button>
                 <button
                   onClick={() => videoInputRef.current?.click()}
-                  className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors"
+                  className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md /10 flex items-center gap-2 transition-colors"
                 >
                   <Film size={14} />
                   Add Video
@@ -2144,7 +2144,7 @@ export default function CommunityProfilePage() {
                     <span>created {community.created}</span>
                     <span className="w-1 h-1 bg-slate-300 rounded-full" />
                     <Heart size={14} className="text-red-500" />
-                    <span>{community.stats.followers || '0'} followers</span>
+                    <span>{community.followers || '0'} followers</span>
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -3191,7 +3191,7 @@ function ActiveBuildersSection({ builders }: { builders: any[] }) {
       <div className="px-6 py-5 border-b border-gray-100">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg profile-ring flex items-center justify-center">
               <Hammer size={20} className="text-white" />
             </div>
             <div>
@@ -3213,8 +3213,8 @@ function ActiveBuildersSection({ builders }: { builders: any[] }) {
               {/* Builder Logo with Gold Ring */}
               <div className="p-5 border-b border-gray-100">
                 <div className="flex flex-col items-center text-center">
-                  <div className="w-20 h-20 rounded-xl bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] mb-3">
-                    <div className="w-full h-full rounded-xl overflow-hidden bg-white">
+                  <div className="w-20 h-20 rounded-xl profile-ring p-[2px] mb-3">
+                    <div className="w-full h-full rounded-xl overflow-hidden relative">
                       <Image
                         src={builder.logo}
                         alt={builder.name}
@@ -3335,13 +3335,13 @@ function CommunityPostCard({ post }: { post: FeedPost }) {
       {/* Post Header */}
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px]">
+          <div className="w-10 h-10 rounded-full profile-ring p-[2px]">
             <Image
               src={post.user.avatar}
               alt={post.user.name}
               width={40}
               height={40}
-              className="w-full h-full rounded-full object-cover border-2 border-white"
+              className="w-full h-full rounded-full object-cover "
             />
           </div>
           <div>
@@ -3618,17 +3618,17 @@ function MemberCard({ member }: { member: CommunityMember }) {
       <div className="flex items-start gap-3">
         {/* Avatar with brand ring */}
         <div className="relative flex-shrink-0">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px]">
+          <div className="w-12 h-12 rounded-full profile-ring p-[2px]">
             <Image
               src={member.avatar}
               alt={member.name}
               width={48}
               height={48}
-              className="w-full h-full rounded-full object-cover border-2 border-white"
+              className="w-full h-full rounded-full object-cover "
             />
           </div>
           {member.verified && (
-            <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-600 rounded-full flex items-center justify-center border-2 border-white">
+            <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-600 rounded-full flex items-center justify-center ">
               <svg className="w-2.5 h-2.5 text-white" fill="currentColor" viewBox="0 0 20 20">
                 <path fillRule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clipRule="evenodd" />
               </svg>
@@ -3743,13 +3743,13 @@ function EventCard({ event }: { event: CommunityEvent }) {
         {/* Organizer & Attendees */}
         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+            <div className="w-6 h-6 rounded-full profile-ring p-[2px] flex-shrink-0">
               <Image
                 src={event.organizer.avatar}
                 alt={event.organizer.name}
                 width={24}
                 height={24}
-                className="w-full h-full rounded-full object-cover border border-white"
+                className="w-full h-full rounded-full object-cover "
               />
             </div>
             <span className="text-xs text-gray-500">by {event.organizer.name}</span>
@@ -3871,13 +3871,13 @@ function MediaCard({ media }: { media: CommunityMedia }) {
         {/* Uploader Info */}
         <div className="flex items-center justify-between pt-3 border-t border-gray-100 mb-3">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+            <div className="w-6 h-6 rounded-full profile-ring p-[2px] flex-shrink-0">
               <Image
                 src={media.uploadedBy.avatar}
                 alt={media.uploadedBy.name}
                 width={24}
                 height={24}
-                className="w-full h-full rounded-full object-cover border border-white"
+                className="w-full h-full rounded-full object-cover "
               />
             </div>
             <span className="text-xs text-gray-500 truncate">by {media.uploadedBy.name}</span>

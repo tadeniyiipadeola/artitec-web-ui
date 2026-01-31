@@ -1,0 +1,1150 @@
+<html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artitec - Build Community Together</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&amp;family=JetBrains+Mono:wght@400&amp;family=Playfair+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+<script>
+tailwind.config = {
+darkMode: 'class',
+theme: {
+extend: {
+fontFamily: {
+sans: ['Inter', 'sans-serif'],
+mono: ['JetBrains Mono', 'monospace'],
+serif: ['Playfair Display', 'serif'],
+},
+colors: {
+brand: {
+50: '#fff8f1',
+100: '#feecdc',
+500: '#f59e0b',
+600: '#d97706',
+900: '#78350f',
+},
+stone: {
+800: '#1c1917',
+900: '#0c0a09',
+}
+},
+backgroundImage: {
+'grid-pattern': 'linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px), linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px)',
+},
+animation: {
+'fade-in': 'fadeIn 0.8s ease-out forwards',
+'slide-up': 'slideUp 0.6s ease-out forwards',
+'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+'scroll': 'scroll 60s linear infinite',
+},
+keyframes: {
+fadeIn: { '0%': { opacity: '0' }, '100%': { opacity: '1' } },
+slideUp: { '0%': { transform: 'translateY(20px)', opacity: '0' }, '100%': { transform: 'translateY(0)', opacity: '1' } },
+scroll: { '0%': { transform: 'translateX(0)' }, '100%': { transform: 'translateX(-50%)' } }
+}
+}
+}
+}
+</script>
+<style>
+body { background-color: #ffffff; }
+::-webkit-scrollbar { width: 0px; }
+
+/* Brand Styles */
+.brand-name {
+    font-family: 'Playfair Display', serif;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: white;
+}
+
+/* Background with Grid Pattern */
+.bg-with-grid {
+    background-color: #030303;
+    background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+}
+
+.glass {
+background: rgba(10, 10, 10, 0.6);
+backdrop-filter: blur(12px);
+-webkit-backdrop-filter: blur(12px);
+border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+.text-gradient {
+background: linear-gradient(to bottom right, #ffffff 40%, #a1a1aa 100%);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+.text-gradient-amber {
+background: linear-gradient(to right, #fcd34d 0%, #fbbf24 100%);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+.text-gradient-blue {
+background: linear-gradient(to right, #60a5fa 0%, #3b82f6 100%);
+-webkit-background-clip: text;
+-webkit-text-fill-color: transparent;
+}
+.card-hover {
+transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+border: 1px solid rgba(255,255,255,0.06);
+}
+.card-hover:hover {
+border-color: rgba(255,255,255,0.15);
+transform: translateY(-2px);
+background: rgba(255,255,255,0.02);
+}
+.map-pattern {
+background-image: radial-gradient(rgba(255,255,255,0.1) 1px, transparent 1px);
+background-size: 24px 24px;
+}
+.hide-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+.hide-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+/* Carousel Styles */
+.carousel-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.8s ease-in-out;
+    pointer-events: none;
+}
+.carousel-slide.active {
+    opacity: 1;
+    pointer-events: auto;
+}
+.carousel-dot.active {
+    width: 24px;
+}
+</style>
+</head>
+<body class="text-gray-400 font-sans antialiased selection:bg-amber-500/30 selection:text-white">
+
+    <!-- Navigation -->
+    <nav id="navbar" class="fixed top-0 left-0 right-0 z-50 glass h-16 flex items-center justify-between px-4 md:px-8 transition-all duration-300">
+        <div class="flex items-center gap-4 md:gap-8">
+            <a href="#" class="flex items-center gap-2 group">
+                <img src="/artitec-logo.png" alt="Artitec Logo" class="h-8 md:h-12 w-auto object-contain">
+                <span class="brand-name text-xl md:text-2xl">Artitec</span>
+            </a>
+
+            <div class="hidden md:flex items-center gap-6 text-[13px] font-medium text-gray-400">
+                <a href="/explore" target="_parent" class="hover:text-white transition-colors">Explore Map</a>
+                <a href="#" class="hover:text-white transition-colors">Communities</a>
+                <a href="#" class="hover:text-white transition-colors">Builders</a>
+                <a href="#" class="hover:text-white transition-colors">Feed</a>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 md:gap-3">
+            <div class="hidden md:block text-[13px] font-medium text-amber-500">
+               Pro for Builders
+            </div>
+            <div class="h-4 w-[1px] bg-white/10 mx-1 hidden sm:block"></div>
+            <a href="/login" target="_parent" class="hidden sm:block text-[13px] font-medium text-white hover:text-gray-300 transition-colors">Log In</a>
+            <a href="#" class="hidden sm:flex h-10 px-4 rounded-full bg-white text-black text-[13px] font-medium items-center hover:bg-gray-200 transition-colors whitespace-nowrap">
+                Find a Community
+            </a>
+
+            <!-- Mobile menu button -->
+            <button id="mobile-menu-btn" class="md:hidden w-10 h-10 flex items-center justify-center text-white hover:text-gray-300 transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path id="menu-icon" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    <path id="close-icon" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Mobile menu -->
+    <div id="mobile-menu" class="fixed top-16 left-0 right-0 z-40 glass border-b border-white/10 hidden md:hidden">
+        <div class="px-4 py-6 space-y-4">
+            <a href="/explore" target="_parent" class="block text-base font-medium text-gray-400 hover:text-white transition-colors">Explore Map</a>
+            <a href="#" class="block text-base font-medium text-gray-400 hover:text-white transition-colors">Communities</a>
+            <a href="#" class="block text-base font-medium text-gray-400 hover:text-white transition-colors">Builders</a>
+            <a href="#" class="block text-base font-medium text-gray-400 hover:text-white transition-colors">Feed</a>
+            <div class="border-t border-white/10 pt-4 space-y-3">
+                <a href="#" class="block text-base font-medium text-amber-500">Pro for Builders</a>
+                <a href="/login" target="_parent" class="block text-base font-medium text-white hover:text-gray-300 transition-colors">Log In</a>
+                <a href="#" class="block w-full h-12 px-4 rounded-full bg-white text-black text-base font-medium flex items-center justify-center hover:bg-gray-200 transition-colors">
+                    Find a Community
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hero Section -->
+    <header class="relative pt-32 pb-20 px-6 md:px-8 border-b border-white/5 bg-with-grid overflow-hidden">
+        <!-- Ambient Light -->
+        <div class="absolute top-0 right-1/4 w-[500px] h-[500px] bg-indigo-500/10 blur-[120px] rounded-full pointer-events-none -z-10"></div>
+        <div class="absolute bottom-0 left-1/4 w-[600px] h-[600px] bg-amber-500/5 blur-[120px] rounded-full pointer-events-none -z-10"></div>
+
+        <div class="max-w-7xl mx-auto">
+            <!-- Hero Content and Image Grid -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+                <!-- Left: Text Content -->
+                <div class="animate-slide-up text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-amber-500/20 bg-amber-500/10 text-amber-400 text-[11px] font-mono mb-8">
+                        <span class="iconify" data-icon="lucide:home" width="12"></span>
+                        <span>New: Stone Creek Phase II Now Open</span>
+                    </div>
+
+                    <h1 class="text-5xl md:text-6xl lg:text-7xl font-medium tracking-tight mb-6 leading-[1.1]">
+                        <span class="text-gray-300">Where Home Buyers and Builders</span> <br>
+                        <span class="text-gradient-amber font-semibold">Build Community Together.</span>
+                    </h1>
+
+                    <p class="text-lg text-gray-500 mb-10 max-w-2xl mx-auto lg:mx-0 leading-relaxed">
+                        Discover your dream home, connect with neighbors before you move in, and be part of the community from day one.
+                    </p>
+
+                    <div class="flex flex-wrap justify-center lg:justify-start gap-4 mb-16">
+                        <button class="h-12 px-8 rounded-full bg-white text-black text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-2">
+                            Find Your Community
+                            <span class="iconify" data-icon="lucide:search" width="16"></span>
+                        </button>
+                        <button class="h-12 px-8 rounded-full border border-white/10 bg-white/5 text-white text-sm font-medium hover:bg-white/10 transition-colors">
+                            Showcase Your Development
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Image Carousel -->
+                <div class="animate-fade-in hidden lg:block relative">
+                    <div class="carousel-container relative rounded-2xl overflow-hidden border border-white/10 shadow-2xl h-[600px]" style="background: linear-gradient(to bottom right, #fffaeb, #fff3c7, #ffe58a); background-image: radial-gradient(circle at 1px 1px, rgb(245, 196, 48) 1px, transparent 0), linear-gradient(to bottom right, #fffaeb, #fff3c7, #ffe58a); background-size: 40px 40px, 100%;">
+                        <!-- Carousel Images -->
+                        <div class="carousel-slide active">
+                            <img src="/hero-1.jpeg" alt="Beautiful stone home exterior" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                            <div class="absolute bottom-8 left-8 right-8 text-white">
+                                <h3 class="text-2xl font-semibold mb-2">Stunning Architecture</h3>
+                                <p class="text-gray-300 text-sm">Discover beautifully crafted homes in premier communities</p>
+                            </div>
+                        </div>
+
+                        <div class="carousel-slide">
+                            <img src="/hero-2.jpeg" alt="Luxury home entrance" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                            <div class="absolute bottom-8 left-8 right-8 text-white">
+                                <h3 class="text-2xl font-semibold mb-2">Grand Entrances</h3>
+                                <p class="text-gray-300 text-sm">Welcome home to elegance and sophistication</p>
+                            </div>
+                        </div>
+
+                        <div class="carousel-slide">
+                            <img src="/hero-3.jpeg" alt="Modern living room design" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                            <div class="absolute bottom-8 left-8 right-8 text-white">
+                                <h3 class="text-2xl font-semibold mb-2">Designer Interiors</h3>
+                                <p class="text-gray-300 text-sm">Thoughtfully designed spaces for modern living</p>
+                            </div>
+                        </div>
+
+                        <div class="carousel-slide">
+                            <img src="/hero-4.jpeg" alt="Elegant home interior staircase" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                            <div class="absolute bottom-8 left-8 right-8 text-white">
+                                <h3 class="text-2xl font-semibold mb-2">Refined Details</h3>
+                                <p class="text-gray-300 text-sm">Every corner tells a story of craftsmanship</p>
+                            </div>
+                        </div>
+
+                        <div class="carousel-slide">
+                            <img src="/hero-5.jpeg" alt="Beautiful home entryway" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                            <div class="absolute bottom-8 left-8 right-8 text-white">
+                                <h3 class="text-2xl font-semibold mb-2">Timeless Elegance</h3>
+                                <p class="text-gray-300 text-sm">Classic design meets contemporary comfort</p>
+                            </div>
+                        </div>
+
+                        <div class="carousel-slide">
+                            <img src="/hero-6.jpeg" alt="Charming home exterior" class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent"></div>
+                            <div class="absolute bottom-8 left-8 right-8 text-white">
+                                <h3 class="text-2xl font-semibold mb-2">Perfect Curb Appeal</h3>
+                                <p class="text-gray-300 text-sm">Make a lasting first impression</p>
+                            </div>
+                        </div>
+
+                        <!-- Dots Indicator -->
+                        <div class="absolute bottom-24 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+                            <button class="carousel-dot active w-2 h-2 rounded-full bg-white transition-all" data-index="0"></button>
+                            <button class="carousel-dot w-2 h-2 rounded-full bg-white/40 hover:bg-white/60 transition-all" data-index="1"></button>
+                            <button class="carousel-dot w-2 h-2 rounded-full bg-white/40 hover:bg-white/60 transition-all" data-index="2"></button>
+                            <button class="carousel-dot w-2 h-2 rounded-full bg-white/40 hover:bg-white/60 transition-all" data-index="3"></button>
+                            <button class="carousel-dot w-2 h-2 rounded-full bg-white/40 hover:bg-white/60 transition-all" data-index="4"></button>
+                            <button class="carousel-dot w-2 h-2 rounded-full bg-white/40 hover:bg-white/60 transition-all" data-index="5"></button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visual: Community/Social Concept with New Image -->
+            <div class="w-full max-w-5xl relative animate-fade-in perspective-1000">
+                <!-- Decorative Background -->
+                <div class="absolute inset-x-0 bottom-0 h-64 bg-gradient-to-t from-[#030303] to-transparent z-10"></div>
+
+                <div class="relative rounded-t-2xl border-t border-x border-white/10 bg-[#0a0a0a] overflow-hidden h-[450px] md:h-[550px] shadow-2xl">
+                    <!-- Main Hero Image: Stone House -->
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&amp;w=2600&amp;auto=format&amp;fit=crop')] bg-cover bg-center opacity-40"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-[#030303]/30 via-[#030303]/10 to-transparent"></div>
+
+                    <!-- Floating UI: Social Feed Card -->
+                    <div class="absolute top-12 left-6 md:left-12 w-full max-w-sm bg-[#0e0e0e]/90 backdrop-blur-md border border-white/10 rounded-xl p-4 shadow-2xl transform hover:scale-[1.01] transition-transform duration-500">
+                        <!-- Feed Header -->
+                        <div class="flex items-center justify-between mb-4 border-b border-white/5 pb-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-8 h-8 rounded-full bg-stone-700 text-white flex items-center justify-center font-bold text-xs">SC</div>
+                                <div>
+                                    <div class="text-xs font-medium text-white">Stone Creek Estate</div>
+                                    <div class="text-[10px] text-gray-500">Community Group • 84 Members</div>
+                                </div>
+                            </div>
+                            <button class="px-2 py-1 rounded bg-white/10 text-[10px] text-white font-medium hover:bg-white/20 transition">Join</button>
+                        </div>
+                        <!-- Feed Item -->
+                        <div class="space-y-4">
+                            <div class="flex gap-3">
+                                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&amp;w=100&amp;auto=format&amp;fit=crop" class="w-8 h-8 rounded-full object-cover border border-white/10">
+                                <div>
+                                    <div class="bg-white/5 rounded-lg rounded-tl-none p-3 border border-white/5">
+                                        <div class="flex justify-between items-start mb-1">
+                                            <span class="text-xs font-medium text-white">Sarah Jenkins</span>
+                                            <span class="text-[10px] text-gray-600">2h ago</span>
+                                        </div>
+                                        <p class="text-xs text-gray-400 leading-relaxed">Just drove by Lot 12! The stone cladding looks absolutely stunning in the afternoon sun. Can't wait for the patio to be finished!</p>
+                                    </div>
+                                    <div class="flex gap-3 mt-1 ml-1">
+                                        <button class="flex items-center gap-1 text-[10px] text-gray-600 hover:text-white transition-colors"><span class="iconify" data-icon="lucide:heart" width="10"></span> 24</button>
+                                        <button class="flex items-center gap-1 text-[10px] text-gray-600 hover:text-white transition-colors"><span class="iconify" data-icon="lucide:message-circle" width="10"></span> Reply</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Floating UI: Available Home Tag -->
+                    <div class="absolute bottom-12 right-6 md:right-12 bg-white/95 backdrop-blur text-black rounded-lg p-4 shadow-xl animate-pulse-slow hidden md:block max-w-xs">
+                        <div class="flex justify-between items-start mb-2">
+                             <div>
+                                <div class="flex items-center gap-2 mb-1">
+                                    <span class="w-2 h-2 rounded-full bg-green-500"></span>
+                                    <span class="text-xs font-bold uppercase tracking-wide text-gray-600">Move-in Ready</span>
+                                </div>
+                                <div class="text-lg font-bold tracking-tight">$1,250,000</div>
+                             </div>
+                             <div class="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center">
+                                 <span class="iconify" data-icon="lucide:bookmark" width="16"></span>
+                             </div>
+                        </div>
+                        <div class="text-[11px] text-gray-600 font-medium mb-3">The French Country Estate</div>
+                        <div class="flex gap-3 text-[10px] text-gray-500 border-t border-gray-200 pt-3">
+                            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:bed" width="12"></span> 5 Bed</span>
+                            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:bath" width="12"></span> 4.5 Bath</span>
+                            <span class="flex items-center gap-1"><span class="iconify" data-icon="lucide:maximize" width="12"></span> 4,200 sqft</span>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Builder Brand Marquee Section -->
+    <section class="border-b border-white/5 bg-[#030303] py-10 overflow-hidden relative">
+        <div class="absolute left-0 top-0 bottom-0 w-32 bg-gradient-to-r from-[#030303] to-transparent z-10 pointer-events-none"></div>
+        <div class="absolute right-0 top-0 bottom-0 w-32 bg-gradient-to-l from-[#030303] to-transparent z-10 pointer-events-none"></div>
+
+        <div class="mb-6 text-center">
+            <p class="text-[11px] font-medium text-gray-500 uppercase tracking-widest">Trusted by the Nation's Top Builders</p>
+        </div>
+
+        <!-- Marquee Container -->
+        <div class="flex gap-16 animate-scroll w-max hover:[animation-play-state:paused] items-center opacity-60 grayscale hover:grayscale-0 transition-all duration-500">
+            <!-- First Set -->
+            <div class="flex items-center gap-16 text-lg font-semibold text-white whitespace-nowrap">
+                <span class="font-serif italic tracking-wide">Perry Homes</span>
+                <span class="font-sans font-bold tracking-tighter">CHESMAR</span>
+                <span class="font-serif">Highland<span class="font-sans text-xs align-top">HOMES</span></span>
+                <span class="font-serif font-bold uppercase tracking-widest text-base">Toll Brothers</span>
+                <span class="font-sans font-bold italic">Shea<span class="font-normal not-italic">Homes</span></span>
+                <span class="font-mono tracking-tight font-bold">Century Communities</span>
+                <span class="font-sans font-light tracking-[0.2em] uppercase">Meritage</span>
+                <span class="font-sans font-black tracking-tight">PulteGroup</span>
+                <span class="font-sans font-bold tracking-widest border border-white/40 px-2 py-0.5 rounded-sm">LENNAR</span>
+                <span class="font-serif font-bold text-xl">NVR</span>
+                <span class="font-sans font-medium">Taylor<span class="text-amber-500">Morrison</span></span>
+                <span class="font-serif italic text-base">Ashton Woods</span>
+                <span class="font-sans font-light uppercase tracking-widest text-sm">K. Hovnanian</span>
+            </div>
+
+            <!-- Duplicate Set for Loop -->
+            <div class="flex items-center gap-16 text-lg font-semibold text-white whitespace-nowrap">
+                <span class="font-serif italic tracking-wide">Perry Homes</span>
+                <span class="font-sans font-bold tracking-tighter">CHESMAR</span>
+                <span class="font-serif">Highland<span class="font-sans text-xs align-top">HOMES</span></span>
+                <span class="font-serif font-bold uppercase tracking-widest text-base">Toll Brothers</span>
+                <span class="font-sans font-bold italic">Shea<span class="font-normal not-italic">Homes</span></span>
+                <span class="font-mono tracking-tight font-bold">Century Communities</span>
+                <span class="font-sans font-light tracking-[0.2em] uppercase">Meritage</span>
+                <span class="font-sans font-black tracking-tight">PulteGroup</span>
+                <span class="font-sans font-bold tracking-widest border border-white/40 px-2 py-0.5 rounded-sm">LENNAR</span>
+                <span class="font-serif font-bold text-xl">NVR</span>
+                <span class="font-sans font-medium">Taylor<span class="text-amber-500">Morrison</span></span>
+                <span class="font-serif italic text-base">Ashton Woods</span>
+                <span class="font-sans font-light uppercase tracking-widest text-sm">K. Hovnanian</span>
+            </div>
+        </div>
+    </section>
+
+    <!-- Value Propositions (3 Column) -->
+    <section class="py-24 px-6 md:px-8 bg-[#030303] border-b border-white/5">
+        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-12">
+
+            <!-- Column 1: Buyers -->
+            <div class="group">
+                <div class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white mb-6 group-hover:bg-white/10 transition-colors">
+                    <span class="iconify" data-icon="lucide:home" width="20"></span>
+                </div>
+                <h3 class="text-xl font-medium text-white mb-4">Find Your Home &amp; Your People</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-green-500 mt-0.5" data-icon="lucide:map" width="16"></span>
+                        <span>Explore interactive maps of available lots</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-green-500 mt-0.5" data-icon="lucide:heart" width="16"></span>
+                        <span>Save favorites &amp; compare models</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-green-500 mt-0.5" data-icon="lucide:calendar-check" width="16"></span>
+                        <span>Schedule tours directly with builders</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-green-500 mt-0.5" data-icon="lucide:users" width="16"></span>
+                        <span>Join community discussions early</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Column 2: Builders -->
+            <div class="group border-t md:border-t-0 md:border-l border-white/5 md:pl-12 pt-12 md:pt-0">
+                <div class="w-10 h-10 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-500 mb-6">
+                    <span class="iconify" data-icon="lucide:hammer" width="20"></span>
+                </div>
+                <h3 class="text-xl font-medium text-white mb-4">Reach Qualified Buyers</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-amber-500 mt-0.5" data-icon="lucide:image" width="16"></span>
+                        <span>Showcase beautiful community profiles</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-amber-500 mt-0.5" data-icon="lucide:bar-chart-3" width="16"></span>
+                        <span>Track performance &amp; interest</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-amber-500 mt-0.5" data-icon="lucide:message-square" width="16"></span>
+                        <span>Direct messaging with ready buyers</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-amber-500 mt-0.5" data-icon="lucide:zap" width="16"></span>
+                        <span>Quick updates on pricing &amp; lots</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Column 3: Communities -->
+            <div class="group border-t md:border-t-0 md:border-l border-white/5 md:pl-12 pt-12 md:pt-0">
+                <div class="w-10 h-10 rounded-full bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400 mb-6">
+                    <span class="iconify" data-icon="lucide:network" width="20"></span>
+                </div>
+                <h3 class="text-xl font-medium text-white mb-4">Create Vibrant Neighborhoods</h3>
+                <ul class="space-y-3">
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-blue-400 mt-0.5" data-icon="lucide:party-popper" width="16"></span>
+                        <span>Promote events &amp; activities</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-blue-400 mt-0.5" data-icon="lucide:messages-square" width="16"></span>
+                        <span>Facilitate resident discussions</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-blue-400 mt-0.5" data-icon="lucide:palmtree" width="16"></span>
+                        <span>Showcase amenities &amp; lifestyle</span>
+                    </li>
+                    <li class="flex items-start gap-3 text-sm text-gray-500">
+                        <span class="iconify text-blue-400 mt-0.5" data-icon="lucide:shield-check" width="16"></span>
+                        <span>Verified builder partnerships</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- EXPANDED GALLERY SECTION -->
+    <section class="py-24 px-6 md:px-8 border-b border-white/5 bg-[#050505]">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
+                <div>
+                    <h2 class="text-3xl font-medium text-white tracking-tight mb-4">Curated Living Spaces</h2>
+                    <p class="text-gray-500 max-w-xl">Explore the architectural styles and communities trending this month. From rustic stone cottages to modern minimalist estates.</p>
+                </div>
+                <div class="flex gap-4">
+                     <button class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-white hover:bg-white/5"><span class="iconify" data-icon="lucide:arrow-left" width="18"></span></button>
+                     <button class="w-10 h-10 rounded-full border border-white/10 flex items-center justify-center text-white hover:bg-white/5"><span class="iconify" data-icon="lucide:arrow-right" width="18"></span></button>
+                </div>
+            </div>
+
+            <!-- Main Feature Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 h-auto md:h-[600px] mb-4">
+
+                <!-- Large Feature -->
+                <div class="md:col-span-2 md:row-span-2 relative group overflow-hidden rounded-xl border border-white/10 h-[400px] md:h-full">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&amp;w=1200&amp;auto=format&amp;fit=crop')] bg-cover bg-center transition-transform duration-700 group-hover:scale-105"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent"></div>
+                    <div class="absolute bottom-6 left-6 right-6">
+                        <div class="inline-block px-2 py-1 bg-amber-500/20 text-amber-500 text-[10px] font-bold uppercase tracking-wider rounded mb-2 border border-amber-500/20">Featured Estate</div>
+                        <h3 class="text-2xl font-medium text-white mb-2">Stone Creek Manor</h3>
+                        <p class="text-sm text-gray-300 line-clamp-2 max-w-md">Timeless stone architecture meets modern luxury living. Featuring expansive patios and native landscaping designed for privacy.</p>
+                    </div>
+                </div>
+
+                <!-- Secondary Vertical -->
+                <div class="md:col-span-1 md:row-span-2 relative group overflow-hidden rounded-xl border border-white/10 h-[300px] md:h-full">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&amp;w=800&amp;auto=format&amp;fit=crop')] bg-cover bg-center transition-transform duration-700 group-hover:scale-105"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent"></div>
+                    <div class="absolute bottom-6 left-6">
+                        <h3 class="text-lg font-medium text-white">Modern Farmhouse</h3>
+                        <p class="text-xs text-gray-400">Highland Park • 4 Beds</p>
+                    </div>
+                </div>
+
+                <!-- Small Grid Items -->
+                <div class="md:col-span-1 relative group overflow-hidden rounded-xl border border-white/10 h-[200px] md:h-full">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&amp;w=800&amp;auto=format&amp;fit=crop')] bg-cover bg-center transition-transform duration-700 group-hover:scale-105"></div>
+                    <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition-colors"></div>
+                    <div class="absolute bottom-4 left-4">
+                        <span class="text-white text-sm font-medium">Interiors</span>
+                    </div>
+                </div>
+
+                <div class="md:col-span-1 relative group overflow-hidden rounded-xl border border-white/10 h-[200px] md:h-full">
+                     <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?q=80&amp;w=800&amp;auto=format&amp;fit=crop')] bg-cover bg-center transition-transform duration-700 group-hover:scale-105"></div>
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+                    <div class="absolute bottom-4 left-4">
+                         <span class="text-white text-sm font-medium">Garden View</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Additional Inspiration Row -->
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                 <div class="relative group overflow-hidden rounded-xl border border-white/10 aspect-[4/3]">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1605276374104-dee2a0ed3cd6?q=80&amp;w=800&amp;auto=format&amp;fit=crop')] bg-cover bg-center transition-transform duration-700 group-hover:scale-105"></div>
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span class="text-white text-sm font-medium border-b border-white/50 pb-1">View Collection</span>
+                    </div>
+                    <div class="absolute bottom-3 left-3 pointer-events-none">
+                        <div class="text-xs font-medium text-white shadow-black drop-shadow-md">Desert Modern</div>
+                    </div>
+                </div>
+
+                <div class="relative group overflow-hidden rounded-xl border border-white/10 aspect-[4/3]">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1613490493576-7fde63acd811?q=80&amp;w=800&amp;auto=format&amp;fit=crop')] bg-cover bg-center transition-transform duration-700 group-hover:scale-105"></div>
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span class="text-white text-sm font-medium border-b border-white/50 pb-1">View Collection</span>
+                    </div>
+                    <div class="absolute bottom-3 left-3 pointer-events-none">
+                        <div class="text-xs font-medium text-white shadow-black drop-shadow-md">Minimalist Villa</div>
+                    </div>
+                </div>
+
+                <div class="relative group overflow-hidden rounded-xl border border-white/10 aspect-[4/3]">
+                    <div class="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1512917774080-9991f1c4c750?q=80&amp;w=800&amp;auto=format&amp;fit=crop')] bg-cover bg-center transition-transform duration-700 group-hover:scale-105"></div>
+                    <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span class="text-white text-sm font-medium border-b border-white/50 pb-1">View Collection</span>
+                    </div>
+                    <div class="absolute bottom-3 left-3 pointer-events-none">
+                        <div class="text-xs font-medium text-white shadow-black drop-shadow-md">Resort Style</div>
+                    </div>
+                </div>
+
+                <div class="relative group overflow-hidden rounded-xl border border-white/10 bg-[#111] p-6 flex flex-col justify-center items-center text-center hover:bg-[#151515] transition-colors cursor-pointer aspect-[4/3]">
+                    <div class="w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-white mb-3">
+                        <span class="iconify" data-icon="lucide:plus" width="20"></span>
+                    </div>
+                    <h3 class="text-sm font-medium text-white mb-1">View All Styles</h3>
+                    <p class="text-[11px] text-gray-500">42 Collections Available</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Social Features Section -->
+    <section class="py-24 px-6 md:px-8 relative overflow-hidden">
+        <!-- Background Elements -->
+        <div class="absolute top-0 left-0 w-full h-full bg-grid-pattern opacity-[0.2] pointer-events-none"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-blue-500/5 blur-[150px] rounded-full pointer-events-none"></div>
+
+        <div class="max-w-7xl mx-auto">
+            <div class="text-center mb-16 max-w-3xl mx-auto">
+                <h2 class="text-3xl md:text-5xl font-medium text-white tracking-tight mb-6">
+                    More Than Just Homes.<br>
+                    <span class="text-gradient-blue">Build Your Community Before Move-In.</span>
+                </h2>
+                <p class="text-gray-500 text-lg">
+                    Artitec isn't just a listing site. It's where neighbors meet, builders connect, and communities come alive before the first foundation is poured.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+
+                <!-- Feature List -->
+                <div class="lg:col-span-5 space-y-8">
+                    <div class="group p-6 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors cursor-default">
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="p-2 rounded bg-blue-500/20 text-blue-400"><span class="iconify" data-icon="lucide:messages-square" width="20"></span></div>
+                            <h3 class="text-lg font-medium text-white">Community Discussions</h3>
+                        </div>
+                        <p class="text-sm text-gray-400 leading-relaxed">
+                            Join neighborhood-specific forums. Ask about schools, parks, and commute times. Get answers from future neighbors.
+                        </p>
+                    </div>
+
+                    <div class="group p-6 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors cursor-default">
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="p-2 rounded bg-green-500/20 text-green-400"><span class="iconify" data-icon="lucide:activity" width="20"></span></div>
+                            <h3 class="text-lg font-medium text-white">Social Feed</h3>
+                        </div>
+                        <p class="text-sm text-gray-400 leading-relaxed">
+                            Follow your favorite communities. Get real-time updates on new lot releases, construction progress, and events.
+                        </p>
+                    </div>
+
+                    <div class="group p-6 rounded-2xl bg-white/5 border border-white/5 hover:bg-white/10 transition-colors cursor-default">
+                        <div class="flex items-center gap-4 mb-3">
+                            <div class="p-2 rounded bg-purple-500/20 text-purple-400"><span class="iconify" data-icon="lucide:send" width="20"></span></div>
+                            <h3 class="text-lg font-medium text-white">Direct Messaging</h3>
+                        </div>
+                        <p class="text-sm text-gray-400 leading-relaxed">
+                            Connect directly with builders and sales reps. Schedule tours, ask questions, or just chat without phone tag.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Visual Interface Mockup -->
+                <div class="lg:col-span-7 relative">
+                    <div class="absolute -inset-4 bg-gradient-to-r from-blue-500/20 to-purple-500/20 blur-xl opacity-30 rounded-3xl"></div>
+                    <div class="relative rounded-2xl border border-white/10 bg-[#0a0a0a] overflow-hidden shadow-2xl">
+                        <!-- Mock Header -->
+                        <div class="h-12 border-b border-white/5 flex items-center px-4 justify-between bg-[#111]">
+                            <div class="flex gap-2">
+                                <div class="w-3 h-3 rounded-full bg-red-500/20 border border-red-500/50"></div>
+                                <div class="w-3 h-3 rounded-full bg-yellow-500/20 border border-yellow-500/50"></div>
+                                <div class="w-3 h-3 rounded-full bg-green-500/20 border border-green-500/50"></div>
+                            </div>
+                            <div class="text-[10px] text-gray-500 font-mono">feed.html</div>
+                        </div>
+
+                        <div class="grid grid-cols-12 h-[500px]">
+                            <!-- Sidebar -->
+                            <div class="col-span-3 border-r border-white/5 bg-[#0e0e0e] p-4 hidden sm:block">
+                                <div class="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-4">My Communities</div>
+                                <div class="space-y-3">
+                                    <div class="flex items-center gap-2 text-white text-xs font-medium">
+                                        <div class="w-2 h-2 rounded-full bg-amber-500"></div> Stone Creek
+                                    </div>
+                                    <div class="flex items-center gap-2 text-gray-500 text-xs hover:text-white transition-colors">
+                                        <div class="w-2 h-2 rounded-full bg-gray-700"></div> Riverside
+                                    </div>
+                                    <div class="flex items-center gap-2 text-gray-500 text-xs hover:text-white transition-colors">
+                                        <div class="w-2 h-2 rounded-full bg-gray-700"></div> The Oaks
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Main Feed -->
+                            <div class="col-span-12 sm:col-span-9 bg-[#0a0a0a] p-6 overflow-y-auto custom-scrollbar hide-scrollbar">
+                                <!-- Post 1 -->
+                                <div class="mb-6 pb-6 border-b border-white/5">
+                                    <div class="flex gap-3 mb-3">
+                                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white font-bold text-xs">SC</div>
+                                        <div>
+                                            <div class="text-sm font-medium text-white">Stone Creek Community</div>
+                                            <div class="text-xs text-gray-500">Event • Yesterday at 4:00 PM</div>
+                                        </div>
+                                    </div>
+                                    <p class="text-sm text-gray-300 mb-4">Join us this Saturday for the groundbreaking of the new Community Center! Coffee and donuts will be provided by Structura Builders.</p>
+                                    <div class="rounded-xl overflow-hidden mb-4 border border-white/10">
+                                        <img src="https://images.unsplash.com/photo-1517048676732-d65bc937f952?q=80&amp;w=800&amp;auto=format&amp;fit=crop" class="w-full h-48 object-cover opacity-80 hover:opacity-100 transition-opacity">
+                                    </div>
+                                    <div class="flex gap-4 text-gray-500 text-xs">
+                                        <span class="flex items-center gap-1 hover:text-white cursor-pointer"><span class="iconify" data-icon="lucide:thumbs-up" width="14"></span> 42 going</span>
+                                        <span class="flex items-center gap-1 hover:text-white cursor-pointer"><span class="iconify" data-icon="lucide:message-circle" width="14"></span> 8 comments</span>
+                                    </div>
+                                </div>
+
+                                <!-- Post 2 -->
+                                <div>
+                                    <div class="flex gap-3 mb-3">
+                                        <div class="w-10 h-10 rounded-full bg-gray-800 flex items-center justify-center text-white font-bold text-xs">MJ</div>
+                                        <div>
+                                            <div class="text-sm font-medium text-white">Mike Johnson</div>
+                                            <div class="text-xs text-gray-500">Discussion • 4h ago</div>
+                                        </div>
+                                    </div>
+                                    <p class="text-sm text-gray-300 mb-3">Just signed for Lot 18! Anyone else building on Maple Street? Would love to connect with future neighbors.</p>
+                                    <div class="bg-[#111] p-3 rounded-lg mb-3 border border-white/5">
+                                        <div class="flex gap-3">
+                                             <div class="w-6 h-6 rounded-full bg-amber-600 flex items-center justify-center text-[8px] text-white">S</div>
+                                             <div>
+                                                 <div class="text-xs font-medium text-white">Sarah (Lot 20)</div>
+                                                 <p class="text-xs text-gray-400">Hi Mike! We're right next door at Lot 20. Welcome to the neighborhood!</p>
+                                             </div>
+                                        </div>
+                                    </div>
+                                    <input type="text" placeholder="Write a comment..." class="w-full bg-[#111] border border-white/10 rounded px-3 py-2 text-xs text-white focus:outline-none focus:border-white/20">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Map Section -->
+    <section class="py-24 border-t border-white/5 bg-[#050505]">
+        <div class="max-w-7xl mx-auto px-6 md:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
+                <div class="max-w-xl">
+                    <h2 class="text-3xl font-medium text-white tracking-tight mb-4">Explore Neighborhoods Like Never Before</h2>
+                    <p class="text-gray-500">See available homes, development status, amenities, and community boundaries—all on an interactive 3D map.</p>
+                </div>
+                <a href="/explore" target="_parent" class="h-10 px-6 rounded-full bg-white text-black text-sm font-medium hover:bg-gray-200 transition-colors flex items-center gap-2 whitespace-nowrap">
+                    Launch Interactive Map
+                    <span class="iconify" data-icon="lucide:external-link" width="16"></span>
+                </a>
+            </div>
+
+            <!-- Embedded Explore Page -->
+            <div class="relative w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl" style="height: 700px;">
+                <iframe
+                    src="/explore?embedded=true"
+                    class="w-full h-full"
+                    style="border: none; display: block;"
+                    title="Interactive Explore Map"
+                ></iframe>
+
+                <!-- Overlay with "Open Full Screen" button -->
+                <div class="absolute top-4 right-4 z-10">
+                    <a href="/explore" target="_parent" class="flex items-center gap-2 px-4 py-2 bg-white/90 backdrop-blur text-black text-xs font-medium rounded-lg shadow-lg hover:bg-white transition-all">
+                        Open Full Screen
+                        <span class="iconify" data-icon="lucide:maximize-2" width="14"></span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works -->
+    <section class="py-24 px-6 md:px-8 max-w-7xl mx-auto">
+        <h2 class="text-3xl font-medium text-white text-center mb-16 tracking-tight">Your Journey to Belonging</h2>
+
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
+            <!-- Connecting Line (Desktop) -->
+            <div class="hidden md:block absolute top-6 left-0 w-full h-px bg-gradient-to-r from-transparent via-white/20 to-transparent"></div>
+
+            <!-- Step 1 -->
+            <div class="relative pt-8 text-center md:text-left">
+                <div class="w-12 h-12 mx-auto md:mx-0 rounded-full bg-[#0a0a0a] border border-white/10 flex items-center justify-center text-white font-bold mb-6 relative z-10">1</div>
+                <h3 class="text-lg font-medium text-white mb-2">Explore</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">Use our interactive map to discover communities that match your budget, style, and lifestyle.</p>
+            </div>
+
+            <!-- Step 2 -->
+            <div class="relative pt-8 text-center md:text-left">
+                <div class="w-12 h-12 mx-auto md:mx-0 rounded-full bg-[#0a0a0a] border border-white/10 flex items-center justify-center text-white font-bold mb-6 relative z-10">2</div>
+                <h3 class="text-lg font-medium text-white mb-2">Connect</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">Join discussions, follow builders, and message sales reps to get your questions answered.</p>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="relative pt-8 text-center md:text-left">
+                <div class="w-12 h-12 mx-auto md:mx-0 rounded-full bg-[#0a0a0a] border border-white/10 flex items-center justify-center text-white font-bold mb-6 relative z-10">3</div>
+                <h3 class="text-lg font-medium text-white mb-2">Engage</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">Save favorites, schedule tours, and track your progress in one organized hub.</p>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="relative pt-8 text-center md:text-left">
+                <div class="w-12 h-12 mx-auto md:mx-0 rounded-full bg-amber-500 text-black font-bold mb-6 relative z-10 shadow-[0_0_20px_rgba(245,158,11,0.3)]">4</div>
+                <h3 class="text-lg font-medium text-white mb-2">Belong</h3>
+                <p class="text-sm text-gray-500 leading-relaxed">Start building relationships with future neighbors before you even move in.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Trust Stats -->
+    <section class="border-y border-white/5 bg-white/[0.02]">
+        <div class="max-w-7xl mx-auto px-6 py-12 grid grid-cols-2 md:grid-cols-4 gap-8">
+            <div class="text-center">
+                <div class="text-2xl md:text-3xl font-mono text-white font-medium mb-1">1,240+</div>
+                <div class="text-xs text-gray-500 uppercase tracking-wide">Active Communities</div>
+            </div>
+            <div class="text-center">
+                <div class="text-2xl md:text-3xl font-mono text-white font-medium mb-1">8,500+</div>
+                <div class="text-xs text-gray-500 uppercase tracking-wide">Homes Available</div>
+            </div>
+            <div class="text-center">
+                <div class="text-2xl md:text-3xl font-mono text-white font-medium mb-1">45k+</div>
+                <div class="text-xs text-gray-500 uppercase tracking-wide">Neighbor Connections</div>
+            </div>
+            <div class="text-center">
+                <div class="text-2xl md:text-3xl font-mono text-white font-medium mb-1">500+</div>
+                <div class="text-xs text-gray-500 uppercase tracking-wide">Trusted Builders</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Builder Benefits -->
+    <section class="py-24 px-6 md:px-8 max-w-7xl mx-auto">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+            <div>
+                <div class="text-amber-500 font-mono text-xs mb-4">FOR BUILDERS &amp; DEVELOPERS</div>
+                <h2 class="text-3xl md:text-4xl font-medium text-white mb-6">Reach Buyers Where They're Already Looking.</h2>
+                <p class="text-gray-500 text-lg mb-8">
+                    Stop chasing leads. On Artitec, buyers come to you prepared, informed, and already connected to the community you're building.
+                </p>
+
+                <div class="space-y-6">
+                    <div class="flex gap-4">
+                        <div class="w-6 h-6 rounded-full bg-green-500/20 text-green-500 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="iconify" data-icon="lucide:check" width="14"></span></div>
+                        <div>
+                            <h4 class="text-white font-medium mb-1">Qualified Traffic</h4>
+                            <p class="text-sm text-gray-500">Connect with buyers who are actively searching in your specific area.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="w-6 h-6 rounded-full bg-green-500/20 text-green-500 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="iconify" data-icon="lucide:check" width="14"></span></div>
+                        <div>
+                            <h4 class="text-white font-medium mb-1">Direct Communication</h4>
+                            <p class="text-sm text-gray-500">No middleman. Message interested buyers directly and schedule tours instantly.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-4">
+                        <div class="w-6 h-6 rounded-full bg-green-500/20 text-green-500 flex items-center justify-center flex-shrink-0 mt-0.5"><span class="iconify" data-icon="lucide:check" width="14"></span></div>
+                        <div>
+                            <h4 class="text-white font-medium mb-1">Social Proof</h4>
+                            <p class="text-sm text-gray-500">Let the excitement of current residents drive sales for new phases.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-10 p-6 bg-[#111] rounded-xl border border-white/5">
+                    <p class="text-gray-300 italic mb-4">"Since joining Artitec, we've seen a 40% increase in qualified tour requests. Buyers come prepared because they've already connected with the community."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-gray-700"></div>
+                        <div class="text-sm">
+                            <span class="text-white font-medium block">David Chen</span>
+                            <span class="text-gray-500">Director of Sales, Apex Living</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="relative">
+                <div class="absolute inset-0 bg-amber-500/10 blur-[80px] rounded-full pointer-events-none"></div>
+                <!-- Abstract Dashboard Visual -->
+                <div class="relative rounded-xl border border-white/10 bg-[#0a0a0a] p-1 shadow-2xl rotate-1">
+                    <div class="bg-[#0e0e0e] rounded-lg p-6">
+                        <div class="flex justify-between items-center mb-6">
+                            <h3 class="text-white font-medium">Community Analytics</h3>
+                            <div class="flex gap-2">
+                                <span class="text-xs text-gray-500">Last 30 Days</span>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <div class="h-24 bg-gradient-to-r from-amber-500/20 to-transparent rounded border border-amber-500/20 relative overflow-hidden">
+                                <div class="absolute bottom-0 left-0 right-0 h-1/2 bg-amber-500/10"></div>
+                                <div class="absolute top-4 left-4 text-2xl font-mono text-white">1,204</div>
+                                <div class="absolute top-4 right-4 text-xs text-green-400">+12% Views</div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="h-20 bg-white/5 rounded border border-white/5 p-4">
+                                    <div class="text-xs text-gray-500 mb-1">Tour Requests</div>
+                                    <div class="text-xl font-mono text-white">48</div>
+                                </div>
+                                <div class="h-20 bg-white/5 rounded border border-white/5 p-4">
+                                    <div class="text-xs text-gray-500 mb-1">Messages</div>
+                                    <div class="text-xl font-mono text-white">156</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials -->
+    <section class="py-24 bg-[#050505] border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-6 md:px-8">
+            <h2 class="text-3xl font-medium text-white text-center mb-12 tracking-tight">Real Stories from Real Home Buyers</h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Testimonial 1 -->
+                <div class="p-8 rounded-2xl bg-[#0a0a0a] border border-white/5">
+                    <div class="flex gap-1 mb-4 text-amber-500">
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                    </div>
+                    <p class="text-lg text-gray-300 mb-6 leading-relaxed">"We joined the Artitec community discussion 6 months before our home was ready. By move-in day, we already knew our neighbors and had playdates scheduled! It made the transition so much easier."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-r from-purple-500 to-pink-500"></div>
+                        <div>
+                            <div class="text-white font-medium text-sm">Sarah &amp; Mike</div>
+                            <div class="text-gray-500 text-xs">Austin, TX</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Testimonial 2 -->
+                <div class="p-8 rounded-2xl bg-[#0a0a0a] border border-white/5">
+                    <div class="flex gap-1 mb-4 text-amber-500">
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                        <span class="iconify" data-icon="lucide:star" width="16"></span>
+                    </div>
+                    <p class="text-lg text-gray-300 mb-6 leading-relaxed">"I found my dream home on the interactive map, messaged the sales rep, and scheduled a tour—all in the same afternoon. No endless phone tag, just simple connection."</p>
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-r from-blue-500 to-cyan-500"></div>
+                        <div>
+                            <div class="text-white font-medium text-sm">Jennifer K.</div>
+                            <div class="text-gray-500 text-xs">Phoenix, AZ</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Comparison Table -->
+    <section class="py-24 px-6 md:px-8 max-w-5xl mx-auto">
+        <h2 class="text-2xl font-medium text-white text-center mb-12">Why Buyers Choose Artitec</h2>
+
+        <div class="border border-white/10 rounded-xl overflow-hidden bg-[#0a0a0a]">
+            <div class="grid grid-cols-3 bg-white/5 border-b border-white/10 p-4 text-sm font-medium text-white">
+                <div class="text-gray-400">What You Need</div>
+                <div class="text-gray-500">The Old Way</div>
+                <div class="text-amber-500">The Artitec Way</div>
+            </div>
+
+            <!-- Row 1 -->
+            <div class="grid grid-cols-3 p-4 border-b border-white/5 text-sm items-center">
+                <div class="text-white font-medium">Find Homes</div>
+                <div class="text-gray-500">Call 10+ builders individually</div>
+                <div class="text-gray-300">Interactive map with real-time availability</div>
+            </div>
+            <!-- Row 2 -->
+            <div class="grid grid-cols-3 p-4 border-b border-white/5 text-sm items-center bg-white/[0.01]">
+                <div class="text-white font-medium">Learn About Neighborhood</div>
+                <div class="text-gray-500">Drive around, guess</div>
+                <div class="text-gray-300">Join discussions with future neighbors</div>
+            </div>
+            <!-- Row 3 -->
+            <div class="grid grid-cols-3 p-4 border-b border-white/5 text-sm items-center">
+                <div class="text-white font-medium">Contact Builder</div>
+                <div class="text-gray-500">Leave voicemail, wait</div>
+                <div class="text-gray-300">Direct message, instant response</div>
+            </div>
+            <!-- Row 4 -->
+            <div class="grid grid-cols-3 p-4 border-b border-white/5 text-sm items-center bg-white/[0.01]">
+                <div class="text-white font-medium">Track Search</div>
+                <div class="text-gray-500">Spreadsheets &amp; bookmarks</div>
+                <div class="text-gray-300">Organized favorites &amp; document hub</div>
+            </div>
+            <!-- Row 5 -->
+            <div class="grid grid-cols-3 p-4 text-sm items-center">
+                <div class="text-white font-medium">Meet Neighbors</div>
+                <div class="text-gray-500">Wait until move-in day</div>
+                <div class="text-gray-300">Connect months before closing</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Supporting Tech (Subtle) -->
+    <section class="py-12 text-center">
+        <div class="max-w-2xl mx-auto px-6">
+            <h3 class="text-sm font-medium text-gray-400 mb-4 uppercase tracking-widest">Powered by Intelligence</h3>
+            <p class="text-xs text-gray-600 leading-relaxed">
+                Behind the scenes, Artitec uses smart map digitization and automated data updates to ensure every listing, price, and lot status is accurate to the minute. Focus on finding your home; we'll handle the data.
+            </p>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-12 border-t border-white/5">
+        <div class="rounded-2xl bg-gradient-to-b from-[#0e0e0e] to-[#050505] p-12 md:p-20 text-center relative overflow-hidden max-w-7xl mx-auto mx-6">
+             <div class="absolute inset-0 bg-grid-pattern opacity-[0.3] pointer-events-none"></div>
+             <div class="absolute top-0 right-0 w-64 h-64 bg-amber-500/10 blur-[80px] rounded-full pointer-events-none"></div>
+
+             <div class="relative z-10 max-w-2xl mx-auto">
+                <h2 class="text-3xl md:text-4xl font-medium text-white mb-6 tracking-tight">Your Future Neighbors Are Already Here.</h2>
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <button class="h-12 px-8 rounded-full bg-white text-black font-medium text-sm hover:bg-gray-200 transition-colors">Join the Community</button>
+                    <a href="explore.html" class="h-12 px-8 rounded-full border border-white/20 text-white font-medium text-sm hover:bg-white/10 transition-colors flex items-center justify-center">Browse Map</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-[#030303] border-t border-white/5 pt-16 pb-8 px-6">
+        <div class="max-w-7xl mx-auto grid grid-cols-2 md:grid-cols-5 gap-8 mb-16">
+            <div class="col-span-2">
+                <div class="flex items-center gap-2 mb-4 text-white font-medium">
+                    <span class="iconify" data-icon="lucide:layout-grid" width="16"></span> Artitec
+                </div>
+                <p class="text-gray-500 text-sm max-w-xs">
+                    Building the future of community, one connection at a time.
+                </p>
+            </div>
+            <div>
+                <h4 class="text-white text-sm font-medium mb-4">Explore</h4>
+                <ul class="space-y-2 text-sm text-gray-500">
+                    <li><a href="/explore" target="_parent" class="hover:text-white transition-colors">Interactive Map</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Communities</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Builders</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Homes for Sale</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white text-sm font-medium mb-4">Community</h4>
+                <ul class="space-y-2 text-sm text-gray-500">
+                    <li><a href="#" class="hover:text-white transition-colors">Social Feed</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Discussions</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Events</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Help Center</a></li>
+                </ul>
+            </div>
+            <div>
+                <h4 class="text-white text-sm font-medium mb-4">Company</h4>
+                <ul class="space-y-2 text-sm text-gray-500">
+                    <li><a href="#" class="hover:text-white transition-colors">About Us</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">For Builders</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Legal</a></li>
+                    <li><a href="#" class="hover:text-white transition-colors">Contact</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="max-w-7xl mx-auto border-t border-white/5 pt-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-xs text-gray-600">© 2024 Artitec Inc. All rights reserved.</p>
+            <div class="flex gap-4 text-gray-500">
+                <span class="iconify hover:text-white transition-colors cursor-pointer" data-icon="lucide:instagram" width="16"></span>
+                <span class="iconify hover:text-white transition-colors cursor-pointer" data-icon="lucide:twitter" width="16"></span>
+                <span class="iconify hover:text-white transition-colors cursor-pointer" data-icon="lucide:linkedin" width="16"></span>
+            </div>
+        </div>
+    </footer>
+
+<script>
+// Carousel functionality
+document.addEventListener('DOMContentLoaded', function() {
+    const slides = document.querySelectorAll('.carousel-slide');
+    const dots = document.querySelectorAll('.carousel-dot');
+    let currentSlide = 0;
+    let autoPlayInterval;
+
+    function goToSlide(index) {
+        // Remove active class from current slide and dot
+        slides[currentSlide].classList.remove('active');
+        dots[currentSlide].classList.remove('active');
+
+        // Update current slide
+        currentSlide = index;
+        if (currentSlide >= slides.length) currentSlide = 0;
+        if (currentSlide < 0) currentSlide = slides.length - 1;
+
+        // Add active class to new slide and dot
+        slides[currentSlide].classList.add('active');
+        dots[currentSlide].classList.add('active');
+    }
+
+    function nextSlide() {
+        goToSlide(currentSlide + 1);
+    }
+
+    function startAutoPlay() {
+        autoPlayInterval = setInterval(nextSlide, 5000); // Change slide every 5 seconds
+    }
+
+    function stopAutoPlay() {
+        clearInterval(autoPlayInterval);
+    }
+
+    // Event listeners for dots
+    dots.forEach((dot, index) => {
+        dot.addEventListener('click', () => {
+            goToSlide(index);
+            stopAutoPlay();
+            startAutoPlay(); // Restart autoplay after manual navigation
+        });
+    });
+
+    // Start autoplay
+    startAutoPlay();
+
+    // Pause autoplay on hover
+    const carouselContainer = document.querySelector('.carousel-container');
+    if (carouselContainer) {
+        carouselContainer.addEventListener('mouseenter', stopAutoPlay);
+        carouselContainer.addEventListener('mouseleave', startAutoPlay);
+    }
+});
+
+// Mobile menu toggle
+const mobileMenuBtn = document.getElementById('mobile-menu-btn');
+const mobileMenu = document.getElementById('mobile-menu');
+const menuIcon = document.getElementById('menu-icon');
+const closeIcon = document.getElementById('close-icon');
+
+if (mobileMenuBtn && mobileMenu && menuIcon && closeIcon) {
+    mobileMenuBtn.addEventListener('click', () => {
+        mobileMenu.classList.toggle('hidden');
+        menuIcon.classList.toggle('hidden');
+        closeIcon.classList.toggle('hidden');
+    });
+}
+
+// Navbar scroll transparency effect
+const navbar = document.getElementById('navbar');
+if (navbar) {
+    window.addEventListener('scroll', () => {
+        if (window.scrollY > 50) {
+            navbar.style.background = 'rgba(10, 10, 10, 0.8)';
+            navbar.style.backdropFilter = 'blur(12px)';
+        } else {
+            navbar.style.background = 'rgba(10, 10, 10, 0.6)';
+            navbar.style.backdropFilter = 'blur(8px)';
+        }
+    });
+}
+</script>
+
+</body></html>

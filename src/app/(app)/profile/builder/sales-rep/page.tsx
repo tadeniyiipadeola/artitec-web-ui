@@ -305,7 +305,7 @@ export default function SalesRepProfilePage() {
           <div className="flex items-center gap-2 pointer-events-auto">
             <Link
               href="/feed"
-              className="w-8 h-8 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+              className="w-8 h-8 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md /10 text-white hover:bg-zinc-800 transition-colors"
             >
               <ArrowLeft size={16} />
             </Link>
@@ -315,7 +315,7 @@ export default function SalesRepProfilePage() {
           <div className="flex items-center gap-3 pointer-events-auto">
             <button
               onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-              className="px-3 py-1.5 bg-black/40 backdrop-blur-md border border-white/10 text-white rounded-full text-xs font-medium hover:bg-zinc-800 transition-colors"
+              className="px-3 py-1.5 bg-black/40 backdrop-blur-md /10 text-white rounded-full text-xs font-medium hover:bg-zinc-800 transition-colors"
               title="Toggle Theme"
             >
               {theme === 'light' ? '🌙 Dark' : '☀️ Light'}
@@ -325,10 +325,10 @@ export default function SalesRepProfilePage() {
               <input
                 type="text"
                 placeholder="Search..."
-                className="bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
+                className="bg-black/40 backdrop-blur-md /10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
               />
             </div>
-            <button className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors">
+            <button className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md /10 text-white hover:bg-zinc-800 transition-colors">
               <Bell size={16} />
             </button>
           </div>
@@ -364,7 +364,7 @@ export default function SalesRepProfilePage() {
                       className="w-full h-full rounded-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center text-white text-4xl font-bold">
+                    <div className="w-full h-full rounded-full profile-ring flex items-center justify-center text-white text-4xl font-bold">
                       {profile.firstName.charAt(0)}
                       {profile.lastName.charAt(0)}
                     </div>
@@ -604,7 +604,7 @@ export default function SalesRepProfilePage() {
                           {client.avatar ? (
                             <Image src={client.avatar} alt={client.name} width={64} height={64} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center text-white font-bold text-xl">
+                            <div className="w-full h-full profile-ring flex items-center justify-center text-white font-bold text-xl">
                               {client.name.charAt(0)}
                             </div>
                           )}
@@ -683,13 +683,13 @@ export default function SalesRepProfilePage() {
                         />
                         <div className={`absolute inset-0 ${themeClasses.propertyImageGradient}`}></div>
 
-                        <div className="absolute top-4 left-4 bg-zinc-950/60 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-lg">
+                        <div className="absolute top-4 left-4 bg-zinc-950/60 backdrop-blur-md /10 px-3 py-1.5 rounded-lg">
                           <span className="text-sm font-semibold text-white tracking-tight">
                             ${property.price.toLocaleString()}
                           </span>
                         </div>
                         <div className="absolute top-4 right-4 flex gap-2">
-                          <button className="w-9 h-9 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white hover:bg-brand-400 hover:text-black transition-colors border border-white/10">
+                          <button className="w-9 h-9 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-white hover:bg-brand-400 hover:text-black transition-colors /10">
                             <Heart size={16} />
                           </button>
                         </div>
@@ -827,7 +827,7 @@ export default function SalesRepProfilePage() {
                           {message.avatar ? (
                             <Image src={message.avatar} alt={message.from} width={48} height={48} className="w-full h-full object-cover" />
                           ) : (
-                            <div className="w-full h-full bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center text-white font-bold">
+                            <div className="w-full h-full profile-ring flex items-center justify-center text-white font-bold">
                               {message.from.charAt(0)}
                             </div>
                           )}

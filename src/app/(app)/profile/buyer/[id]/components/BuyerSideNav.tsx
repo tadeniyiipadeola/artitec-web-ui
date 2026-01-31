@@ -226,7 +226,7 @@ export default function BuyerSideNav({
             title={sidebarCollapsed ? `${currentBuyer.firstName} ${currentBuyer.lastName}` : undefined}
           >
             {currentBuyer.profileImage || currentBuyer.avatar ? (
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+              <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
                 <div className="w-full h-full rounded-full overflow-hidden">
                   <Image
                     src={currentBuyer.profileImage || currentBuyer.avatar || ''}
@@ -238,7 +238,7 @@ export default function BuyerSideNav({
                 </div>
               </div>
             ) : (
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 flex-shrink-0 flex items-center justify-center text-white text-sm font-semibold">
+              <div className="w-8 h-8 rounded-full profile-ring flex-shrink-0 flex items-center justify-center text-white text-sm font-semibold">
                 {currentBuyer.firstName?.charAt(0)}{currentBuyer.lastName?.charAt(0)}
               </div>
             )}

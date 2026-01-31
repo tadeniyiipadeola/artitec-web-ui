@@ -70,6 +70,11 @@ import {
   LogOut,
   UserCircle,
   Bell,
+  Dumbbell,
+  Trees,
+  Dog,
+  Trophy,
+  Footprints,
 } from 'lucide-react';
 import CommunitySideNav from '@/components/CommunitySideNav';
 import CommunityHeader from './components/CommunityHeader';
@@ -190,6 +195,40 @@ interface DevelopmentPhase {
   highlights: string[];
 }
 
+// Helper function to get amenity icon
+const getAmenityIcon = (amenity: string) => {
+  const amenityLower = amenity.toLowerCase();
+
+  if (amenityLower.includes('pool') || amenityLower.includes('swim')) {
+    return Waves;
+  } else if (amenityLower.includes('fitness') || amenityLower.includes('gym')) {
+    return Dumbbell;
+  } else if (amenityLower.includes('dog park') || amenityLower.includes('pet')) {
+    return Dog;
+  } else if (amenityLower.includes('tennis') || amenityLower.includes('sport') || amenityLower.includes('court')) {
+    return Trophy;
+  } else if (amenityLower.includes('playground') || amenityLower.includes('play')) {
+    return Footprints;
+  } else if (amenityLower.includes('trail') || amenityLower.includes('park') || amenityLower.includes('green')) {
+    return Trees;
+  } else if (amenityLower.includes('clubhouse') || amenityLower.includes('club')) {
+    return Home;
+  }
+
+  return Home; // Default icon
+};
+
+// Mock amenities as fallback when backend doesn't have amenities
+const MOCK_AMENITIES = [
+  'Pool',
+  'Fitness Center',
+  'Playground',
+  'Tennis Courts',
+  'Clubhouse',
+  'Walking Trails',
+  'Dog Park'
+];
+
 export default function CommunityProfilePage() {
   const params = useParams();
   const router = useRouter();
@@ -211,7 +250,7 @@ export default function CommunityProfilePage() {
   const [coverSlideIndex, setCoverSlideIndex] = useState(0);
   const [isVideoPlaying, setIsVideoPlaying] = useState(false);
   const [isVideoMuted, setIsVideoMuted] = useState(true);
-  const [showCarousel, setShowCarousel] = useState(false);
+  const [showCarousel, setShowCarousel] = useState(true);
   const [videoEnded, setVideoEnded] = useState(false);
   const [videoPlayer, setVideoPlayer] = useState<any>(null);
   const playerInitialized = useRef(false);
@@ -226,14 +265,18 @@ export default function CommunityProfilePage() {
   const profileInputRef = useRef<HTMLInputElement>(null);
   const coverInputRef = useRef<HTMLInputElement>(null);
   const videoInputRef = useRef<HTMLInputElement>(null);
+  const [communityData, setCommunityData] = useState<any>(null);
+  const [loadingCommunity, setLoadingCommunity] = useState(true);
+  const [galleryPhotos, setGalleryPhotos] = useState<any[]>([]);
+  const [loadingGallery, setLoadingGallery] = useState(false);
 
   // Theme classes
   const themeClasses = {
     mainBg: theme === 'light' ? 'bg-white' : 'bg-black',
     containerBg: theme === 'light' ? 'bg-gray-50' : 'bg-zinc-950',
     coverGradient: theme === 'light'
-      ? 'bg-gradient-to-t from-gray-50/40 via-gray-50/10 to-transparent'
-      : 'bg-gradient-to-t from-zinc-950/40 via-zinc-950/10 to-transparent',
+      ? 'bg-gradient-to-t from-gray-50/95 to-transparent to-15%'
+      : 'bg-gradient-to-t from-zinc-950/95 to-transparent to-15%',
     avatarRing: theme === 'light' ? 'bg-white' : 'bg-zinc-950',
     headingText: theme === 'light' ? 'text-gray-900' : 'text-white',
     bodyText: theme === 'light' ? 'text-gray-600' : 'text-zinc-400',
@@ -249,57 +292,273 @@ export default function CommunityProfilePage() {
       : 'bg-zinc-900 hover:bg-zinc-800 text-white border-zinc-800',
   };
 
-  // Get community data from shared data source
-  const communityData = getCommunityById(params.id as string);
-  const community = {
-    ...communityData,
-    ownerId: user?.id, // Add dynamic ownerId
-  };
+  // Fetch all community data in parallel on mount
+  useEffect(() => {
+    const fetchAllCommunityData = async () => {
+      if (!params.id) return;
 
-  const canEdit = user?.id === community.ownerId || (user?.role === 'community_admin' && adminMode);
+      try {
+        setLoadingCommunity(true);
+        setLoadingGallery(true);
+        setLoadingAdmins(true);
+
+        // Execute all API calls in parallel for faster loading
+        const [communityData, mediaData, adminsData] = await Promise.all([
+          communitiesService.getCommunity(params.id as string),
+          communitiesService.getCommunityMedia(params.id as string).catch(err => {
+            console.error('Error fetching gallery photos:', err);
+            return [];
+          }),
+          communitiesService.getCommunityAdmins(params.id as string).catch(err => {
+            console.error('Failed to fetch community admins:', err);
+            return [];
+          })
+        ]);
+
+        console.log('🔍 DEBUG: Raw API data:', communityData);
+        console.log('🔍 DEBUG: data.coverUrl:', communityData.coverUrl);
+        console.log('🔍 DEBUG: data.cover_url:', communityData.cover_url);
+
+        // Transform community data
+        const coverUrl = communityData.coverUrl || communityData.cover_url;
+        const isVideoCover = coverUrl && (coverUrl.endsWith('.mp4') || coverUrl.endsWith('.mov') || coverUrl.endsWith('.webm'));
+
+        const transformedData = {
+          id: communityData.community_id,
+          name: communityData.name,
+          location: communityData.city ? `${communityData.city}, ${communityData.state}` : communityData.state,
+          category: 'Residential Development',
+          description: communityData.about || '',
+          avatar: communityData.avatarUrl || communityData.avatar_url || '/artitec-logo.png',
+          coverImage: coverUrl,
+          stats: {
+            members: communityData.residents ? `${(communityData.residents / 1000).toFixed(1)}k` : '0',
+            dailyPosts: '0',
+            support: '24/7',
+            followers: communityData.followers ? String(communityData.followers) : '0',
+          },
+          memberCount: communityData.residents || 0,
+          coverType: isVideoCover ? ('video' as const) : ('images' as const),
+          coverImages: !isVideoCover && coverUrl && coverUrl.trim() ? [coverUrl] : [],
+          coverVideo: isVideoCover ? coverUrl : null,
+          elementary_school: communityData.elementary_school,
+          middle_school: communityData.middle_school,
+          high_school: communityData.high_school,
+          school_district: communityData.school_district,
+          amenities: communityData.amenities || [],
+        };
+
+        console.log('🔍 DEBUG: transformedData.coverImages:', transformedData.coverImages);
+        console.log('🔍 DEBUG: transformedData.coverImage:', transformedData.coverImage);
+        console.log('🔍 DEBUG: Setting community data with:', transformedData);
+
+        setCommunityData(transformedData);
+
+        // If there's a video cover, show the video instead of the carousel
+        if (isVideoCover) {
+          setShowCarousel(false);
+        }
+
+        // Transform gallery media
+        const transformedMedia = mediaData.map((item: any, index: number) => ({
+          id: item.id?.toString() || `api-${index}`,
+          type: 'photo' as const,
+          url: item.url,
+          title: item.alt_text || item.filename || 'Community Photo',
+          uploadedBy: {
+            name: 'Community Admin',
+            avatar: '/artitec-logo.png'
+          },
+          uploadedDate: new Date(),
+          views: 0,
+          category: item.caption || 'General',
+          tags: []
+        }));
+
+        setGalleryPhotos(transformedMedia);
+        setCommunityAdmins(adminsData);
+
+        setLoadingGallery(false);
+        setLoadingAdmins(false);
+
+      } catch (error) {
+        console.error('Error fetching community data:', error);
+        // Fallback to mock data if API fails
+        const mockData = getCommunityById(params.id as string);
+        setCommunityData(mockData);
+        setLoadingGallery(false);
+        setLoadingAdmins(false);
+      } finally {
+        setLoadingCommunity(false);
+      }
+    };
+
+    fetchAllCommunityData();
+  }, [params.id]);
+
+  // Debug: Log coverImages and community changes
+  useEffect(() => {
+    console.log('🎨 DEBUG: coverImages state changed:', coverImages);
+    console.log('🎨 DEBUG: communityData changed:', communityData);
+    console.log('🎨 DEBUG: communityData?.coverImages:', communityData?.coverImages);
+  }, [coverImages, communityData]);
+
+  // Use fetched community data or fallback to mock data
+  const community = communityData ? {
+    ...communityData,
+    ownerId: user?.id || communityData.ownerId, // Add dynamic ownerId, fallback to existing
+  } : getCommunityById(params.id as string);
+
+  const canEdit = !!(user && (user.id === community?.ownerId || (user.role === 'community_admin' && adminMode)));
 
   // Handle profile image upload
-  const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setProfileImage(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+  const handleProfileImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files && files.length > 0 && params.id) {
+      const file = files[0];
+
+      console.log('📤 AVATAR UPLOAD START: Uploading avatar image:', file.name);
+
+      try {
+        setLoadingCommunity(true);
+        const result = await communitiesService.uploadCommunityAvatar(params.id as string, file);
+
+        console.log('✅ AVATAR UPLOAD SUCCESS: Upload result:', result);
+        console.log('✅ AVATAR UPLOAD SUCCESS: result.avatar_url:', result.avatar_url);
+
+        console.log('🔄 AVATAR RELOAD: Fetching updated community data...');
+        const data = await communitiesService.getCommunity(params.id as string);
+
+        console.log('🔄 AVATAR RELOAD: Fresh API data:', data);
+        console.log('🔄 AVATAR RELOAD: data.avatar_url:', data.avatar_url);
+
+        const transformedData = {
+          id: data.community_id,
+          name: data.name,
+          logo: data.avatar_url,
+          coverImages: data.cover_url && data.cover_url.trim() ? [data.cover_url] : [],
+          coverType: 'images' as const,
+          verified: data.verified || false,
+          followers: data.followers_count || 0,
+          following: data.following_count || 0,
+          location: data.location || { city: '', state: '' },
+          about: data.description || '',
+        };
+
+        console.log('💾 AVATAR STATE UPDATE: transformedData:', transformedData);
+        console.log('💾 AVATAR STATE UPDATE: transformedData.logo:', transformedData.logo);
+
+        setCommunityData(transformedData);
+        setProfileImage(data.avatar_url || '');
+        console.log('✅ AVATAR UPLOAD COMPLETE: State updated');
+
+        if (profileInputRef.current) profileInputRef.current.value = '';
+      } catch (error) {
+        console.error('❌ AVATAR UPLOAD ERROR:', error);
+        alert('Failed to upload avatar. Please try again.');
+      } finally {
+        setLoadingCommunity(false);
+      }
     }
   };
 
   // Handle cover image upload
-  const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
-    if (files) {
-      const filesArray = Array.from(files);
-      setSelectedCoverFiles(filesArray);
-      const newImages: string[] = [];
-      filesArray.forEach((file) => {
-        const reader = new FileReader();
-        reader.onloadend = () => {
-          newImages.push(reader.result as string);
-          if (newImages.length === files.length) {
-            setCoverImages(newImages);
-          }
+    if (files && files.length > 0 && params.id) {
+      const file = files[0]; // Take first file
+
+      console.log('📤 UPLOAD START: Uploading cover image:', file.name);
+
+      try {
+        setLoadingCommunity(true);
+
+        // Upload to backend
+        const result = await communitiesService.uploadCommunityCover(params.id as string, file);
+
+        console.log('✅ UPLOAD SUCCESS: Upload result:', result);
+        console.log('✅ UPLOAD SUCCESS: result.cover_url:', result.cover_url);
+
+        // Reload community data to show new cover
+        console.log('🔄 RELOAD: Fetching updated community data...');
+        const data = await communitiesService.getCommunity(params.id as string);
+
+        console.log('🔄 RELOAD: Fresh API data:', data);
+        console.log('🔄 RELOAD: data.cover_url:', data.cover_url);
+        console.log('🔄 RELOAD: data.coverUrl:', data.coverUrl);
+
+        const coverUrl = data.cover_url || data.coverUrl;
+        console.log('🔄 RELOAD: Selected coverUrl:', coverUrl);
+
+        const transformedData = {
+          id: data.community_id,
+          name: data.name,
+          logo: data.avatar_url,
+          coverImages: coverUrl && coverUrl.trim() ? [coverUrl] : [],
+          coverType: 'images' as const,
+          verified: data.verified || false,
+          followers: data.followers_count || 0,
+          following: data.following_count || 0,
+          location: data.location || { city: '', state: '' },
+          about: data.description || '',
         };
-        reader.readAsDataURL(file);
-      });
+
+        console.log('💾 STATE UPDATE: transformedData:', transformedData);
+        console.log('💾 STATE UPDATE: transformedData.coverImages:', transformedData.coverImages);
+        console.log('💾 STATE UPDATE: Calling setCommunityData...');
+
+        setCommunityData(transformedData);
+
+        console.log('✅ UPLOAD COMPLETE: State updated');
+
+        // Clear input
+        if (coverInputRef.current) coverInputRef.current.value = '';
+      } catch (error) {
+        console.error('❌ UPLOAD ERROR:', error);
+        alert('Failed to upload cover photo. Please try again.');
+      } finally {
+        setLoadingCommunity(false);
+      }
     }
   };
 
   // Handle cover video upload
-  const handleCoverVideoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleCoverVideoChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      setSelectedVideoFile(file);
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setCoverVideo(reader.result as string);
-      };
-      reader.readAsDataURL(file);
+    if (file && params.id) {
+      try {
+        setLoadingCommunity(true);
+
+        // Upload to backend
+        const result = await communitiesService.uploadCommunityCover(params.id as string, file);
+
+        console.log('Cover video uploaded successfully:', result);
+
+        // Reload community data to show new cover
+        const data = await communitiesService.getCommunity(params.id as string);
+        const coverUrl = data.cover_url || data.coverUrl;
+        const transformedData = {
+          id: data.community_id,
+          name: data.name,
+          logo: data.avatar_url,
+          coverImages: coverUrl && coverUrl.trim() ? [coverUrl] : [],
+          coverType: 'images' as const,
+          verified: data.verified || false,
+          followers: data.followers_count || 0,
+          following: data.following_count || 0,
+          location: data.location || { city: '', state: '' },
+          about: data.description || '',
+        };
+        setCommunityData(transformedData);
+
+        // Clear input
+        if (videoInputRef.current) videoInputRef.current.value = '';
+      } catch (error) {
+        console.error('Error uploading cover video:', error);
+        alert('Failed to upload cover video. Please try again.');
+      } finally {
+        setLoadingCommunity(false);
+      }
     }
   };
 
@@ -950,8 +1209,8 @@ export default function CommunityProfilePage() {
     }
   ];
 
-  // Mock community media
-  const communityMedia: CommunityMedia[] = [
+  // Mock community media (fallback data)
+  const mockCommunityMedia: CommunityMedia[] = [
     {
       id: '1',
       type: 'photo',
@@ -1146,25 +1405,10 @@ export default function CommunityProfilePage() {
     }
   ];
 
-  // Fetch community admins
-  useEffect(() => {
-    const fetchCommunityAdmins = async () => {
-      if (community.id) {
-        try {
-          setLoadingAdmins(true);
-          const admins = await communitiesService.getCommunityAdmins(community.id);
-          setCommunityAdmins(admins);
-        } catch (error) {
-          console.error('Failed to fetch community admins:', error);
-          setCommunityAdmins([]);
-        } finally {
-          setLoadingAdmins(false);
-        }
-      }
-    };
-
-    fetchCommunityAdmins();
-  }, [community.id]);
+  // Merge API gallery photos with mock data (API photos first)
+  const communityMedia: CommunityMedia[] = galleryPhotos.length > 0
+    ? [...galleryPhotos, ...mockCommunityMedia]
+    : mockCommunityMedia;
 
   // Mock builders data
   const activeBuilders = [
@@ -1568,6 +1812,18 @@ export default function CommunityProfilePage() {
     router.push(url.pathname + url.search, { scroll: false });
   };
 
+  // Show loading state while fetching
+  if (loadingCommunity || !community) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading community...</p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="flex h-screen overflow-hidden bg-white">
       <CommunitySideNav
@@ -1585,14 +1841,6 @@ export default function CommunityProfilePage() {
             style={{ opacity: Math.max(0, 1 - scrollY / 150) }}
           >
             <div className="flex items-center gap-3 pointer-events-auto">
-              <div className="relative">
-                <Search size={16} className="absolute left-3 top-2.5 text-zinc-400" />
-                <input
-                  type="text"
-                  placeholder="Search communities..."
-                  className="bg-black/40 backdrop-blur-md border border-white/10 text-sm text-white rounded-full pl-9 pr-4 py-2 w-64 focus:outline-none focus:border-brand-500/50 focus:ring-1 focus:ring-brand-500/50 transition-all placeholder:text-zinc-400"
-                />
-              </div>
               <Link
                 href={`/profile/community/${community.id}/messages`}
                 className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
@@ -1807,6 +2055,26 @@ export default function CommunityProfilePage() {
                 })()}
               </div>
 
+              {/* Audio Toggle Button */}
+              <button
+                onClick={() => {
+                  const newMutedState = !isVideoMuted;
+                  setIsVideoMuted(newMutedState);
+                  // Also control YouTube player if it exists
+                  if (videoPlayer) {
+                    if (newMutedState) {
+                      videoPlayer.mute();
+                    } else {
+                      videoPlayer.unMute();
+                    }
+                  }
+                }}
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                title={isVideoMuted ? "Unmute" : "Mute"}
+              >
+                {isVideoMuted ? <VolumeX size={16} /> : <Volume2 size={16} />}
+              </button>
+
               {/* Settings Button with Dropdown */}
               <div className="relative" ref={settingsMenuRef}>
                 <button
@@ -1898,29 +2166,28 @@ export default function CommunityProfilePage() {
 
         <div ref={scrollContainerRef} className="flex-1 overflow-y-auto">
         {/* Enhanced Cover Section - Carousel/Video */}
-        <div className="h-96 w-full bg-gradient-to-r from-slate-900 via-[#1e293b] to-slate-800 relative overflow-hidden group border-b-2 border-brand-400">
+        <div className={`h-96 w-full ${themeClasses.mainBg} relative overflow-hidden group border-b-2 border-brand-400`}>
           {/* YouTube Video Player - Always in DOM, visibility toggled */}
           {!coverVideo && community.coverType === 'video' && community.coverVideoType === 'youtube' && (
             <div
               id="youtube-cover-player"
-              className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-500 ${
+              className={`absolute inset-0 w-full h-full pointer-events-none transition-opacity duration-500 ${themeClasses.mainBg} ${
                 showCarousel ? 'opacity-0 invisible' : 'opacity-100 visible'
               }`}
-              style={{ backgroundColor: '#000' }}
             />
           )}
 
           {/* Uploaded Video Player */}
-          {coverVideo && (
-            <div className={`absolute inset-0 transition-opacity duration-500 ${
+          {(coverVideo || community.coverVideo) && (
+            <div className={`absolute inset-0 ${themeClasses.mainBg} transition-opacity duration-500 ${
               showCarousel ? 'opacity-0 invisible' : 'opacity-100 visible'
             }`}>
               <video
-                src={coverVideo}
-                className="w-full h-full object-cover"
+                src={coverVideo || community.coverVideo}
+                className={`w-full h-full object-contain ${themeClasses.mainBg}`}
                 controls
                 autoPlay
-                muted
+                muted={isVideoMuted}
                 loop
               />
             </div>
@@ -1930,15 +2197,25 @@ export default function CommunityProfilePage() {
           <div className={`absolute inset-0 transition-opacity duration-500 ${
             showCarousel ? 'opacity-100 visible' : 'opacity-0 invisible'
           }`}>
-            {(coverImages.length > 0 ? coverImages : community.coverImages)?.map((image: string, index: number) => (
-              <div
-                key={index}
-                className={`absolute inset-0 bg-cover bg-center transition-opacity duration-700 ${
-                  index === coverSlideIndex ? 'opacity-60' : 'opacity-0'
-                }`}
-                style={{ backgroundImage: `url('${image}')` }}
-              />
-            ))}
+            {(() => {
+              const imagesToDisplay = coverImages.length > 0 ? coverImages : community.coverImages;
+              const filteredImages = imagesToDisplay?.filter((image: string) => image && image.trim()) || [];
+              console.log('🖼️ DEBUG RENDER: imagesToDisplay:', imagesToDisplay);
+              console.log('🖼️ DEBUG RENDER: filteredImages:', filteredImages);
+              console.log('🖼️ DEBUG RENDER: coverImages.length:', coverImages.length);
+              console.log('🖼️ DEBUG RENDER: community.coverImages:', community.coverImages);
+              console.log('🖼️ DEBUG RENDER: showCarousel:', showCarousel);
+
+              return filteredImages.map((image: string, index: number) => (
+                <div
+                  key={index}
+                  className={`absolute inset-0 bg-contain bg-center bg-no-repeat transition-opacity duration-700 ${
+                    index === coverSlideIndex ? 'opacity-60' : 'opacity-0'
+                  }`}
+                  style={{ backgroundImage: `url('${image}')` }}
+                />
+              ));
+            })()}
 
             {/* Carousel Navigation Arrows */}
             {community.coverImages && community.coverImages.length > 1 && (
@@ -2094,12 +2371,16 @@ export default function CommunityProfilePage() {
             <div className="relative group">
               <div className={`w-36 h-36 rounded-full ${themeClasses.avatarRing} p-1 shadow-xl shadow-slate-200/50`}>
                 <div className="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-white overflow-hidden relative">
-                  <Image
-                    src={profileImage || community.avatar}
-                    alt={community.name}
-                    fill
-                    className="object-cover"
-                  />
+                  {(profileImage || community.avatar) ? (
+                    <Image
+                      src={profileImage || community.avatar}
+                      alt={community.name}
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <span className="text-4xl font-bold">{community.name?.charAt(0) || 'C'}</span>
+                  )}
                   {canEdit && (
                     <>
                       <input
@@ -2145,7 +2426,7 @@ export default function CommunityProfilePage() {
                     <span>created {community.created}</span>
                     <span className="w-1 h-1 bg-slate-300 rounded-full" />
                     <Heart size={14} className="text-red-500" />
-                    <span>{community.stats.followers || '0'} followers</span>
+                    <span>{community.followers || '0'} followers</span>
                   </p>
                 </div>
                 <div className="flex items-center gap-3">
@@ -2655,18 +2936,29 @@ export default function CommunityProfilePage() {
                           <div className="flex-1">
                             <p className="text-sm font-semibold text-gray-900 mb-2">Nearby Schools</p>
                             <div className="space-y-1.5">
-                              <div className="flex justify-between items-center">
-                                <p className="text-sm text-gray-700">Riverdale Elementary</p>
-                                <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">9/10</span>
-                              </div>
-                              <div className="flex justify-between items-center">
-                                <p className="text-sm text-gray-700">Madison Middle School</p>
-                                <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">8/10</span>
-                              </div>
-                              <div className="flex justify-between items-center">
-                                <p className="text-sm text-gray-700">Lincoln High School</p>
-                                <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">7/10</span>
-                              </div>
+                              {communityData?.elementary_school && (
+                                <div className="flex justify-between items-center">
+                                  <p className="text-sm text-gray-700">{communityData.elementary_school}</p>
+                                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">9/10</span>
+                                </div>
+                              )}
+                              {communityData?.middle_school && (
+                                <div className="flex justify-between items-center">
+                                  <p className="text-sm text-gray-700">{communityData.middle_school}</p>
+                                  <span className="text-xs bg-green-100 text-green-700 px-2 py-0.5 rounded-full font-medium">8/10</span>
+                                </div>
+                              )}
+                              {communityData?.high_school && (
+                                <div className="flex justify-between items-center">
+                                  <p className="text-sm text-gray-700">{communityData.high_school}</p>
+                                  <span className="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded-full font-medium">7/10</span>
+                                </div>
+                              )}
+                              {communityData?.school_district && (
+                                <div className="flex justify-between items-center mt-2 pt-2 border-t border-gray-100">
+                                  <p className="text-xs text-gray-500">District: {communityData.school_district}</p>
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -2681,13 +2973,21 @@ export default function CommunityProfilePage() {
                           <div className="flex-1">
                             <p className="text-sm font-semibold text-gray-900 mb-2">Community Amenities</p>
                             <div className="flex flex-wrap gap-2">
-                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Pool</span>
-                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Fitness Center</span>
-                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Playground</span>
-                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Tennis Courts</span>
-                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Clubhouse</span>
-                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Walking Trails</span>
-                              <span className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full">Dog Park</span>
+                              {(communityData?.amenities && communityData.amenities.length > 0
+                                ? communityData.amenities
+                                : MOCK_AMENITIES
+                              ).map((amenity: string, index: number) => {
+                                const IconComponent = getAmenityIcon(amenity);
+                                return (
+                                  <span
+                                    key={index}
+                                    className="text-xs bg-gray-100 text-gray-700 px-3 py-1 rounded-full flex items-center gap-1.5"
+                                  >
+                                    <IconComponent size={14} className="flex-shrink-0" />
+                                    {amenity}
+                                  </span>
+                                );
+                              })}
                             </div>
                           </div>
                         </div>
@@ -2946,7 +3246,7 @@ export default function CommunityProfilePage() {
                                   {phase.builders.map((builder, idx) => (
                                     <div key={idx} className="flex items-start gap-3 p-3 rounded-lg border border-gray-200 hover:border-gray-300 hover:bg-gray-50 transition-all cursor-pointer group/builder">
                                       <div className="relative w-10 h-10 rounded-md overflow-hidden bg-gray-100 flex-shrink-0">
-                                        <Image src={builder.logo} alt={builder.name} fill className="object-cover" />
+                                        {builder.logo ? <Image src={builder.logo} alt={builder.name} fill className="object-cover" /> : <div className="w-full h-full flex items-center justify-center text-gray-400 text-xs font-semibold">{builder.name.charAt(0)}</div>}
                                       </div>
                                       <div>
                                         <div className="text-sm font-semibold text-gray-900 group-hover/builder:text-gray-700 transition-colors">{builder.name}</div>
@@ -3045,8 +3345,8 @@ function TabLink({
       }`}
     >
       {children}
-      {badge && (
-        <span className="bg-gray-100 text-gray-600 px-1.5 py-0.5 rounded text-[10px] font-semibold">
+      {badge !== undefined && (
+        <span className="bg-brand-500 text-white px-1.5 py-0.5 rounded text-[10px] font-semibold">
           {badge.toLocaleString()}
         </span>
       )}
@@ -3063,7 +3363,14 @@ function CommunityInfoSidebar({ community }: { community: any }) {
         <h3 className="font-semibold text-gray-900 text-sm mb-4">Info</h3>
 
         <div className="space-y-4">
-          <InfoItem icon={<MapPin size={16} />} label="Location" value={community.location} />
+          <InfoItem
+            icon={<MapPin size={16} />}
+            label="Location"
+            value={typeof community.location === 'object' && community.location
+              ? [community.location.city, community.location.state].filter(Boolean).join(', ')
+              : community.location || ''
+            }
+          />
           <InfoItem
             icon={<LinkIcon size={16} />}
             label="Website"
@@ -3192,7 +3499,7 @@ function ActiveBuildersSection({ builders }: { builders: any[] }) {
       <div className="px-6 py-5 border-b border-gray-100">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-tr from-brand-400 to-brand-500 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg profile-ring flex items-center justify-center">
               <Hammer size={20} className="text-white" />
             </div>
             <div>
@@ -3214,8 +3521,8 @@ function ActiveBuildersSection({ builders }: { builders: any[] }) {
               {/* Builder Logo with Gold Ring */}
               <div className="p-5 border-b border-gray-100">
                 <div className="flex flex-col items-center text-center">
-                  <div className="w-20 h-20 rounded-xl bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] mb-3">
-                    <div className="w-full h-full rounded-xl overflow-hidden bg-white">
+                  <div className="w-20 h-20 rounded-xl profile-ring p-[2px] mb-3">
+                    <div className="w-full h-full rounded-xl overflow-hidden relative">
                       <Image
                         src={builder.logo}
                         alt={builder.name}
@@ -3336,14 +3643,16 @@ function CommunityPostCard({ post }: { post: FeedPost }) {
       {/* Post Header */}
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px]">
-            <Image
-              src={post.user.avatar}
-              alt={post.user.name}
-              width={40}
-              height={40}
-              className="w-full h-full rounded-full object-cover border-2 border-white"
-            />
+          <div className="w-10 h-10 rounded-full profile-ring p-[2px]">
+            <div className="w-full h-full rounded-full overflow-hidden relative">
+              <Image
+                src={post.user.avatar}
+                alt={post.user.name}
+                width={40}
+                height={40}
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
           <div>
             <div className="flex items-center gap-1">
@@ -3619,14 +3928,16 @@ function MemberCard({ member }: { member: CommunityMember }) {
       <div className="flex items-start gap-3">
         {/* Avatar with brand ring */}
         <div className="relative flex-shrink-0">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px]">
-            <Image
-              src={member.avatar}
-              alt={member.name}
-              width={48}
-              height={48}
-              className="w-full h-full rounded-full object-cover border-2 border-white"
-            />
+          <div className="w-12 h-12 rounded-full profile-ring p-[2px]">
+            <div className="w-full h-full rounded-full overflow-hidden relative">
+              <Image
+                src={member.avatar}
+                alt={member.name}
+                width={48}
+                height={48}
+                className="w-full h-full object-cover"
+              />
+            </div>
           </div>
           {member.verified && (
             <div className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-600 rounded-full flex items-center justify-center border-2 border-white">
@@ -3744,14 +4055,16 @@ function EventCard({ event }: { event: CommunityEvent }) {
         {/* Organizer & Attendees */}
         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-              <Image
-                src={event.organizer.avatar}
-                alt={event.organizer.name}
-                width={24}
-                height={24}
-                className="w-full h-full rounded-full object-cover border border-white"
-              />
+            <div className="w-6 h-6 rounded-full profile-ring p-[2px] flex-shrink-0">
+              <div className="w-full h-full rounded-full overflow-hidden relative">
+                <Image
+                  src={event.organizer.avatar}
+                  alt={event.organizer.name}
+                  width={24}
+                  height={24}
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
             <span className="text-xs text-gray-500">by {event.organizer.name}</span>
           </div>
@@ -3872,14 +4185,16 @@ function MediaCard({ media }: { media: CommunityMedia }) {
         {/* Uploader Info */}
         <div className="flex items-center justify-between pt-3 border-t border-gray-100 mb-3">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-              <Image
-                src={media.uploadedBy.avatar}
-                alt={media.uploadedBy.name}
-                width={24}
-                height={24}
-                className="w-full h-full rounded-full object-cover border border-white"
-              />
+            <div className="w-6 h-6 rounded-full profile-ring p-[2px] flex-shrink-0">
+              <div className="w-full h-full rounded-full overflow-hidden relative">
+                <Image
+                  src={media.uploadedBy.avatar}
+                  alt={media.uploadedBy.name}
+                  width={24}
+                  height={24}
+                  className="w-full h-full object-cover"
+                />
+              </div>
             </div>
             <span className="text-xs text-gray-500 truncate">by {media.uploadedBy.name}</span>
           </div>
@@ -3973,9 +4288,6 @@ function MediaCard({ media }: { media: CommunityMedia }) {
           )}
         </div>
       </div>
-
-      {/* Mobile Bottom Navigation */}
-      <MobileBottomNav user={user} />
     </div>
   );
 }

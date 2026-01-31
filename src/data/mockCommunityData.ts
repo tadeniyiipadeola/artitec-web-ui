@@ -14,8 +14,8 @@ import {
 // Mock community data function
 export const getCommunityData = (id: string, userId?: string) => {
   const communities: Record<string, any> = {
-    'CMY-1': {
-      id: 'CMY-1',
+    'CMY-1769127339-KYCXMZ': {
+      id: 'CMY-1769127339-KYCXMZ',
       name: 'The Highlands',
       location: 'Porter, TX',
       category: 'Residential Development',
@@ -86,7 +86,7 @@ Join us in building a community that values quality, sustainability, and connect
     },
   };
 
-  return communities[id] || communities['CMY-1'];
+  return communities[id] || communities['CMY-1769127339-KYCXMZ'];
 };
 
 // Mock community posts

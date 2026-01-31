@@ -326,8 +326,7 @@ export function HierarchyTree({
           <span>Last Synced: 2m ago</span>
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shadow-[0_0_5px_rgba(16,185,129,0.5)]"></span>
         </div>
-      </>
-    }
+      </>}
     </aside>
   );
 }

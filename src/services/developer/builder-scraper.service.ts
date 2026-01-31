@@ -21,23 +21,40 @@ export interface HierarchyData {
   states: State[];
 }
 
+export interface SyncOptions {
+  force_refresh?: boolean;
+  media_only?: boolean;
+  dry_run?: boolean;
+  limit?: number;
+}
+
 export interface SyncResponse {
-  success: boolean;
+  job_id: string;
+  run_id: string;
+  sync_type: 'state' | 'city' | 'community' | 'full';
+  sync_level: 'state' | 'city' | 'community';
+  state_slug?: string;
+  city_name?: string;
+  community_url?: string;
+  total_communities: number;
+  status: string;
+  estimated_duration_minutes?: number;
   message: string;
-  sync_run_id: string;
-  estimated_duration?: number;
 }
 
 export interface SyncProgress {
-  sync_run_id: string;
-  status: 'running' | 'completed' | 'failed';
-  total: number;
-  processed: number;
-  new: number;
-  updated: number;
-  unchanged: number;
-  failed: number;
-  current_community?: string;
+  run_id: string;
+  sync_type: string;
+  status: 'in_progress' | 'completed' | 'completed_with_errors';
+  total_processed: number;
+  new_communities: number;
+  updated_communities: number;
+  unchanged_communities: number;
+  failed_communities: number;
+  total_changes: number;
+  started_at: string;
+  completed_at?: string;
+  duration_seconds?: number;
   error_summary?: string;
 }
 
@@ -55,6 +72,28 @@ export interface CommunityHistory {
   changes: CommunityChange[];
 }
 
+export interface RecentCommunity {
+  name: string;
+  city: string | null;
+  metro_area: string | null;
+  state: string;
+  created_at: string | null;
+  updated_at: string | null;
+}
+
+export interface LogEntry {
+  timestamp: string;
+  level: string;
+  logger: string;
+  message: string;
+}
+
+export interface SyncLogs {
+  run_id: string;
+  logs: LogEntry[];
+  total: number;
+}
+
 /**
  * Generic builder scraper service
  * Works with any builder: Perry Homes, Lennar, Toll Brothers, etc.
@@ -65,17 +104,20 @@ class BuilderScraperService {
 
   constructor(builderName: string) {
     this.builderName = builderName;
-    this.baseUrl = `/scrapers/${builderName}`;
+    this.baseUrl = `/admin/scrapers/${builderName}`;
   }
 
   /**
    * Get the complete builder hierarchy (States → Cities → Communities)
+   * with sync metadata
    */
-  async getHierarchy(): Promise<HierarchyData> {
-    const response = await apiClient.get<{ success: boolean; data: HierarchyData }>(
-      `${this.baseUrl}/hierarchy`
-    );
-    return response.data;
+  async getHierarchy(stateSlug?: string): Promise<HierarchyData> {
+    const url = stateSlug
+      ? `${this.baseUrl}/hierarchy?state_slug=${stateSlug}`
+      : `${this.baseUrl}/hierarchy`;
+
+    const response = await apiClient.get<HierarchyData>(url);
+    return response;
   }
 
   /**
@@ -105,57 +147,81 @@ class BuilderScraperService {
     const response = await apiClient.post<SyncResponse>(
       `${this.baseUrl}/sync/all`
     );
-    return response.data;
+    return response;
+  }
+
+  /**
+   * Sync all Perry Homes communities across all states (Texas and Florida)
+   */
+  async syncAll(options?: SyncOptions): Promise<SyncResponse> {
+    const response = await apiClient.post<SyncResponse>(
+      `${this.baseUrl}/sync/all`,
+      {
+        force_update: options?.force_update || false,
+        compare_changes: options?.compare_changes || true
+      }
+    );
+    return response;
   }
 
   /**
    * Sync all communities in a specific state
    */
-  async syncState(stateSlug: string): Promise<SyncResponse> {
+  async syncState(stateSlug: string, options?: SyncOptions): Promise<SyncResponse> {
     const response = await apiClient.post<SyncResponse>(
-      `${this.baseUrl}/sync/state/${stateSlug}`
+      `${this.baseUrl}/sync/state/${stateSlug}`,
+      { options: options || {} }
     );
-    return response.data;
+    return response;
   }
 
   /**
    * Sync all communities in a specific city
    */
-  async syncCity(stateSlug: string, cityName: string): Promise<SyncResponse> {
+  async syncCity(stateSlug: string, cityName: string, options?: SyncOptions): Promise<SyncResponse> {
     const response = await apiClient.post<SyncResponse>(
-      `${this.baseUrl}/sync/city/${stateSlug}/${cityName}`
+      `${this.baseUrl}/sync/city/${stateSlug}/${cityName}`,
+      { options: options || {} }
     );
-    return response.data;
+    return response;
   }
 
   /**
-   * Sync a single community by ID
+   * Sync a single community by URL
    */
-  async syncCommunity(communityId: string): Promise<SyncResponse> {
+  async syncCommunity(communityUrl: string, options?: SyncOptions): Promise<SyncResponse> {
     const response = await apiClient.post<SyncResponse>(
-      `${this.baseUrl}/sync/community/${communityId}`
+      `${this.baseUrl}/sync/community`,
+      { community_url: communityUrl, options: options || {} }
     );
-    return response.data;
+    return response;
   }
 
   /**
-   * Get progress of a running or completed sync run
+   * Get status of a running or completed sync run
+   */
+  async getSyncStatus(runId: string): Promise<SyncProgress> {
+    const response = await apiClient.get<SyncProgress>(
+      `${this.baseUrl}/sync/status/${runId}`
+    );
+    return response;
+  }
+
+  /**
+   * @deprecated Use getSyncStatus instead
    */
   async getSyncProgress(syncRunId: string): Promise<SyncProgress> {
-    const response = await apiClient.get<{ success: boolean; data: SyncProgress }>(
-      `${this.baseUrl}/sync-runs/${syncRunId}/progress`
-    );
-    return response.data;
+    return this.getSyncStatus(syncRunId);
   }
 
   /**
    * Get all sync runs
    */
   async getSyncRuns(limit: number = 20): Promise<SyncProgress[]> {
-    const response = await apiClient.get<{ success: boolean; data: SyncProgress[] }>(
+    const response = await apiClient.get<SyncProgress[]>(
       `${this.baseUrl}/sync-runs?limit=${limit}`
     );
-    return response.data;
+    return response;
   }
 
   /**
@@ -166,6 +232,28 @@ class BuilderScraperService {
       `${this.baseUrl}/communities/${communityId}/history`
     );
     return response.data;
+  }
+
+  /**
+   * Get recently scraped/updated communities for live activity feed
+   */
+  async getRecentCommunities(limit: number = 20): Promise<RecentCommunity[]> {
+    const response = await apiClient.get<RecentCommunity[]>(
+      `${this.baseUrl}/recent-communities?limit=${limit}`
+    );
+    return response;
+  }
+
+  /**
+   * Get terminal logs for a specific sync run
+   */
+  async getSyncLogs(runId: string, limit?: number): Promise<SyncLogs> {
+    const url = limit
+      ? `${this.baseUrl}/sync/logs/${runId}?limit=${limit}`
+      : `${this.baseUrl}/sync/logs/${runId}`;
+
+    const response = await apiClient.get<SyncLogs>(url);
+    return response;
   }
 
   /**
@@ -187,6 +275,26 @@ class BuilderScraperService {
       };
     }>(`${this.baseUrl}/stats`);
     return response.data;
+  }
+
+  /**
+   * Stop a running sync run
+   */
+  async stopSyncRun(runId: string): Promise<{ success: boolean; message: string; run_id: string }> {
+    const response = await apiClient.post<{ success: boolean; message: string; run_id: string }>(
+      `${this.baseUrl}/sync/stop/${runId}`
+    );
+    return response;
+  }
+
+  /**
+   * Delete a sync run and its associated logs and results
+   */
+  async deleteSyncRun(runId: string): Promise<{ success: boolean; message: string; run_id: string }> {
+    const response = await apiClient.delete<{ success: boolean; message: string; run_id: string }>(
+      `${this.baseUrl}/sync/${runId}`
+    );
+    return response;
   }
 
   /**

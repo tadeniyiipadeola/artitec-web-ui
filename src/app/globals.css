@@ -270,6 +270,11 @@ body {
   border-radius: 1rem;
 }
 
+/* Profile Ring Gradient */
+.profile-ring {
+  background: linear-gradient(45deg, #f5c430, #fffaeb);
+}
+
 /* Glass Navigation Effect */
 .glass-nav {
   background: rgba(0, 0, 0, 0.85);

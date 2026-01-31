@@ -24,13 +24,13 @@ export default function CommunityPostCard({ post }: CommunityPostCardProps) {
       {/* Post Header */}
       <div className="p-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px]">
+          <div className="w-10 h-10 rounded-full profile-ring p-[2px]">
             <Image
               src={post.user.avatar}
               alt={post.user.name}
               width={40}
               height={40}
-              className="w-full h-full rounded-full object-cover border-2 border-white"
+              className="w-full h-full rounded-full object-cover"
             />
           </div>
           <div>

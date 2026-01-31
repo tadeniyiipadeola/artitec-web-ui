@@ -94,13 +94,13 @@ export default function MediaCard({ media }: MediaCardProps) {
         {/* Uploader Info */}
         <div className="flex items-center justify-between pt-3 border-t border-gray-100 mb-3">
           <div className="flex items-center gap-2 min-w-0">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+            <div className="w-6 h-6 rounded-full profile-ring p-[2px] flex-shrink-0">
               <Image
                 src={media.uploadedBy.avatar}
                 alt={media.uploadedBy.name}
                 width={24}
                 height={24}
-                className="w-full h-full rounded-full object-cover border border-white"
+                className="w-full h-full rounded-full object-cover"
               />
             </div>
             <span className="text-xs text-gray-500 truncate">by {media.uploadedBy.name}</span>

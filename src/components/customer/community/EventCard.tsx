@@ -74,13 +74,13 @@ export default function EventCard({ event }: EventCardProps) {
         {/* Organizer & Attendees */}
         <div className="flex items-center justify-between pt-4 border-t border-gray-100">
           <div className="flex items-center gap-2">
-            <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+            <div className="w-6 h-6 rounded-full profile-ring p-[2px] flex-shrink-0">
               <Image
                 src={event.organizer.avatar}
                 alt={event.organizer.name}
                 width={24}
                 height={24}
-                className="w-full h-full rounded-full object-cover border border-white"
+                className="w-full h-full rounded-full object-cover"
               />
             </div>
             <span className="text-xs text-gray-500">by {event.organizer.name}</span>

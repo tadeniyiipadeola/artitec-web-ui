@@ -32,8 +32,8 @@ export interface CommunityData {
 }
 
 export const COMMUNITIES: Record<string, CommunityData> = {
-  'CMY-1': {
-    id: 'CMY-1',
+  'CMY-1769127339-KYCXMZ': {
+    id: 'CMY-1769127339-KYCXMZ',
     name: 'The Highlands',
     avatar: '/artitec-logo.png',
     location: 'Porter, TX',
@@ -106,5 +106,5 @@ export const getAllCommunities = (): CommunityData[] => {
 
 // Helper to get a specific community by ID
 export const getCommunityById = (id: string): CommunityData | undefined => {
-  return COMMUNITIES[id] || COMMUNITIES['CMY-1']; // Default to The Highlands
+  return COMMUNITIES[id] || COMMUNITIES['CMY-1769127339-KYCXMZ']; // Default to The Highlands
 };

@@ -61,7 +61,7 @@ function NavLink({ href, icon, active = false, collapsed = false, children }: Na
       href={href}
       className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3'} px-3 py-2 text-sm font-medium rounded-md transition-all group ${
         active
-          ? 'text-white bg-white/10 shadow-sm border border-white/5'
+          ? 'text-white bg-white/10 shadow-sm /5'
           : 'hover:text-white hover:bg-white/5'
       }`}
       title={collapsed ? children as string : undefined}
@@ -235,7 +235,7 @@ export default function SalesRepSideNav({
             title={sidebarCollapsed ? `${currentSalesRep.firstName} ${currentSalesRep.lastName}` : undefined}
           >
             {currentSalesRep.profileImage || currentSalesRep.avatar ? (
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
+              <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
                 <div className="w-full h-full rounded-full overflow-hidden">
                   <Image
                     src={currentSalesRep.profileImage || currentSalesRep.avatar || ''}
@@ -247,7 +247,7 @@ export default function SalesRepSideNav({
                 </div>
               </div>
             ) : (
-              <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 flex-shrink-0 flex items-center justify-center text-white text-sm font-semibold">
+              <div className="w-8 h-8 rounded-full profile-ring flex-shrink-0 flex items-center justify-center text-white text-sm font-semibold">
                 {currentSalesRep.firstName?.charAt(0)}{currentSalesRep.lastName?.charAt(0)}
               </div>
             )}

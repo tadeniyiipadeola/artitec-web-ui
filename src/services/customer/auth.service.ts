@@ -68,13 +68,9 @@ class AuthService {
   }
 
   async logout(): Promise<void> {
-    try {
-      await apiClient.post('/auth/logout');
-    } catch (error) {
-      console.error('Logout error:', error);
-    } finally {
-      this.clearTokens();
-    }
+    // Clear tokens client-side
+    // Note: Backend doesn't have a logout endpoint yet
+    this.clearTokens();
   }
 
   async getCurrentUser(): Promise<User> {

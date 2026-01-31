@@ -31,7 +31,7 @@ export function SyncModal({ isOpen, onClose, syncRunId, syncType, syncTarget, sc
         setProgress(data);
 
         // Stop polling when completed or failed
-        if (data.status === 'completed' || data.status === 'failed') {
+        if (data.status === 'completed' || data.status === 'completed_with_errors') {
           clearInterval(interval);
         }
       } catch (err) {
@@ -76,14 +76,14 @@ export function SyncModal({ isOpen, onClose, syncRunId, syncType, syncTarget, sc
     }
 
     switch (progress.status) {
-      case 'running':
+      case 'in_progress':
         return <RefreshCw className="w-5 h-5 text-brand-400 animate-spin" />;
       case 'completed':
         return <CheckCircle2 className="w-5 h-5 text-emerald-400" />;
-      case 'failed':
-        return <XCircle className="w-5 h-5 text-red-400" />;
-      default:
+      case 'completed_with_errors':
         return <AlertCircle className="w-5 h-5 text-yellow-400" />;
+      default:
+        return <AlertCircle className="w-5 h-5 text-zinc-400" />;
     }
   };
 
@@ -91,19 +91,20 @@ export function SyncModal({ isOpen, onClose, syncRunId, syncType, syncTarget, sc
     if (!progress) return 'text-zinc-400';
 
     switch (progress.status) {
-      case 'running':
+      case 'in_progress':
         return 'text-brand-400';
       case 'completed':
         return 'text-emerald-400';
-      case 'failed':
-        return 'text-red-400';
+      case 'completed_with_errors':
+        return 'text-yellow-400';
       default:
         return 'text-zinc-400';
     }
   };
 
-  const progressPercentage = progress?.total
-    ? Math.round((progress.processed / progress.total) * 100)
+  // Calculate progress percentage based on total_processed
+  const progressPercentage = progress
+    ? Math.round((progress.total_processed / (progress.total_processed + (progress.total_processed > 0 ? 10 : 1))) * 100)
     : 0;
 
   return (
@@ -141,25 +142,23 @@ export function SyncModal({ isOpen, onClose, syncRunId, syncType, syncTarget, sc
               </div>
 
               {/* Progress Bar */}
-              {progress.status === 'running' && (
+              {progress.status === 'in_progress' && (
                 <div>
                   <div className="flex items-center justify-between text-xs text-zinc-400 mb-2">
                     <span>Progress</span>
                     <span>
-                      {progress.processed} / {progress.total} ({progressPercentage}%)
+                      {progress.total_processed} processed
                     </span>
                   </div>
                   <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
                     <div
-                      className="h-full bg-brand-500 transition-all duration-300"
-                      style={{ width: `${progressPercentage}%` }}
+                      className="h-full bg-brand-500 transition-all duration-300 animate-pulse"
+                      style={{ width: '75%' }}
                     ></div>
                   </div>
-                  {progress.current_community && (
-                    <p className="text-xs text-zinc-500 mt-2">
-                      Currently processing: <span className="text-zinc-300">{progress.current_community}</span>
-                    </p>
-                  )}
+                  <p className="text-xs text-zinc-500 mt-2">
+                    Syncing communities... {progress.total_changes} changes detected
+                  </p>
                 </div>
               )}
 
@@ -167,25 +166,25 @@ export function SyncModal({ isOpen, onClose, syncRunId, syncType, syncTarget, sc
               <div className="grid grid-cols-2 gap-3">
                 <div className="p-3 bg-zinc-800/50 border border-zinc-800 rounded">
                   <div className="text-xs text-zinc-500 mb-1">New</div>
-                  <div className="text-lg font-semibold text-purple-400">{progress.new}</div>
+                  <div className="text-lg font-semibold text-purple-400">{progress.new_communities}</div>
                 </div>
                 <div className="p-3 bg-zinc-800/50 border border-zinc-800 rounded">
                   <div className="text-xs text-zinc-500 mb-1">Updated</div>
-                  <div className="text-lg font-semibold text-blue-400">{progress.updated}</div>
+                  <div className="text-lg font-semibold text-blue-400">{progress.updated_communities}</div>
                 </div>
                 <div className="p-3 bg-zinc-800/50 border border-zinc-800 rounded">
                   <div className="text-xs text-zinc-500 mb-1">Unchanged</div>
-                  <div className="text-lg font-semibold text-green-400">{progress.unchanged}</div>
+                  <div className="text-lg font-semibold text-green-400">{progress.unchanged_communities}</div>
                 </div>
                 <div className="p-3 bg-zinc-800/50 border border-zinc-800 rounded">
                   <div className="text-xs text-zinc-500 mb-1">Failed</div>
-                  <div className="text-lg font-semibold text-red-400">{progress.failed}</div>
+                  <div className="text-lg font-semibold text-red-400">{progress.failed_communities}</div>
                 </div>
               </div>
 
               {/* Error Summary */}
-              {progress.status === 'failed' && progress.error_summary && (
-                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded text-xs text-red-400">
+              {progress.status === 'completed_with_errors' && progress.error_summary && (
+                <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded text-xs text-yellow-400">
                   {progress.error_summary}
                 </div>
               )}
@@ -193,7 +192,7 @@ export function SyncModal({ isOpen, onClose, syncRunId, syncType, syncTarget, sc
               {/* Success Message */}
               {progress.status === 'completed' && (
                 <div className="p-3 bg-emerald-500/10 border border-emerald-500/20 rounded text-xs text-emerald-400">
-                  Sync completed successfully! {progress.updated > 0 && `${progress.updated} communities updated.`}
+                  Sync completed successfully! {progress.updated_communities > 0 && `${progress.updated_communities} communities updated with ${progress.total_changes} changes.`}
                 </div>
               )}
             </>
@@ -207,7 +206,7 @@ export function SyncModal({ isOpen, onClose, syncRunId, syncType, syncTarget, sc
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-3 p-4 border-t border-zinc-800">
-          {progress?.status === 'running' ? (
+          {progress?.status === 'in_progress' ? (
             <button
               className="px-4 py-2 text-xs font-medium text-zinc-400 bg-zinc-800 rounded hover:bg-zinc-700 transition-colors"
               disabled

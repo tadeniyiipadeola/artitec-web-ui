@@ -241,7 +241,7 @@ export default function LoginPage() {
       <div className="flex min-h-screen">
 
         {/* Left Side - Visual/Branding */}
-        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-gray-50 via-gray-100 to-gray-200 dark:from-zinc-900 dark:via-zinc-900 dark:to-black relative overflow-hidden">
+        <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-[#fffaeb] via-[#fff3c7] to-[#ffe58a] dark:from-zinc-900 dark:via-zinc-900 dark:to-black relative overflow-hidden">
           {/* Background Pattern */}
           <div className="absolute inset-0 opacity-10">
             <div className="absolute inset-0" style={{
@@ -455,7 +455,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full relative overflow-hidden bg-brand-400 hover:bg-brand-500 text-black font-semibold h-12 rounded-md text-base transition-all flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(245,196,48,0.2)] hover:shadow-[0_0_30px_rgba(245,196,48,0.3)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6 group"
+                  className="w-full relative overflow-hidden bg-white hover:bg-gray-50 text-gray-900 font-semibold h-12 rounded-md text-base transition-all flex items-center justify-center gap-3 shadow-lg hover:shadow-xl active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6 group"
                 >
                   {/* Animated Gradient Overlay - Only on Hover */}
                   <div className="absolute inset-y-0 -left-full w-[200%] opacity-0 group-hover:opacity-100 bg-gradient-to-r from-transparent via-white/80 to-transparent group-hover:animate-shimmer-sweep mix-blend-overlay"></div>
@@ -640,7 +640,7 @@ export default function LoginPage() {
                 <button
                   type="submit"
                   disabled={isLoading || !agreeToTerms || password !== confirmPassword}
-                  className="w-full relative overflow-hidden bg-brand-400 hover:bg-brand-500 text-black font-semibold h-12 rounded-md text-base transition-all flex items-center justify-center gap-3 shadow-[0_0_20px_rgba(245,196,48,0.2)] hover:shadow-[0_0_30px_rgba(245,196,48,0.3)] active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6 group"
+                  className="w-full relative overflow-hidden bg-white hover:bg-gray-50 text-gray-900 font-semibold h-12 rounded-md text-base transition-all flex items-center justify-center gap-3 shadow-lg hover:shadow-xl active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed mt-6 group"
                 >
                   {/* Animated Gradient Overlay - Only on Hover */}
                   <div className="absolute inset-y-0 -left-full w-[200%] opacity-0 group-hover:opacity-100 bg-gradient-to-r from-transparent via-white/80 to-transparent group-hover:animate-shimmer-sweep mix-blend-overlay"></div>

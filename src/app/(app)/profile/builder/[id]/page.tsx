@@ -392,7 +392,7 @@ export default function BuilderProfilePage() {
       ? 'bg-blue-50 text-blue-700'
       : 'bg-blue-900/30 text-blue-400',
     lotSizeBadge: theme === 'light'
-      ? 'bg-gradient-to-r from-brand-400 to-brand-500 text-white'
+      ? 'bg-gradient-to-r from-[#f5c430] to-[#fffaeb] text-white'
       : 'bg-gradient-to-r from-brand-500 to-brand-600 text-white',
     // Status badges
     statusAvailable: theme === 'light'
@@ -1763,7 +1763,7 @@ export default function BuilderProfilePage() {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-white">
+    <div className="flex h-screen overflow-hidden relative">
       <BuilderSideNav
         user={user}
         currentBuilder={{
@@ -1832,7 +1832,7 @@ export default function BuilderProfilePage() {
                     onClick={() => setCoverSlideIndex((prev) =>
                       prev === 0 ? builder.coverImages.length - 1 : prev - 1
                     )}
-                    className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                    className="absolute left-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full /20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
                   >
                     <ChevronLeft size={24} />
                   </button>
@@ -1840,7 +1840,7 @@ export default function BuilderProfilePage() {
                     onClick={() => setCoverSlideIndex((prev) =>
                       prev === builder.coverImages.length - 1 ? 0 : prev + 1
                     )}
-                    className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full border border-white/20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
+                    className="absolute right-4 top-1/2 -translate-y-1/2 bg-black/30 backdrop-blur-md hover:bg-black/50 text-white p-3 rounded-full /20 transition-all opacity-0 group-hover:opacity-100 z-20 pointer-events-auto"
                   >
                     <ChevronRight size={24} />
                   </button>
@@ -1870,7 +1870,7 @@ export default function BuilderProfilePage() {
               {/* Notification Icon */}
               <button
                 onClick={() => router.push('/activity')}
-                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors relative"
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md /10 text-white hover:bg-zinc-800 transition-colors relative"
                 title="Notifications"
               >
                 <Bell size={16} />
@@ -1881,7 +1881,7 @@ export default function BuilderProfilePage() {
               {user?.id && (
                 <button
                   onClick={() => router.push(`/profile/corporate-management/${user.id}`)}
-                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md /10 text-white hover:bg-zinc-800 transition-colors"
                   title="Corporate Management"
                 >
                   <Briefcase size={16} />
@@ -1891,7 +1891,7 @@ export default function BuilderProfilePage() {
               {/* Settings Icon */}
               <button
                 onClick={() => setShowSettingsModal(true)}
-                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md border border-white/10 text-white hover:bg-zinc-800 transition-colors"
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-black/40 backdrop-blur-md /10 text-white hover:bg-zinc-800 transition-colors"
                 title="Settings"
               >
                 <Settings size={16} />
@@ -1906,7 +1906,7 @@ export default function BuilderProfilePage() {
                     setShowCarousel(true);
                     setVideoEnded(true);
                   }}
-                  className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 flex items-center gap-2 transition-colors"
+                  className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg /20 flex items-center gap-2 transition-colors"
                 >
                   <ImageIcon size={14} />
                   View Photos
@@ -1926,7 +1926,7 @@ export default function BuilderProfilePage() {
                       videoPlayer.playVideo();
                     }
                   }}
-                  className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-white/20 flex items-center gap-2 transition-colors"
+                  className="bg-black/50 backdrop-blur-md hover:bg-black/60 text-white text-xs font-medium px-3 py-1.5 rounded-lg /20 flex items-center gap-2 transition-colors"
                 >
                   <Play size={14} />
                   Play Video
@@ -1961,14 +1961,14 @@ export default function BuilderProfilePage() {
                 <div className="absolute bottom-4 right-4 flex gap-2 z-20 pointer-events-auto">
                   <button
                     onClick={() => coverInputRef.current?.click()}
-                    className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors"
+                    className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md /10 flex items-center gap-2 transition-colors"
                   >
                     <Camera size={14} />
                     Add Photos
                   </button>
                   <button
                     onClick={() => videoInputRef.current?.click()}
-                    className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md border border-white/10 flex items-center gap-2 transition-colors"
+                    className="bg-black/30 backdrop-blur-md hover:bg-black/40 text-white text-xs font-medium px-3 py-1.5 rounded-md /10 flex items-center gap-2 transition-colors"
                   >
                     <Film size={14} />
                     Add Video
@@ -2377,7 +2377,7 @@ export default function BuilderProfilePage() {
                                 className="object-cover"
                               />
                               <div className="absolute top-4 left-4">
-                                <span className="bg-gradient-to-r from-brand-400 to-brand-500 text-white px-3 py-1 rounded-full text-xs font-semibold shadow-sm">
+                                <span className="bg-gradient-to-r from-[#f5c430] to-[#fffaeb] text-white px-3 py-1 rounded-full text-xs font-semibold shadow-sm">
                                   {plan.lotSize} Lot
                                 </span>
                               </div>
@@ -2979,7 +2979,7 @@ export default function BuilderProfilePage() {
                       }`}>
                         <div className={`absolute inset-0 bg-gradient-to-r opacity-40 ${theme === 'light' ? 'from-brand-100/30' : 'from-brand-900/30'} to-transparent`}></div>
                         <div className="relative flex items-start gap-4 p-4">
-                          <div className="w-14 h-14 bg-gradient-to-br from-brand-400 to-brand-500 rounded-lg flex items-center justify-center flex-shrink-0 shadow-md">
+                          <div className="w-14 h-14 bg-gradient-to-br from-[#f5c430] to-[#fffaeb] rounded-lg flex items-center justify-center flex-shrink-0 shadow-md">
                             <Award size={24} className="text-white" />
                           </div>
                           <div className="flex-1 min-w-0">

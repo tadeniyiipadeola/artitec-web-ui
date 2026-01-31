@@ -23,7 +23,7 @@ import { DeveloperRouteGuard } from '@/components/developer/DeveloperRouteGuard'
 
 // Platform navigation
 const platformNav = [
-  { name: 'Dashboard', href: '/developer', icon: LayoutGrid },
+  { name: 'Dashboard', href: '/developer/dashboard', icon: LayoutGrid },
   { name: 'Jobs & Queue', href: '/developer/jobs', icon: Server, badge: '4' },
   { name: 'Changes Review', href: '/developer/changes', icon: GitPullRequest, dot: true },
   { name: 'Coverage & Maps', href: '/developer/coverage', icon: Map },
@@ -185,7 +185,7 @@ export default function DeveloperLayout({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 flex flex-col h-screen overflow-hidden relative bg-zinc-950">
+      <main className="flex-1 flex flex-col h-screen overflow-y-auto relative bg-zinc-950">
         {children}
       </main>
 

@@ -170,7 +170,7 @@ export default function CommunityAdminLayout({
                   flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-all group/nav
                   ${sidebarCollapsed ? 'justify-center' : ''}
                   ${isActive(item.href)
-                    ? 'text-white bg-white/10 shadow-sm border border-white/5'
+                    ? 'text-white bg-white/10 shadow-sm /5'
                     : 'hover:text-white hover:bg-white/5'
                   }
                 `}
@@ -226,7 +226,7 @@ export default function CommunityAdminLayout({
                       flex items-center gap-3 px-3 py-2 text-sm font-medium rounded-md transition-all group/nav
                       ${sidebarCollapsed ? 'justify-center' : ''}
                       ${isActive(item.href)
-                        ? 'text-white bg-white/10 shadow-sm border border-white/5'
+                        ? 'text-white bg-white/10 shadow-sm /5'
                         : 'hover:text-white hover:bg-white/5'
                       }
                     `}
@@ -262,8 +262,8 @@ export default function CommunityAdminLayout({
               }`}
               title={sidebarCollapsed ? user.email : undefined}
             >
-              <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] shadow-lg flex-shrink-0">
-                <div className="w-full h-full rounded-full overflow-hidden bg-white">
+              <div className="w-10 h-10 rounded-full profile-ring p-[2px] shadow-lg flex-shrink-0">
+                <div className="w-full h-full rounded-full overflow-hidden relative">
                   {user.avatar ? (
                     <Image
                       src={user.avatar}
@@ -273,7 +273,7 @@ export default function CommunityAdminLayout({
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-black font-semibold text-sm">
+                    <div className="w-full h-full flex items-center justify-center profile-ring text-black font-semibold text-sm">
                       {user.firstName?.charAt(0)?.toUpperCase() || user.email?.charAt(0).toUpperCase()}
                       {user.lastName?.charAt(0)?.toUpperCase() || ''}
                     </div>
@@ -360,7 +360,7 @@ export default function CommunityAdminLayout({
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={1.5}>
                 <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
               </svg>
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full border border-white"></span>
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-amber-500 rounded-full "></span>
             </button>
 
             {/* Theme Dropdown - styled for light background */}

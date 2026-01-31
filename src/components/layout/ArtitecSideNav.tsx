@@ -154,8 +154,8 @@ export default function ArtitecSideNav({
                 title={sidebarCollapsed ? currentCommunity.name : undefined}
               >
                 {sidebarCollapsed ? (
-                  <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                    <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                  <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                    <div className="w-full h-full rounded-full overflow-hidden relative">
                       {currentCommunity.avatar ? (
                         <Image
                           src={currentCommunity.avatar}
@@ -174,8 +174,8 @@ export default function ArtitecSideNav({
                 ) : (
                   <>
                     <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                        <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                      <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                        <div className="w-full h-full rounded-full overflow-hidden relative">
                           {currentCommunity.avatar ? (
                             <Image
                               src={currentCommunity.avatar}
@@ -219,8 +219,8 @@ export default function ArtitecSideNav({
                             : 'text-gray-300 hover:bg-white/5 hover:text-white'
                         }`}
                       >
-                        <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                          <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                        <div className="w-6 h-6 rounded-full profile-ring p-[2px] flex-shrink-0">
+                          <div className="w-full h-full rounded-full overflow-hidden relative">
                             {community.avatar ? (
                               <Image
                                 src={community.avatar}
@@ -274,8 +274,8 @@ export default function ArtitecSideNav({
                 className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-3'} px-3 py-2 text-sm font-medium rounded-md transition-all group hover:text-white hover:bg-white/5`}
                 title={sidebarCollapsed ? community.name : undefined}
               >
-                <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                <div className="w-5 h-5 rounded-full profile-ring p-[2px] flex-shrink-0">
+                  <div className="w-full h-full rounded-full overflow-hidden relative">
                     {community.avatar ? (
                       <Image
                         src={community.avatar}
@@ -357,8 +357,8 @@ export default function ArtitecSideNav({
           }`}
           title={sidebarCollapsed ? (user?.name || user?.firstName || 'User') : undefined}
         >
-          <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] shadow-lg flex-shrink-0">
-            <div className="w-full h-full rounded-full overflow-hidden bg-white">
+          <div className="w-10 h-10 rounded-full profile-ring p-[2px] shadow-lg flex-shrink-0">
+            <div className="w-full h-full rounded-full overflow-hidden relative">
               {user?.avatar ? (
                 <Image
                   src={user.avatar}
@@ -368,7 +368,7 @@ export default function ArtitecSideNav({
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-black font-semibold text-sm">
+                <div className="w-full h-full flex items-center justify-center bg-gradient-to-br from-[#f5c430] to-[#fffaeb] text-black font-semibold text-sm">
                   {user?.name?.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2) ||
                    user?.firstName?.[0]?.toUpperCase() + (user?.lastName?.[0]?.toUpperCase() || '') ||
                    'U'}

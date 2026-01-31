@@ -66,7 +66,7 @@ function NavLink({ href, icon, active = false, collapsed = false, children }: Na
       href={href}
       className={`flex items-center ${collapsed ? 'justify-center' : 'gap-3'} px-3 py-2 text-sm font-medium rounded-md transition-all group ${
         active
-          ? 'text-white bg-white/10 shadow-sm border border-white/5'
+          ? 'text-white bg-white/10 shadow-sm /5'
           : 'hover:text-white hover:bg-white/5'
       }`}
       title={collapsed ? children as string : undefined}
@@ -188,12 +188,12 @@ export default function BuilderSideNav({
           <div className="relative">
             <button
               onClick={() => !sidebarCollapsed && setShowBuilderSwitcher(!showBuilderSwitcher)}
-              className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all group border border-white/5`}
+              className={`w-full flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between'} px-3 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 transition-all group /5`}
               title={sidebarCollapsed ? currentBuilder.name : undefined}
             >
               <div className="flex items-center gap-3 min-w-0 flex-1">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                  <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                  <div className="w-full h-full rounded-full overflow-hidden relative">
                     {currentBuilder.avatar ? (
                       <Image
                         src={currentBuilder.avatar}
@@ -241,8 +241,8 @@ export default function BuilderSideNav({
                       }`}
                       onClick={() => setShowBuilderSwitcher(false)}
                     >
-                      <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] flex-shrink-0">
-                        <div className="w-full h-full rounded-full overflow-hidden bg-white">
+                      <div className="w-8 h-8 rounded-full profile-ring p-[2px] flex-shrink-0">
+                        <div className="w-full h-full rounded-full overflow-hidden relative">
                           {location.avatar ? (
                             <Image
                               src={location.avatar}
@@ -280,8 +280,8 @@ export default function BuilderSideNav({
             className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'gap-3'} w-full p-2 rounded-md hover:bg-white/5 transition-colors`}
             title={sidebarCollapsed ? user?.name || 'User Menu' : undefined}
           >
-            <div className="w-10 h-10 rounded-full bg-gradient-to-tr from-brand-400 to-brand-500 p-[2px] shadow-lg flex-shrink-0">
-              <div className="w-full h-full rounded-full overflow-hidden bg-white">
+            <div className="w-10 h-10 rounded-full profile-ring p-[2px] shadow-lg flex-shrink-0">
+              <div className="w-full h-full rounded-full overflow-hidden relative">
                 {user?.avatar ? (
                   <Image
                     src={user.avatar}
@@ -291,7 +291,7 @@ export default function BuilderSideNav({
                     className="w-full h-full object-cover"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-gradient-to-tr from-brand-400 to-brand-500 text-white text-sm font-semibold">
+                  <div className="w-full h-full flex items-center justify-center profile-ring text-white text-sm font-semibold">
                     {(user?.name?.charAt(0) || user?.firstName?.charAt(0) || 'U').toUpperCase()}
                   </div>
                 )}

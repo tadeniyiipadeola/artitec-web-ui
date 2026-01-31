@@ -61,7 +61,7 @@ class ScrapersService {
   constructor() {
     this.client = axios.create({
       baseURL: API_BASE_URL,
-      timeout: 5000, // 5 second timeout
+      timeout: 30000, // 30 second timeout (increased for long-running scraper operations)
       headers: {
         'Content-Type': 'application/json',
       },

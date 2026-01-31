@@ -108,7 +108,7 @@ export default function ScraperDetailPage() {
   const handleSyncAll = async () => {
     try {
       const response = await scraperService.syncAll();
-      setCurrentSyncRunId(response.sync_run_id);
+      setCurrentSyncRunId(response.run_id);
       setSyncType('all');
       setSyncTarget('All Communities');
       setSyncModalOpen(true);
@@ -120,10 +120,11 @@ export default function ScraperDetailPage() {
   const handleSyncState = async (stateSlug: string) => {
     try {
       const response = await scraperService.syncState(stateSlug);
-      setCurrentSyncRunId(response.sync_run_id);
+      setCurrentSyncRunId(response.run_id);
       setSyncType('state');
       setSyncTarget(stateSlug);
       setSyncModalOpen(true);
+      console.log(`Started sync for ${response.total_communities} communities in ${stateSlug}`);
     } catch (error) {
       console.error('Failed to start state sync:', error);
     }
@@ -132,10 +133,11 @@ export default function ScraperDetailPage() {
   const handleSyncCity = async (stateSlug: string, cityName: string) => {
     try {
       const response = await scraperService.syncCity(stateSlug, cityName);
-      setCurrentSyncRunId(response.sync_run_id);
+      setCurrentSyncRunId(response.run_id);
       setSyncType('city');
       setSyncTarget(cityName);
       setSyncModalOpen(true);
+      console.log(`Started sync for ${response.total_communities} communities in ${cityName}`);
     } catch (error) {
       console.error('Failed to start city sync:', error);
     }
@@ -823,10 +825,10 @@ export default function ScraperDetailPage() {
                     </span>
                     <span className="text-xs font-medium text-zinc-400">Avg Duration</span>
                   </div>
-                  <span className="text-[10px] text-brand-500 font-medium bg-brand-950/30 px-1.5 py-0.5 rounded border border-brand-900/50">~4m</span>
+                  <span className="text-[10px] text-brand-500 font-medium bg-brand-950/30 px-1.5 py-0.5 rounded border border-brand-900/50">~40m</span>
                 </div>
                 <div className="flex items-baseline gap-2">
-                  <span className="text-2xl font-semibold text-white tracking-tight">4m 12s</span>
+                  <span className="text-2xl font-semibold text-white tracking-tight">40m</span>
                   <span className="text-xs text-zinc-500 font-mono">per run</span>
                 </div>
               </div>
@@ -1311,7 +1313,7 @@ export default function ScraperDetailPage() {
               <div className="bg-zinc-900/40 border border-zinc-800 rounded-lg p-4">
                 <div className="text-zinc-500 text-xs font-medium uppercase tracking-wider mb-1">Avg Duration</div>
                 <div className="flex items-end justify-between">
-                  <span className="text-2xl font-semibold text-zinc-100 tracking-tight">4m 12s</span>
+                  <span className="text-2xl font-semibold text-zinc-100 tracking-tight">40m</span>
                   <span className="text-xs text-zinc-500 mb-1">Last 30 days</span>
                 </div>
               </div>

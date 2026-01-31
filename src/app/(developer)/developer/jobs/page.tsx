@@ -19,6 +19,13 @@ import {
 } from 'lucide-react';
 import { jobsService, Job } from '@/services/developer/jobs.service';
 
+interface JobLog {
+  timestamp: string;
+  level: string;
+  message: string;
+  stage?: string;
+}
+
 export default function JobsPage() {
   const router = useRouter();
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -28,6 +35,8 @@ export default function JobsPage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('All');
   const [showCreateModal, setShowCreateModal] = useState(false);
+  const [jobLogs, setJobLogs] = useState<JobLog[]>([]);
+  const [logsLoading, setLogsLoading] = useState(false);
 
   useEffect(() => {
     fetchJobs();
@@ -110,9 +119,63 @@ export default function JobsPage() {
     }
   };
 
+  const fetchJobLogs = async (jobId: string) => {
+    try {
+      setLogsLoading(true);
+      const response = await jobsService.getJobLogs(jobId);
+
+      // Handle different response formats
+      let logs = [];
+      if (Array.isArray(response)) {
+        logs = response;
+      } else if (response?.data?.logs && Array.isArray(response.data.logs)) {
+        logs = response.data.logs;
+      } else if (response?.logs && Array.isArray(response.logs)) {
+        logs = response.logs;
+      }
+
+      setJobLogs(logs);
+    } catch (error) {
+      console.error('Failed to fetch job logs:', error);
+      setJobLogs([]);
+    } finally {
+      setLogsLoading(false);
+    }
+  };
+
   const handleJobClick = (job: Job) => {
     setSelectedJob(job);
     setDetailPanelOpen(true);
+    fetchJobLogs(job.id);
+  };
+
+  const formatLogTimestamp = (timestamp: string) => {
+    try {
+      const date = new Date(timestamp);
+      return date.toLocaleTimeString('en-US', {
+        hour12: false,
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      });
+    } catch {
+      return timestamp;
+    }
+  };
+
+  const getLogLevelColor = (level: string) => {
+    switch (level.toUpperCase()) {
+      case 'SUCCESS':
+        return 'text-green-400';
+      case 'ERROR':
+        return 'text-red-400';
+      case 'WARNING':
+        return 'text-yellow-400';
+      case 'INFO':
+        return 'text-zinc-500';
+      default:
+        return 'text-zinc-500';
+    }
   };
 
   const filteredJobs = jobs.filter((job) => {
@@ -345,31 +408,37 @@ export default function JobsPage() {
             {/* Live Logs */}
             <div className="linear-panel rounded-lg overflow-hidden">
               <div className="p-3 border-b border-zinc-800/40 flex items-center justify-between">
-                <span className="text-xs font-medium text-zinc-300">Live Logs</span>
-                <div className="flex items-center gap-1.5">
-                  <div className="w-1.5 h-1.5 rounded-full bg-green-500 shadow-glow animate-pulse" />
-                  <span className="text-xs text-zinc-500">Live</span>
-                </div>
+                <span className="text-xs font-medium text-zinc-300">Job Logs</span>
+                {logsLoading ? (
+                  <RefreshCw className="w-3 h-3 text-zinc-500 animate-spin" />
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <div className={`w-1.5 h-1.5 rounded-full ${selectedJob?.status === 'Running' ? 'bg-green-500 animate-pulse' : 'bg-zinc-600'} shadow-glow`} />
+                    <span className="text-xs text-zinc-500">{jobLogs.length} logs</span>
+                  </div>
+                )}
               </div>
-              <div className="p-3 bg-zinc-950/50 font-mono text-xs max-h-64 overflow-y-auto space-y-1">
-                <div className="text-zinc-500">
-                  <span className="text-zinc-600">[14:32:01]</span> Starting property discovery...
-                </div>
-                <div className="text-zinc-500">
-                  <span className="text-zinc-600">[14:32:02]</span> Fetching builder homepage
-                </div>
-                <div className="text-green-400">
-                  <span className="text-zinc-600">[14:32:03]</span> ✓ Found 200 properties
-                </div>
-                <div className="text-zinc-500">
-                  <span className="text-zinc-600">[14:32:04]</span> Processing property #134/200
-                </div>
-                <div className="text-blue-400">
-                  <span className="text-zinc-600">[14:32:05]</span> → Detected 12 new changes
-                </div>
-                <div className="text-zinc-500">
-                  <span className="text-zinc-600">[14:32:06]</span> Validating property data...
-                </div>
+              <div className="p-3 bg-zinc-950/50 font-mono text-xs max-h-64 overflow-y-auto space-y-0.5">
+                {logsLoading ? (
+                  <div className="text-center py-8 text-zinc-500">
+                    <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2" />
+                    Loading logs...
+                  </div>
+                ) : jobLogs.length === 0 ? (
+                  <div className="text-center py-8 text-zinc-600">
+                    No logs available for this job
+                  </div>
+                ) : (
+                  jobLogs.map((log, index) => (
+                    <div key={index} className={getLogLevelColor(log.level)}>
+                      <span className="text-zinc-600">[{formatLogTimestamp(log.timestamp)}]</span>{' '}
+                      {log.level === 'SUCCESS' && '✓ '}
+                      {log.level === 'ERROR' && '✗ '}
+                      {log.level === 'WARNING' && '⚠ '}
+                      {log.message}
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
