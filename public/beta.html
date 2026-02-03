@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Join the Beta - Artitec</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://code.iconify.design/3/3.1.0/iconify.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        serif: ['Playfair Display', 'serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#fffaeb',
+                            100: '#fff3c7',
+                            400: '#f5c430',
+                            500: '#d9a20b',
+                            600: '#b47d06',
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'pulse-slow': 'pulse 4s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'shimmer': 'shimmer 3s infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-20px)' },
+                        },
+                        shimmer: {
+                            '0%': { backgroundPosition: '-1000px 0' },
+                            '100%': { backgroundPosition: '1000px 0' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #030303;
+            min-height: 100vh;
+        }
+        
+        .bg-grid {
+            background-image:
+                linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+        }
+        
+        .glass {
+            background: rgba(10, 10, 10, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+        }
+        
+        .text-gradient-gold {
+            background: linear-gradient(to right, #fcd34d 0%, #f5c430 50%, #d9a20b 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .gradient-gold-border {
+            background: linear-gradient(135deg, #f5c430 0%, #d9a20b 100%);
+        }
+        
+        .input-glow:focus {
+            box-shadow: 0 0 0 2px rgba(245, 196, 48, 0.3);
+        }
+        
+        .btn-shimmer {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-shimmer::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            animation: shimmer 3s infinite;
+        }
+        
+        .avatar-ring {
+            background: linear-gradient(135deg, #f5c430, #fffaeb);
+            padding: 2px;
+        }
+        
+        .floating-card {
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        .floating-card:nth-child(2) {
+            animation-delay: -2s;
+        }
+        
+        .floating-card:nth-child(3) {
+            animation-delay: -4s;
+        }
+    </style>
+</head>
+<body class="text-gray-400 font-sans antialiased selection:bg-amber-500/30 selection:text-white bg-grid min-h-screen">
+    
+    <!-- Ambient Background -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden">
+        <div class="absolute top-1/4 -left-32 w-96 h-96 bg-amber-500/10 blur-[120px] rounded-full"></div>
+        <div class="absolute bottom-1/4 -right-32 w-96 h-96 bg-indigo-500/10 blur-[120px] rounded-full"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-amber-500/5 blur-[150px] rounded-full"></div>
+    </div>
+    
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 glass border-b border-white/5 h-16 flex items-center justify-between px-6 md:px-8">
+        <a href="/" class="flex items-center gap-2 group">
+            <img src="/artitec-logo.png" alt="Artitec" class="h-8 w-auto">
+            <span class="font-serif text-xl text-white font-bold">Artitec</span>
+        </a>
+        <a href="/" class="text-sm text-gray-400 hover:text-white transition-colors flex items-center gap-2">
+            <span class="iconify" data-icon="lucide:arrow-left" width="16"></span>
+            Back to Home
+        </a>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="relative z-10 pt-32 pb-20 px-6">
+        <div class="max-w-6xl mx-auto">
+            
+            <!-- Hero Section -->
+            <div class="text-center mb-16">
+                <div class="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-amber-500/30 bg-amber-500/10 text-amber-400 text-sm font-medium mb-8">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                    Limited Beta Access
+                </div>
+                
+                <h1 class="text-4xl md:text-6xl lg:text-7xl font-medium text-white tracking-tight mb-6 leading-tight">
+                    Your Future Neighbors<br>
+                    <span class="text-gradient-gold font-semibold">Are Already Here.</span>
+                </h1>
+                
+                <p class="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto leading-relaxed mb-4">
+                    Be among the first to experience a new way of finding your home and community. 
+                    Join our beta program and help shape the future of home buying.
+                </p>
+            </div>
+            
+            <!-- Main Grid -->
+            <div class="grid lg:grid-cols-2 gap-12 items-start">
+                
+                <!-- Left: Signup Form -->
+                <div class="relative">
+                    <div class="glass rounded-3xl border border-white/10 p-8 md:p-10">
+                        <h2 class="text-2xl font-semibold text-white mb-2">Join the Waitlist</h2>
+                        <p class="text-gray-500 mb-8">Get early access and exclusive updates.</p>
+                        
+                        <form id="beta-form" class="space-y-5">
+                            <div class="grid md:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-400 mb-2">First Name</label>
+                                    <input type="text" name="firstName" required
+                                        class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-600 focus:outline-none focus:border-amber-500/50 input-glow transition-all"
+                                        placeholder="John">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-400 mb-2">Last Name</label>
+                                    <input type="text" name="lastName" required
+                                        class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-600 focus:outline-none focus:border-amber-500/50 input-glow transition-all"
+                                        placeholder="Doe">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-2">Email Address</label>
+                                <input type="email" name="email" required
+                                    class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-600 focus:outline-none focus:border-amber-500/50 input-glow transition-all"
+                                    placeholder="john@example.com">
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-2">I am a...</label>
+                                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                                    <label class="relative cursor-pointer">
+                                        <input type="radio" name="role" value="buyer" class="peer sr-only" checked>
+                                        <div class="h-12 rounded-xl border border-white/10 bg-white/5 flex items-center justify-center text-sm text-gray-400 peer-checked:border-amber-500/50 peer-checked:bg-amber-500/10 peer-checked:text-amber-400 transition-all hover:border-white/20">
+                                            <span class="iconify mr-2" data-icon="lucide:home" width="16"></span>
+                                            Buyer
+                                        </div>
+                                    </label>
+                                    <label class="relative cursor-pointer">
+                                        <input type="radio" name="role" value="builder" class="peer sr-only">
+                                        <div class="h-12 rounded-xl border border-white/10 bg-white/5 flex items-center justify-center text-sm text-gray-400 peer-checked:border-amber-500/50 peer-checked:bg-amber-500/10 peer-checked:text-amber-400 transition-all hover:border-white/20">
+                                            <span class="iconify mr-2" data-icon="lucide:building-2" width="16"></span>
+                                            Builder
+                                        </div>
+                                    </label>
+                                    <label class="relative cursor-pointer">
+                                        <input type="radio" name="role" value="agent" class="peer sr-only">
+                                        <div class="h-12 rounded-xl border border-white/10 bg-white/5 flex items-center justify-center text-sm text-gray-400 peer-checked:border-amber-500/50 peer-checked:bg-amber-500/10 peer-checked:text-amber-400 transition-all hover:border-white/20">
+                                            <span class="iconify mr-2" data-icon="lucide:user-check" width="16"></span>
+                                            Agent
+                                        </div>
+                                    </label>
+                                    <label class="relative cursor-pointer">
+                                        <input type="radio" name="role" value="hoa" class="peer sr-only">
+                                        <div class="h-12 rounded-xl border border-white/10 bg-white/5 flex items-center justify-center text-sm text-gray-400 peer-checked:border-amber-500/50 peer-checked:bg-amber-500/10 peer-checked:text-amber-400 transition-all hover:border-white/20">
+                                            <span class="iconify mr-2" data-icon="lucide:users" width="16"></span>
+                                            HOA
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label class="block text-sm font-medium text-gray-400 mb-2">Location (City or ZIP)</label>
+                                <input type="text" name="location"
+                                    class="w-full h-12 px-4 rounded-xl bg-white/5 border border-white/10 text-white placeholder-gray-600 focus:outline-none focus:border-amber-500/50 input-glow transition-all"
+                                    placeholder="Atlanta, GA or 30301">
+                            </div>
+                            
+                            <div class="flex items-start gap-3 pt-2">
+                                <input type="checkbox" id="updates" name="updates" checked
+                                    class="w-5 h-5 rounded bg-white/5 border-white/10 text-amber-500 focus:ring-amber-500/50 mt-0.5">
+                                <label for="updates" class="text-sm text-gray-500">
+                                    Send me updates about new features, communities in my area, and launch news.
+                                </label>
+                            </div>
+                            
+                            <button type="submit" 
+                                class="btn-shimmer w-full h-14 rounded-xl bg-white text-black font-semibold text-base hover:bg-gray-100 transition-colors flex items-center justify-center gap-2 mt-6">
+                                Join the Waitlist
+                                <span class="iconify" data-icon="lucide:arrow-right" width="18"></span>
+                            </button>
+                        </form>
+                        
+                        <p class="text-center text-xs text-gray-600 mt-6">
+                            By joining, you agree to our 
+                            <a href="#" class="text-gray-400 hover:text-white underline">Terms</a> and 
+                            <a href="#" class="text-gray-400 hover:text-white underline">Privacy Policy</a>.
+                        </p>
+                    </div>
+                    
+                    <!-- Social Proof -->
+                    <div class="flex items-center justify-center gap-4 mt-8">
+                        <div class="flex -space-x-3">
+                            <div class="avatar-ring rounded-full">
+                                <img src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100" class="w-10 h-10 rounded-full object-cover">
+                            </div>
+                            <div class="avatar-ring rounded-full">
+                                <img src="https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=100" class="w-10 h-10 rounded-full object-cover">
+                            </div>
+                            <div class="avatar-ring rounded-full">
+                                <img src="https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=100" class="w-10 h-10 rounded-full object-cover">
+                            </div>
+                            <div class="avatar-ring rounded-full">
+                                <img src="https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=100" class="w-10 h-10 rounded-full object-cover">
+                            </div>
+                            <div class="w-10 h-10 rounded-full bg-amber-500/20 border-2 border-amber-500/30 flex items-center justify-center text-amber-400 text-xs font-bold">
+                                +847
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-500">
+                            <span class="text-white font-medium">847 people</span> already on the list
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Right: Benefits & Preview -->
+                <div class="space-y-6">
+                    
+                    <!-- Early Access Benefits -->
+                    <div class="glass rounded-2xl border border-white/10 p-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                            <span class="iconify text-amber-400" data-icon="lucide:gift" width="20"></span>
+                            Early Access Benefits
+                        </h3>
+                        <ul class="space-y-4">
+                            <li class="flex items-start gap-3">
+                                <span class="iconify text-amber-400 mt-0.5" data-icon="lucide:check-circle" width="18"></span>
+                                <div>
+                                    <span class="text-white font-medium">First to explore</span>
+                                    <p class="text-sm text-gray-500">Browse communities and connect with neighbors before anyone else</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="iconify text-amber-400 mt-0.5" data-icon="lucide:check-circle" width="18"></span>
+                                <div>
+                                    <span class="text-white font-medium">Shape the product</span>
+                                    <p class="text-sm text-gray-500">Your feedback directly influences features we build</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="iconify text-amber-400 mt-0.5" data-icon="lucide:check-circle" width="18"></span>
+                                <div>
+                                    <span class="text-white font-medium">Founding member perks</span>
+                                    <p class="text-sm text-gray-500">Permanent "Founding Member" badge and future premium features free</p>
+                                </div>
+                            </li>
+                            <li class="flex items-start gap-3">
+                                <span class="iconify text-amber-400 mt-0.5" data-icon="lucide:check-circle" width="18"></span>
+                                <div>
+                                    <span class="text-white font-medium">Priority support</span>
+                                    <p class="text-sm text-gray-500">Direct line to our team for questions and suggestions</p>
+                                </div>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <!-- What You'll Get Access To -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div class="floating-card glass rounded-2xl border border-white/10 p-5 hover:border-amber-500/30 transition-colors">
+                            <div class="w-10 h-10 rounded-xl bg-amber-500/10 flex items-center justify-center mb-3">
+                                <span class="iconify text-amber-400" data-icon="lucide:map" width="20"></span>
+                            </div>
+                            <h4 class="text-white font-medium mb-1">Interactive Map</h4>
+                            <p class="text-xs text-gray-500">Explore communities, lots, and homes in your area</p>
+                        </div>
+                        <div class="floating-card glass rounded-2xl border border-white/10 p-5 hover:border-amber-500/30 transition-colors" style="animation-delay: -1s;">
+                            <div class="w-10 h-10 rounded-xl bg-indigo-500/10 flex items-center justify-center mb-3">
+                                <span class="iconify text-indigo-400" data-icon="lucide:message-circle" width="20"></span>
+                            </div>
+                            <h4 class="text-white font-medium mb-1">Social Feed</h4>
+                            <p class="text-xs text-gray-500">Connect with future neighbors before you move in</p>
+                        </div>
+                        <div class="floating-card glass rounded-2xl border border-white/10 p-5 hover:border-amber-500/30 transition-colors" style="animation-delay: -2s;">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center mb-3">
+                                <span class="iconify text-emerald-400" data-icon="lucide:building-2" width="20"></span>
+                            </div>
+                            <h4 class="text-white font-medium mb-1">Builder Profiles</h4>
+                            <p class="text-xs text-gray-500">Research builders, see portfolios and reviews</p>
+                        </div>
+                        <div class="floating-card glass rounded-2xl border border-white/10 p-5 hover:border-amber-500/30 transition-colors" style="animation-delay: -3s;">
+                            <div class="w-10 h-10 rounded-xl bg-rose-500/10 flex items-center justify-center mb-3">
+                                <span class="iconify text-rose-400" data-icon="lucide:heart" width="20"></span>
+                            </div>
+                            <h4 class="text-white font-medium mb-1">Save & Track</h4>
+                            <p class="text-xs text-gray-500">Favorite lots and get updates on availability</p>
+                        </div>
+                    </div>
+                    
+                    <!-- Launch Timeline -->
+                    <div class="glass rounded-2xl border border-white/10 p-6">
+                        <h3 class="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                            <span class="iconify text-amber-400" data-icon="lucide:calendar" width="20"></span>
+                            Launch Timeline
+                        </h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center gap-4">
+                                <div class="w-3 h-3 rounded-full bg-amber-400"></div>
+                                <div class="flex-1 h-[1px] bg-gradient-to-r from-amber-400/50 to-transparent"></div>
+                                <span class="text-sm text-amber-400 font-medium">Now</span>
+                            </div>
+                            <div class="pl-6 border-l border-white/10 ml-1 space-y-4">
+                                <div class="relative">
+                                    <div class="absolute -left-[25px] w-2 h-2 rounded-full bg-white/30"></div>
+                                    <p class="text-sm"><span class="text-white">Q1 2025</span> <span class="text-gray-500">— Closed beta for waitlist members</span></p>
+                                </div>
+                                <div class="relative">
+                                    <div class="absolute -left-[25px] w-2 h-2 rounded-full bg-white/20"></div>
+                                    <p class="text-sm"><span class="text-white">Q2 2025</span> <span class="text-gray-500">— Open beta, mobile apps</span></p>
+                                </div>
+                                <div class="relative">
+                                    <div class="absolute -left-[25px] w-2 h-2 rounded-full bg-white/10"></div>
+                                    <p class="text-sm"><span class="text-white">Q3 2025</span> <span class="text-gray-500">— Public launch</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                </div>
+            </div>
+            
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="relative z-10 border-t border-white/5 py-8 px-6">
+        <div class="max-w-6xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+            <p class="text-xs text-gray-600">© 2024 Artitec Inc. All rights reserved.</p>
+            <div class="flex gap-6 text-sm text-gray-500">
+                <a href="#" class="hover:text-white transition-colors">Privacy</a>
+                <a href="#" class="hover:text-white transition-colors">Terms</a>
+                <a href="#" class="hover:text-white transition-colors">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Success Modal -->
+    <div id="success-modal" class="fixed inset-0 z-50 hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm"></div>
+        <div class="absolute inset-0 flex items-center justify-center p-6">
+            <div class="glass rounded-3xl border border-white/10 p-8 max-w-md w-full text-center animate-[slideUp_0.3s_ease-out]">
+                <div class="w-16 h-16 rounded-full bg-amber-500/20 flex items-center justify-center mx-auto mb-6">
+                    <span class="iconify text-amber-400" data-icon="lucide:check" width="32"></span>
+                </div>
+                <h3 class="text-2xl font-semibold text-white mb-2">You're on the list!</h3>
+                <p class="text-gray-400 mb-6">
+                    Thanks for joining! We'll be in touch soon with your exclusive beta access.
+                </p>
+                <div class="space-y-3">
+                    <a href="/explore" class="block w-full h-12 rounded-xl bg-white text-black font-medium flex items-center justify-center gap-2 hover:bg-gray-100 transition-colors">
+                        <span class="iconify" data-icon="lucide:map" width="18"></span>
+                        Explore the Map
+                    </a>
+                    <button onclick="closeModal()" class="block w-full h-12 rounded-xl border border-white/10 text-white font-medium hover:bg-white/5 transition-colors">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:8000/v1/waitlist';
+        
+        // Load waitlist count on page load
+        async function loadWaitlistCount() {
+            try {
+                const res = await fetch(`${API_URL}/count`);
+                const data = await res.json();
+                const countEl = document.querySelector('.avatar-ring + .w-10');
+                if (countEl && data.count) {
+                    countEl.textContent = `+${data.count}`;
+                }
+            } catch (e) {
+                console.log('Could not load waitlist count');
+            }
+        }
+        loadWaitlistCount();
+        
+        // Form submission
+        document.getElementById('beta-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const submitBtn = this.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            
+            // Show loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="iconify animate-spin" data-icon="lucide:loader-2" width="18"></span> Joining...';
+            
+            try {
+                const response = await fetch(`${API_URL}/join`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: formData.get('email'),
+                        first_name: formData.get('firstName'),
+                        last_name: formData.get('lastName'),
+                        role: formData.get('role'),
+                        location: formData.get('location') || null,
+                        wants_updates: formData.get('updates') === 'on'
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Update position display if returned
+                    if (data.position) {
+                        const positionEl = document.querySelector('#success-modal .text-gray-400');
+                        if (positionEl) {
+                            positionEl.textContent = `You're #${data.position} on the list! We'll be in touch soon with your exclusive beta access.`;
+                        }
+                    }
+                    // Show success modal
+                    document.getElementById('success-modal').classList.remove('hidden');
+                    this.reset();
+                } else {
+                    // Show error
+                    alert(data.detail || 'Something went wrong. Please try again.');
+                }
+            } catch (error) {
+                console.error('Signup error:', error);
+                alert('Network error. Please check your connection and try again.');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        });
+        
+        function closeModal() {
+            document.getElementById('success-modal').classList.add('hidden');
+        }
+        
+        // Close modal on backdrop click
+        document.getElementById('success-modal').addEventListener('click', function(e) {
+            if (e.target === this || e.target.classList.contains('backdrop-blur-sm')) {
+                closeModal();
+            }
+        });
+    </script>
+</body>
+</html>

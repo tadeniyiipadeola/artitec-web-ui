@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/contexts/customer/AuthContext';
+import { useTheme } from '@/contexts/customer/ThemeContext';
 import BuyerSideNav from './components/BuyerSideNav';
 import BuyerHeader from './components/BuyerHeader';
 import {
